@@ -1,0 +1,8 @@
+{
+  "_nota": "Ejemplo de contrato de integración frontend/backend. No es un resultado científico real.",
+  "scenario": { "fuel": "methane", "oxygen": 78, "gravity": "lunar", "pressure": null },
+  "analysis": { "status": "insufficient_data", "confidence": null, "evidence_count": 0 },
+  "flame": { "state": "unknown", "visualization": "gray_hatched" },
+  "evidence": [],
+  "knowledge_gaps": ["pressure"]
+}

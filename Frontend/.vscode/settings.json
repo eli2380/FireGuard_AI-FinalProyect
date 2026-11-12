@@ -1,5 +1,0 @@
-{
-  "editor.formatOnSave": false,
-  "liveServer.settings.root": "/",
-  "files.exclude": { "**/node_modules": true }
-}

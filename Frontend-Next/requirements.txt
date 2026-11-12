@@ -1,81 +1,185 @@
 # ==============================================================================
-# FIREGUARD AI - REQUERIMIENTOS TÉCNICOS DEL FRONTEND
+# FIREGUARD AI - REQUERIMIENTOS TÉCNICOS Y GUÍA DE COMPILACIÓN DETALLADA
 # ==============================================================================
 # Proyecto: FireGuard AI (Frontend)
-# Stack: Next.js 14 + React 18 + TypeScript 5 + TSX + CSS
+# Stack: Next.js 14 (App Router) + React 18 + TypeScript 5 (Strict) + TSX + CSS
 # Alcance: Exclusivamente FRONTEND (Sin backend, sin base de datos, sin APIs reales)
+# Directorio de trabajo: FireGuard_AI/Frontend-Next
+# Rama de Git: Frontend
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# 1. REQUISITOS DEL SISTEMA Y ENTORNO DE EJECUCIÓN
+# 1. ¿QUÉ SIGNIFICA COMPILAR EN ESTE PROYECTO?
 # ------------------------------------------------------------------------------
-# Node.js (Runtime de JavaScript/TypeScript):
+# En Next.js con React y TypeScript, la compilación transforma el código fuente
+# (.ts, .tsx, .css) en código de producción altamente optimizado y seguro:
+#
+#   1. Validación Estática (TypeScript):
+#      El compilador tsc verifica que no existan inconsistencias de tipos,
+#      parámetros incorrectos ni propiedades mal declaradas en componentes.
+#
+#   2. Transpilación con SWC:
+#      El motor nativo de Next.js (escrito en Rust) traduce la sintaxis moderna
+#      de React y TSX a código JavaScript universal compatible con cualquier
+#      navegador web.
+#
+#   3. Optimización y División de Paquetes (Bundle Splitting & Minification):
+#      Divide el código en fragmentos modulares (code-splitting), reduciendo la
+#      carga inicial a solo ~108 kB en la página principal.
+#
+#   4. Generación de Páginas Estáticas (SSG):
+#      Pre-renderiza las 4 páginas y rutas en la carpeta .next/ para que la
+#      interfaz cargue de forma ultra rápida y sin demoras.
+
+# ------------------------------------------------------------------------------
+# 2. PRERREQUISITOS DEL SISTEMA Y VERSIONES REQUERIDAS
+# ------------------------------------------------------------------------------
+# Cada integrante del equipo debe asegurarse de tener instalado en su equipo:
+#
+#   - Node.js: >= 18.17.0 LTS (Recomendado: v20.x LTS o superior)
+#     Descarga oficial: https://nodejs.org/
 node>=18.17.0
 
-# Gestor de paquetes oficial (npm):
+#   - npm (Gestor de paquetes): >= 9.0.0 (Viene incluido con Node.js)
 npm>=9.0.0
 
-# Puerto local requerido para el servidor de desarrollo:
+#   - Git (Control de versiones): >= 2.30.0
+#     Descarga oficial: https://git-scm.com/
+git>=2.30.0
+
+#   - Puerto local de ejecución:
 PORT=3000
 URL=http://localhost:3000
 
+# Para comprobar las versiones instaladas, abrir la terminal y ejecutar:
+#   node -v
+#   npm -v
+
 # ------------------------------------------------------------------------------
-# 2. DEPENDENCIAS PRINCIPALES DEL FRONTEND (package.json)
+# 3. DEPENDENCIAS DE PRODUCCIÓN (package.json)
 # ------------------------------------------------------------------------------
-# Framework principal de renderizado y enrutamiento (App Router):
+# Framework principal con App Router y optimización de compilación:
 next==14.2.18
 
-# Biblioteca de interfaces y componentes funcionales:
+# Biblioteca base para construcción de componentes e interfaces:
 react==18.3.1
 
-# Motor de renderizado en DOM para React:
+# Motor de renderizado y reconciliación en DOM para React:
 react-dom==18.3.1
 
 # ------------------------------------------------------------------------------
-# 3. DEPENDENCIAS DE DESARROLLO Y TIPADO ESTÁTICO (TypeScript)
+# 4. DEPENDENCIAS DE DESARROLLO Y TIPADO ESTÁTICO (TypeScript)
 # ------------------------------------------------------------------------------
-# Compilador y chequeo de tipos estáticos:
+# Compilador de TypeScript y validación estática de tipos:
 typescript==5.5.4
 
-# Tipos para el entorno Node.js:
+# Tipos para el entorno y runtime de Node.js:
 @types/node==20.14.0
 
-# Definiciones de tipos para React:
+# Definiciones de tipos para componentes y hooks de React:
 @types/react==18.3.3
 
-# Definiciones de tipos para React DOM:
+# Definiciones de tipos para manipulación de DOM:
 @types/react-dom==18.3.0
 
 # ------------------------------------------------------------------------------
-# 4. FUENTES Y RECURSOS ESTÁTICOS INTEGRADOS
+# 5. RECURSOS Y ASSETS INTEGRADOS
 # ------------------------------------------------------------------------------
-# Tipografía científica: Oxanium (pesos 300, 400, 500, 600, 700 en WOFF2)
-# Gráficos y Canvas: HTML5 Canvas API (Motor de renderizado nativo del navegador)
-# Estilos: CSS3 Puro modular y temas personalizados en /styles
+# Tipografía científica: Oxanium (formatos WOFF2 incluidos en /public/assets/fonts)
+#   - Pesos incluidos: 300 (Light), 400 (Regular), 500 (Medium), 600 (SemiBold), 700 (Bold)
+# Motor de simulación física: HTML5 Canvas API nativo del navegador
+# Estilos globales y paletas: CSS3 modular en /styles/styles.css y /styles/themes.css
 
 # ------------------------------------------------------------------------------
-# 5. COMANDOS DE INSTALACIÓN Y EJECUCIÓN (NPM)
+# 6. PASOS EXACTOS PARA COMPILAR Y EJECUTAR EL PROYECTO
 # ------------------------------------------------------------------------------
-# NOTA: En ecosistemas Node.js/Next.js, la instalación se gestiona mediante npm
-# leyendo el archivo package.json configurado con estas mismas versiones:
 #
-#   1. Instalación de paquetes:
-#      npm install
+# PASO 1: Abrir la terminal y situarse en la carpeta Frontend-Next
+#   cd c:\fireguard-ai_indigo\FireGuard_AI\Frontend-Next
+#   (O la ruta donde tengas clonado el repositorio)
 #
-#   2. Servidor de desarrollo local:
-#      npm run dev
+# PASO 2: Instalar todas las dependencias limpias
+#   npm install
+#   - Qué hace: Lee package-lock.json y descarga las librerías necesarias en node_modules/
 #
-#   3. Validación estática de tipos:
-#      npm run typecheck
+# PASO 3: Validación previa de tipos TypeScript (Typecheck)
+#   npm run typecheck
+#   - Qué hace: Ejecuta "tsc --noEmit" para comprobar que no existan errores de código
+#   - Resultado esperado: Retorno inmediato sin mensajes de error (0 errores)
 #
-#   4. Compilación para producción:
-#      npm run build
+# PASO 4: Compilación para producción (Build)
+#   npm run build
+#   - Qué hace: Ejecuta "next build", transpila el código TSX con SWC, empaqueta
+#               los estilos CSS y genera la compilación en la carpeta .next/
+#   - Salida esperada en terminal:
+#       ▲ Next.js 14.2.35
+#       Creating an optimized production build ...
+#       ✓ Compiled successfully
+#       Linting and checking validity of types ...
+#       Collecting page data ...
+#       Generating static pages (4/4) ...
+#       ✓ Generating static pages (4/4)
+#       Finalizing page optimization ...
+#       Collecting build traces ...
 #
+#       Route (app)                              Size     First Load JS
+#       ┌ ○ /                                    20.3 kB         108 kB
+#       └ ○ /_not-found                          873 B          88.1 kB
+#       + First Load JS shared by all            87.2 kB
+#       ○  (Static)  prerendered as static content
+#
+# PASO 5: Iniciar el servidor con el código compilado (Start)
+#   npm run start
+#   - Qué hace: Levanta el servidor local con la compilación lista en http://localhost:3000
+#
+# PASO 6: Servidor de desarrollo con recarga en caliente (Hot-Reload)
+#   npm run dev
+#   - Qué hace: Levanta el servidor local en http://localhost:3000 con recarga
+#               automática inmediata cada vez que guardas un cambio en el código.
+
 # ------------------------------------------------------------------------------
-# 6. DATOS SIMULADOS (MOCK DATA)
+# 7. TABLA RESUMEN DE COMANDOS DISPONIBLES
 # ------------------------------------------------------------------------------
-# El frontend opera de forma 100% autónoma con datos simulados definidos en:
-#   - docs/api-contract.json
-#   - utils/experimentsData.ts
-#   - utils/simulatorLogic.ts
-#   - utils/dataVisualizations.ts
+#  Comando             | Para qué sirve                     | Cuándo usarlo
+#  --------------------+------------------------------------+--------------------------
+#  npm install         | Descarga e instala paquetes        | Primera vez o tras pull
+#  npm run typecheck   | Valida tipos sin compilar          | Antes de hacer commit
+#  npm run build       | Compila la aplicación a producción | Para verificar el build final
+#  npm run start       | Corre la versión ya compilada      | Para probar el build final
+#  npm run dev         | Inicia el servidor de desarrollo   | Mientras programas/diseñas
+
+# ------------------------------------------------------------------------------
+# 8. RESOLUCIÓN DE PROBLEMAS COMUNES (TROUBLESHOOTING)
+# ------------------------------------------------------------------------------
+# Caso 1: Error "Port 3000 is already in use" (Puerto 3000 ocupado)
+#   Causa: Ya hay otra terminal o proceso ejecutándose en el puerto 3000.
+#   Solución: Especificar otro puerto con:
+#     npm run dev -- -p 3001
+#     o para producción:
+#     npm run start -- -p 3001
+#
+# Caso 2: Error por caché antigua o compilaciones interrumpidas
+#   Causa: La carpeta temporal .next tiene fragmentos corruptos o bloqueados.
+#   Solución: Eliminar la carpeta .next y volver a compilar:
+#     En Windows (PowerShell):
+#       Remove-Item -Recurse -Force .next
+#       npm run build
+#     En Linux / macOS:
+#       rm -rf .next
+#       npm run build
+#
+# Caso 3: Error de Node.js por versión desactualizada (< 18.17.0)
+#   Causa: La versión instalada de Node no soporta Next.js 14.
+#   Solución: Actualizar a Node.js LTS v20.x desde https://nodejs.org/
+
+# ------------------------------------------------------------------------------
+# 9. DATOS SIMULADOS (MOCK DATA) Y ARQUITECTURA AUTÓNOMA
+# ------------------------------------------------------------------------------
+# El frontend opera de forma 100% independiente con datos simulados locales.
+# NO requiere conexión a bases de datos ni servicios backend activos.
+# Los contratos y estructuras están definidos en:
+#   - docs/api-contract.json      (Contrato formal de integración)
+#   - utils/experimentsData.ts   (Biblioteca de experimentos espaciales)
+#   - utils/simulatorLogic.ts    (Motor físico en microgravedad 0g, lunar y 1g)
+#   - utils/dataVisualizations.ts (Matrices 3D, isolíneas y análisis térmico)
+#   - utils/layoutStorage.ts     (Persistencia de configuración del Home)

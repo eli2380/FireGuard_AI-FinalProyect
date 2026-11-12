@@ -63,7 +63,60 @@ Cualquier cambio realizado en los componentes `.tsx` o estilos `.css` se refleja
 
 ---
 
-## 5. Scripts Disponibles
+## 5. Guía Detallada de Compilación para Producción (Paso a Paso)
+
+La compilación en Next.js con TypeScript transforma el código fuente (`.ts`, `.tsx`, `.css`) en código JavaScript minificado, optimizado y pre-renderizado para máxima velocidad y estabilidad.
+
+### ¿Qué hace el proceso de compilación internamente?
+1. **Validación Estática de Tipos (TypeScript):** Comprueba que todas las interfaces, tipos y propiedades de componentes coincidan estrictamente sin emitir archivos con errores.
+2. **Transpilación con SWC:** El compilador de alto rendimiento de Next.js (`SWC` escrito en Rust) compila el código TypeScript y TSX a JavaScript compatible con todos los navegadores modernos.
+3. **Optimización de Bundles:** Divide el código en fragmentos (*code-splitting* y *tree-shaking*), reduciendo el tamaño de carga inicial a solo ~108 kB.
+4. **Generación de Páginas Estáticas (SSG):** Pre-renderiza las rutas estáticas durante el build para que la interfaz cargue instantáneamente.
+
+### Pasos para compilar:
+
+#### Paso 1: Comprobar la validez de tipos de TypeScript (Opcional pero recomendado)
+```bash
+npm run typecheck
+```
+*Resultado esperado:* La terminal debe terminar sin errores (`tsc --noEmit`).
+
+#### Paso 2: Ejecutar la compilación
+```bash
+npm run build
+```
+
+*Salida esperada en la consola:*
+```text
+  ▲ Next.js 14.2.x
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Generating static pages (4/4) ...
+ ✓ Generating static pages (4/4)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                              Size     First Load JS
+┌ ○ /                                    20.3 kB         108 kB
+└ ○ /_not-found                          873 B          88.1 kB
++ First Load JS shared by all            87.2 kB
+
+○  (Static)  prerendered as static content
+```
+
+#### Paso 3: Probar la compilación generada
+Para levantar el servidor web local sirviendo la versión recién compilada (producción):
+```bash
+npm run start
+```
+Abre `http://localhost:3000` en tu navegador para interactuar con la versión compilada y optimizada.
+
+---
+
+## 6. Scripts Disponibles
 
 Todos los comandos se ejecutan desde la raíz de `Frontend-Next`:
 
@@ -77,7 +130,7 @@ Todos los comandos se ejecutan desde la raíz de `Frontend-Next`:
 
 ---
 
-## 6. Arquitectura y Manejo de Datos Simulados (Mock Data)
+## 7. Arquitectura y Manejo de Datos Simulados (Mock Data)
 
 Para garantizar que el frontend funcione de forma autónoma sin depender de servicios backend activos:
 1. **Contrato de Integración (`docs/api-contract.json`):** Define el formato estándar para escenarios, análisis predictivo de combustión, estado de llama (`flame`), evidencias y brechas de conocimiento (`knowledge_gaps`).
@@ -91,7 +144,7 @@ Cuando el equipo de backend proporcione los endpoints definitivos, bastará con 
 
 ---
 
-## 7. Estructura de Directorios
+## 8. Estructura de Directorios
 
 ```text
 Frontend-Next/
@@ -144,7 +197,7 @@ Frontend-Next/
 
 ---
 
-## 8. Normas de Colaboración y Restricciones de Git
+## 9. Normas de Colaboración y Restricciones de Git
 
 - **Trabajo Exclusivo en la Rama `Frontend`:** Todo commit y push debe realizarse sobre la rama `Frontend`.
 - **Ámbito Delimitado:** No modificar archivos fuera del directorio `Frontend-Next`.

@@ -1,0 +1,81 @@
+# ==============================================================================
+# FIREGUARD AI - REQUERIMIENTOS TÉCNICOS DEL FRONTEND
+# ==============================================================================
+# Proyecto: FireGuard AI (Frontend)
+# Stack: Next.js 14 + React 18 + TypeScript 5 + TSX + CSS
+# Alcance: Exclusivamente FRONTEND (Sin backend, sin base de datos, sin APIs reales)
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. REQUISITOS DEL SISTEMA Y ENTORNO DE EJECUCIÓN
+# ------------------------------------------------------------------------------
+# Node.js (Runtime de JavaScript/TypeScript):
+node>=18.17.0
+
+# Gestor de paquetes oficial (npm):
+npm>=9.0.0
+
+# Puerto local requerido para el servidor de desarrollo:
+PORT=3000
+URL=http://localhost:3000
+
+# ------------------------------------------------------------------------------
+# 2. DEPENDENCIAS PRINCIPALES DEL FRONTEND (package.json)
+# ------------------------------------------------------------------------------
+# Framework principal de renderizado y enrutamiento (App Router):
+next==14.2.18
+
+# Biblioteca de interfaces y componentes funcionales:
+react==18.3.1
+
+# Motor de renderizado en DOM para React:
+react-dom==18.3.1
+
+# ------------------------------------------------------------------------------
+# 3. DEPENDENCIAS DE DESARROLLO Y TIPADO ESTÁTICO (TypeScript)
+# ------------------------------------------------------------------------------
+# Compilador y chequeo de tipos estáticos:
+typescript==5.5.4
+
+# Tipos para el entorno Node.js:
+@types/node==20.14.0
+
+# Definiciones de tipos para React:
+@types/react==18.3.3
+
+# Definiciones de tipos para React DOM:
+@types/react-dom==18.3.0
+
+# ------------------------------------------------------------------------------
+# 4. FUENTES Y RECURSOS ESTÁTICOS INTEGRADOS
+# ------------------------------------------------------------------------------
+# Tipografía científica: Oxanium (pesos 300, 400, 500, 600, 700 en WOFF2)
+# Gráficos y Canvas: HTML5 Canvas API (Motor de renderizado nativo del navegador)
+# Estilos: CSS3 Puro modular y temas personalizados en /styles
+
+# ------------------------------------------------------------------------------
+# 5. COMANDOS DE INSTALACIÓN Y EJECUCIÓN (NPM)
+# ------------------------------------------------------------------------------
+# NOTA: En ecosistemas Node.js/Next.js, la instalación se gestiona mediante npm
+# leyendo el archivo package.json configurado con estas mismas versiones:
+#
+#   1. Instalación de paquetes:
+#      npm install
+#
+#   2. Servidor de desarrollo local:
+#      npm run dev
+#
+#   3. Validación estática de tipos:
+#      npm run typecheck
+#
+#   4. Compilación para producción:
+#      npm run build
+#
+# ------------------------------------------------------------------------------
+# 6. DATOS SIMULADOS (MOCK DATA)
+# ------------------------------------------------------------------------------
+# El frontend opera de forma 100% autónoma con datos simulados definidos en:
+#   - docs/api-contract.json
+#   - utils/experimentsData.ts
+#   - utils/simulatorLogic.ts
+#   - utils/dataVisualizations.ts

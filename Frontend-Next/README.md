@@ -20,6 +20,7 @@ Asegúrate de contar con las siguientes herramientas instaladas en tu entorno lo
 - **Node.js:** Versión `18.17.0` o superior (Recomendado Node.js LTS v20.x o superior).
 - **npm:** Versión `9.x` o superior (incluido por defecto con Node.js).
 - **Git:** Para control de versiones en la rama `Frontend`.
+- **requirements.txt:** Documento formal con el detalle de versiones y requerimientos del sistema.
 
 Verifica tus versiones ejecutando en la terminal:
 ```bash
@@ -137,6 +138,7 @@ Frontend-Next/
 ├── tsconfig.json              # Configuración estricta de TypeScript
 ├── package.json               # Dependencias y scripts del frontend
 ├── package-lock.json          # Árbol de versiones bloqueado
+├── requirements.txt           # Especificación técnica formal de requerimientos y versiones
 └── README.md                  # Esta documentación técnica
 ```
 

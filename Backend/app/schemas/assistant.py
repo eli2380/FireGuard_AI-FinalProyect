@@ -134,6 +134,7 @@ class AssistantAskResponse(BaseModel):
     knowledge_gaps: list[str] = Field(default_factory=list, description="Avisos de vacío de datos o extrapolaciones no verificadas (ej. gravedad lunar)")
     weaknesses_and_strengthening: list[str] = Field(default_factory=list, description="Debilidades de los experimentos analizados y cómo fortalecerlos")
     model_used: str = Field(..., description="Modelo de Gemini que generó la respuesta o motor de respaldo")
+    applied_persona: Optional[str] = Field(default=None, description="Perfil adaptativo de Curie aplicado ('student', 'teacher', 'aerospace_engineer', 'researcher', 'chemist', 'physicist', 'mathematician')")
     fallback_occurred: bool = False
     models_attempted: list[str] = []
 
@@ -148,6 +149,7 @@ class SessionInitResponse(BaseModel):
     session_id: str
     language: str
     user_area: Optional[str] = None
+    applied_persona: Optional[str] = Field(default=None, description="Perfil adaptativo inicial si ya fue definido")
     greeting_text: str
     voice_text: str
     prompt_question: str

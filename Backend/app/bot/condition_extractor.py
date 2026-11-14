@@ -91,6 +91,16 @@ SAFETY_PILLAR_MAP = {
 }
 
 DISCIPLINE_PATTERNS = {
+    "Docencia y Educación": [
+        "docencia", "docente", "profesor", "profesora", "maestro", "maestra",
+        "educador", "educadora", "enseñanza", "didactica", "didáctica", "pedagogia",
+        "pedagogía", "aula", "clases"
+    ],
+    "Investigación Científica": [
+        "investigacion", "investigación", "investigador", "investigadora",
+        "posgrado", "postgrado", "phd", "doctorado", "maestria", "maestría",
+        "tesis", "paper", "papers", "cientifico", "científico"
+    ],
     "Ingeniería en Computación / IA": [
         "computacion", "computación", "sistemas", "informatica", "informática",
         "computer science", "software", "inteligencia artificial", "ai", "machine learning",
@@ -104,20 +114,21 @@ DISCIPLINE_PATTERNS = {
         "materiales", "materials", "polimeros", "polímeros", "polymers", "pmma",
         "metalurgia", "nanotecnologia", "nanotecnología"
     ],
-    "Ingeniería Aeroespacial y Mecánica": [
-        "aeroespacial", "aerospace", "mecanica", "mecánica", "aeronautica", "aeronáutica",
-        "propulsion", "propulsión", "fluidos", "cfd"
+    "Carrera Profesional / Aeroespacial": [
+        "carrera", "profesional", "aeroespacial", "aerospace", "mecanica", "mecánica",
+        "aeronautica", "aeronáutica", "eclss", "astronautica", "astronáutica",
+        "propulsion", "propulsión", "fluidos", "cfd", "ingeniero", "ingeniera", "ingenieria", "ingeniería"
     ],
     "Física y Astrofísica": [
-        "fisica", "física", "physics", "astrofisica", "astrofísica", "gravedad", "microgravedad"
+        "fisica", "física", "physics", "astrofisica", "astrofísica"
     ],
     "Medicina Espacial y Toxicología": [
         "medicina", "medicine", "biologia", "biología", "salud", "toxicologia", "toxicología",
-        "fisiologia", "fisiología", "eclss", "inhalacion", "inhalación"
+        "fisiologia", "fisiología", "inhalacion", "inhalación"
     ],
-    "Estudiante / Educación": [
-        "estudiante", "colegio", "secundaria", "bachillerato", "preparatoria", "school",
-        "universitario", "grado", "carrera"
+    "Área Estudiantil": [
+        "estudiante", "estudiantil", "colegio", "secundaria", "bachillerato", "preparatoria",
+        "school", "universitario", "grado"
     ]
 }
 

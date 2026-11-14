@@ -12,6 +12,12 @@ from app.schemas.assistant import (
     ResearchIdea,
     AssistantAskResponse
 )
+from app.bot.rag_persona_engine import (
+    resolve_persona_from_area,
+    get_persona_system_prompt,
+    get_persona_adaptive_text,
+    UserPersona
+)
 
 logger = logging.getLogger(__name__)
 
@@ -161,15 +167,18 @@ def generate_heuristic_response(
     document_citations: Optional[list[DocumentCitation]] = None,
     ui_action: Optional[UIAction] = None,
     user_area: Optional[str] = None,
+    user_role: Optional[str] = None,
     language: str = "es",
     session_id: Optional[str] = None,
     model_name: str = "fireguard-curie-heuristic-engine (offline/fallback)"
 ) -> AssistantAskResponse:
     """
     Generador heurístico determinista de respaldo interactivo para Curie.
-    Responde en primera persona, adapta la respuesta al área del usuario si fue indicada,
+    Responde en primera persona, adapta la respuesta al área y persona del usuario
+    (docencia, estudiantil, carrera, investigación, química, física, matemáticas/computación),
     incluye texto para voz, evalúa debilidades y honestidad epistémica.
     """
+    persona = resolve_persona_from_area(user_area=user_area, user_role=user_role, question_text=question)
     claims: list[Claim] = []
     citations_list = document_citations or []
     research_ideas = generate_research_ideas_for_area(user_area, evidences, conditions, language)
@@ -219,6 +228,22 @@ def generate_heuristic_response(
                 voice = "Hello, I am Curie. I do not have enough data in our NASA database to answer your question."
             tech = "Búsqueda finalizada por honestidad epistémica. Vacío experimental en el catálogo de NASA."
             outcome = "insufficient_data"
+
+        # Inyección adaptativa de perfil aún en vacíos de datos empíricos
+        fuel_name = conditions.fuel or "el material evaluado"
+        grav_name = conditions.gravity_level or "microgravedad"
+        tendency_text = "se carece de datos directos tabulares para certificar la estabilidad"
+        adaptive = get_persona_adaptive_text(
+            persona=persona,
+            fuel_name=fuel_name,
+            grav_name=grav_name,
+            tendency_text=tendency_text,
+            overall_match_percentage=overall_match_percentage,
+            language=language
+        )
+        plain += adaptive["pedagogical_intro"]
+        voice += adaptive["voice_summary"]
+        tech += f" [{adaptive['technical_focus']}]"
 
         claims.append(
             Claim(
@@ -286,6 +311,18 @@ def generate_heuristic_response(
                 f"\"{top_c.snippet[:160]}...\"."
             )
 
+        # Inyección adaptativa según el perfil/persona resuelto (docencia, estudiantil, carrera, investigación, etc.)
+        adaptive = get_persona_adaptive_text(
+            persona=persona,
+            fuel_name=fuel_name,
+            grav_name=grav_name,
+            tendency_text=tendency_text,
+            overall_match_percentage=overall_match_percentage,
+            language=language
+        )
+        plain += adaptive["pedagogical_intro"]
+        voice += adaptive["voice_summary"]
+
         # Si el usuario preguntó por su carrera o ideas de investigación
         if research_ideas:
             idea_top = research_ideas[0]
@@ -299,7 +336,8 @@ def generate_heuristic_response(
         tech = (
             f"Análisis termofísico comparativo (coincidencia global: {overall_match_percentage}%). "
             f"Régimen difusivo caracterizado por número de Grashof Gr << 1 y Péclet Pe dependiente de la ventilación forzada. "
-            f"En ausencia de convección natural, el enfriamiento radiativo por esferas de hollín domina sobre la disipación convectiva."
+            f"En ausencia de convección natural, el enfriamiento radiativo por esferas de hollín domina sobre la disipación convectiva. "
+            f"[{adaptive['technical_focus']}]"
         )
 
         for ev in evidences[:3]:
@@ -357,6 +395,7 @@ def generate_heuristic_response(
         knowledge_gaps=knowledge_gaps,
         weaknesses_and_strengthening=weaknesses,
         model_used=model_name,
+        applied_persona=persona.value,
         fallback_occurred=False,
         models_attempted=[model_name]
     )
@@ -373,14 +412,18 @@ def synthesize_with_gemini_fallback(
     overall_match_percentage: int = 100,
     ui_action: Optional[UIAction] = None,
     user_area: Optional[str] = None,
+    user_role: Optional[str] = None,
     language: str = "es",
     session_id: Optional[str] = None
 ) -> AssistantAskResponse:
     """
     Genera la respuesta del Asistente RAG utilizando Gemini con fallback multinivel,
-    manteniendo la personalidad de Curie, adaptando al idioma y carrera del usuario,
+    manteniendo la personalidad de Curie, adaptando al perfil y área del usuario (rag_persona_engine),
     citando páginas exactas de reportes y emitiendo acciones reactivas para la UI.
     """
+    persona = resolve_persona_from_area(user_area=user_area, user_role=user_role, question_text=question)
+    persona_instructions = get_persona_system_prompt(persona, language)
+
     gaps = knowledge_gaps or []
     citations = document_citations or []
     api_key = settings.GEMINI_API_KEY
@@ -403,6 +446,7 @@ def synthesize_with_gemini_fallback(
             document_citations=citations,
             ui_action=ui_action,
             user_area=user_area,
+            user_role=user_role,
             language=language,
             session_id=session_id,
             model_name="fireguard-curie-heuristic-engine (sin API key)"
@@ -424,6 +468,7 @@ def synthesize_with_gemini_fallback(
             document_citations=citations,
             ui_action=ui_action,
             user_area=user_area,
+            user_role=user_role,
             language=language,
             session_id=session_id,
             model_name="fireguard-curie-heuristic-engine (SDK no instalado)"
@@ -461,15 +506,18 @@ def synthesize_with_gemini_fallback(
     ]
 
     lang_instruction = "Responde en ESPAÑOL." if language == "es" else "Respond in ENGLISH."
-    area_instruction = f"El usuario trabaja o estudia en el área de: '{user_area}'. Si el usuario solicita ideas de investigación o cómo aplicar los experimentos a su campo, relaciónalos de forma concreta y rigurosa. Si el usuario no lo pide, responde con normalidad a su consulta técnica sin forzar analogías." if user_area else ""
+    area_instruction = f"El usuario trabaja o estudia en el área de: '{user_area}' (Perfil adaptativo: {persona.value}). Si el usuario solicita ideas de investigación o cómo aplicar los experimentos a su campo, relaciónalos de forma concreta y rigurosa." if user_area else f"Perfil adaptativo de comunicación: {persona.value}."
 
     system_prompt = f"""
 Eres Curie, la asistente científica con inteligencia artificial de FIREGUARD AI (NASA Space Apps Challenge 2026 - Flame in Freefall).
 {lang_instruction}
 
-PERSONALIDAD Y DIRECTRICES RIGUROSAS:
+DIRECTRICES DEL PERFIL PERSONALIZADO ({persona.value}):
+{persona_instructions}
+
+PERSONALIDAD Y DIRECTRICES GENERALES RIGUROSAS:
 1. Hablas en primera persona con tono empático, riguroso, honesto y conversacional ("Hola, soy Curie...").
-2. {area_instruction}
+2. Adopta fielmente el enfoque pedagógico y técnico del perfil asignado ({persona.value}).
 3. HONESTIDAD EPISTÉMICA ABSOLUTA: Si no hay información o experimentos suficientes en la base de datos para responder a la duda del usuario, debes decir explícitamente que NO posees la información necesaria para responder con certeza. NUNCA inventes experimentos ni datos que no estén en el contexto.
 4. Identifica las debilidades de los experimentos analizados (e.g. BRE emula sólidos con gas poroso; BASS tiene muestras pequeñas con efectos de borde; falta total de datos de gravedad lunar 1/6 g) y cómo fortalecerlos.
 5. Si citas reportes o papers, CITA SIEMPRE el nombre exacto del documento y la página/slide (ej: según la página 12 del reporte X).
@@ -614,6 +662,7 @@ Devuelve ÚNICAMENTE un JSON con este esquema exacto:
                         knowledge_gaps=parsed.get("knowledge_gaps", gaps),
                         weaknesses_and_strengthening=weaknesses,
                         model_used=model_name,
+                        applied_persona=persona.value,
                         fallback_occurred=(len(models_attempted) > 1),
                         models_attempted=models_attempted
                     )
@@ -635,10 +684,12 @@ Devuelve ÚNICAMENTE un JSON con este esquema exacto:
         document_citations=citations,
         ui_action=ui_action,
         user_area=user_area,
+        user_role=user_role,
         language=language,
         session_id=session_id,
         model_name="fireguard-curie-heuristic-engine (fallback por cuota agotada)"
     )
     resp.fallback_occurred = True
     resp.models_attempted = models_attempted
+    resp.applied_persona = persona.value
     return resp

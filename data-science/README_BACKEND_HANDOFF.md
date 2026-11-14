@@ -172,18 +172,53 @@ def get_simulation_matrix():
         return json.load(f)
 ```
 
-### 1.7. Endpoint de Asistente Conversacional RAG (`rag_documents/`)
-Los 25 documentos de [rag_documents](file:///home/jonathan/Documents/FireGuard_AI/rag_documents) tienen el prefijo `PSI-n_` y están catalogados en `rag_documents/manifest.json`. Al vectorizarlos con `pgvector` en Neon o ChromaDB, el LLM podrá citar la investigación exacta (`[Fuente: PSI-20_BRE_final_report_20220201.pdf]`):
+### 1.7. Endpoint de Asistente Conversacional RAG Adaptativo con Personalización (`rag_documents/`)
+> **DOCUMENTO DE INVESTIGACIÓN COMPLETO:** Lee [INVESTIGACION_IA_PERSONALIZADA_RAG.md](file:///home/jonathan/Documents/FireGuard_AI/data-science/reports/INVESTIGACION_IA_PERSONALIZADA_RAG.md) para ver la arquitectura teórica, esquemas Pydantic completos y respuestas comparativas de los 5 perfiles.
+
+Los 25 documentos de [rag_documents](file:///home/jonathan/Documents/FireGuard_AI/rag_documents) tienen el prefijo `PSI-n_` y están catalogados en `rag_documents/manifest.json`. Para personalizar las respuestas según la profesión o nivel del usuario sin sufrir alucinaciones, usa el motor [rag_persona_engine.py](file:///home/jonathan/Documents/FireGuard_AI/data-science/scripts/rag_persona_engine.py):
 
 ```python
+from rag_persona_engine import build_personalized_rag_prompt, UserPersona
+from predict_flammability import predict_flammability
+
+class ChatQueryRequest(BaseModel):
+    query: str
+    user_persona: Optional[str] = "student" # 'aerospace_engineer', 'physicist', 'chemist', 'mathematician', 'student'
+    include_ml_prediction: Optional[bool] = False
+    ml_input: Optional[FlammabilityRequest] = None
+
 @router.post("/chat/query")
 async def rag_query_endpoint(req: ChatQueryRequest):
-    # 1. Recuperar chunks de rag_documents con tu retriever vectorial
+    # 1. Recuperar chunks de rag_documents con tu retriever vectorial (pgvector/Neon)
+    retrieved_chunks = await get_relevant_chunks(req.query, top_k=4)
+    
     # 2. Ejecutar predict_flammability() si el usuario pide cálculo de riesgo
-    # 3. Generar respuesta con citas científicas oficiales de NASA PSI
+    ml_context = None
+    if req.include_ml_prediction and req.ml_input:
+        ml_context = predict_flammability(
+            material=req.ml_input.material,
+            oxygen_concentration=req.ml_input.oxygen_concentration,
+            flow_velocity_cm_s=req.ml_input.flow_velocity_cm_s,
+            pressure_kpa=req.ml_input.pressure_kpa,
+            gravity_level=req.ml_input.gravity_level
+        )
+    
+    # 3. Construir prompt personalizado y blindado con citas obligatorias de NASA PSI
+    prompt_pkg = build_personalized_rag_prompt(
+        user_persona=req.user_persona,
+        query=req.query,
+        retrieved_chunks=retrieved_chunks,
+        ml_prediction_context=ml_context
+    )
+    
+    # 4. Llamar a tu LLM (system_prompt=prompt_pkg["system_prompt"], user_message=prompt_pkg["user_message"])
+    answer = await call_llm(prompt_pkg["system_prompt"], prompt_pkg["user_message"])
+    
     return {
-        "answer": "Respuesta generada con citas de la NASA...",
-        "citations": ["PSI-20_BRE_final_report_20220201.pdf", "PSI-25_BASS-II Summary Report.pdf"]
+        "answer": answer,
+        "persona_applied": prompt_pkg["persona_applied"],
+        "citations": [c["source"] for c in retrieved_chunks],
+        "ml_context": ml_context
     }
 ```
 

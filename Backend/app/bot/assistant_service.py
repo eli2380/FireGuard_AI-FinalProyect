@@ -18,6 +18,7 @@ from app.bot.condition_extractor import (
 )
 from app.bot.retriever import retrieve_relevant_evidences
 from app.bot.gemini_client import synthesize_with_gemini_fallback
+from app.bot.rag_persona_engine import resolve_persona_from_area
 
 # Cache de sesiones en memoria (para persistencia ágil de la interacción de voz y texto)
 ACTIVE_SESSIONS: dict[str, dict[str, Any]] = {}
@@ -39,13 +40,17 @@ def init_curie_session(
     user_area = request.user_area if request else None
     user_role = request.user_role if request else None
 
+    initial_persona = None
+    if user_area or user_role:
+        initial_persona = resolve_persona_from_area(user_area=user_area, user_role=user_role).value
+
     if lang == "es":
         greeting = "¡Hola! Gusto en conocerte, soy Curie."
-        prompt_q = "Para proporcionarte una mejor experiencia de aprendizaje, ¿me podrías decir en qué área estás trabajando o estudiando?"
-        voice_text = "Hola, gusto en conocerte, soy Curie. Para proporcionarte una mejor experiencia de aprendizaje ¿me podrías decir en qué área estás trabajando o estudiando?"
+        prompt_q = "Para proporcionarte una mejor experiencia personalizada de aprendizaje, ¿me podrías decir en qué área estás trabajando o estudiando? (docencia, estudiantil, carrera o investigación)"
+        voice_text = "Hola, gusto en conocerte, soy Curie. Para proporcionarte una mejor experiencia de aprendizaje, ¿me podrías decir en qué área estás trabajando o estudiando?"
     else:
         greeting = "Hello! Nice to meet you, I'm Curie."
-        prompt_q = "To provide you with a better learning experience, could you tell me what area you are working in or studying?"
+        prompt_q = "To provide you with a personalized learning experience, could you tell me what area you are working in or studying? (teaching, student, career, or research)"
         voice_text = "Hello, nice to meet you, I'm Curie. To provide you with a better learning experience, could you tell me what area you are working in or studying?"
 
     ACTIVE_SESSIONS[session_id] = {
@@ -53,6 +58,7 @@ def init_curie_session(
         "language": lang,
         "user_area": user_area,
         "user_role": user_role,
+        "applied_persona": initial_persona,
         "history": [
             {
                 "sender": "bot",
@@ -68,6 +74,7 @@ def init_curie_session(
         session_id=session_id,
         language=lang,
         user_area=user_area,
+        applied_persona=initial_persona,
         greeting_text=greeting,
         voice_text=voice_text,
         prompt_question=prompt_q,
@@ -142,13 +149,19 @@ def ask_fireguard_assistant(
     if request.language:
         session["language"] = request.language
 
-    detected_area = detect_user_discipline(request.question)
+    detected_area = detect_user_discipline(request.user_area or "") or (
+        detect_user_discipline(request.question) if not session.get("user_area") else None
+    )
     if detected_area:
         session["user_area"] = detected_area
     elif request.user_area:
         session["user_area"] = request.user_area
 
+    if request.user_role:
+        session["user_role"] = request.user_role
+
     user_area = session.get("user_area")
+    user_role = session.get("user_role")
     language = session.get("language", "es")
 
     # Registrar mensaje del usuario en el historial
@@ -211,18 +224,21 @@ def ask_fireguard_assistant(
         overall_match_percentage=overall_match_percentage,
         ui_action=ui_action,
         user_area=user_area,
+        user_role=user_role,
         language=language,
         session_id=session_id
     )
 
     # Guardar en sesión
+    session["applied_persona"] = response.applied_persona
     session["last_response"] = response
     session["history"].append({
         "sender": "bot",
         "text": response.plain_language_answer,
         "voice_text": response.voice_text,
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "matched_count": len(evidences)
+        "matched_count": len(evidences),
+        "applied_persona": response.applied_persona
     })
 
     return response

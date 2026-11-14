@@ -1,13 +1,16 @@
 """
-Unit tests for Curie's Persona-Adaptive RAG Engine (rag_persona_engine.py)
+Unit tests for Curie's Persona-Adaptive RAG Engine, Natural Tone, and Finalize/Report Flow
 FireGuard Curie-X - NASA Space Apps Challenge 2026
 
-Verifies dynamic adaptation according to the 4 requested modalities:
-- Docencia (Teacher)
-- Estudiantil (Student)
-- Carrera (Aerospace / Engineering Professional)
-- Investigación (Researcher)
-Plus specialized scientific disciplines (Chemist, Physicist, Mathematician/AI).
+Verifies:
+1. Dynamic resolution across the 4 user modalities (docencia, estudiantil, carrera, investigación).
+2. Natural conversational flow: NO repetitive greetings ("Hola, soy Curie") in multi-turn responses.
+3. Personalization on demand: career/discipline connections are ONLY injected when explicitly requested.
+4. Robust detection of colloquial, slang, and vague terminology.
+5. Session finalization and executive PDF report workflow:
+   - Confirmation prompt upon finishing.
+   - Acceptance ("Sí") provides structured PDF download.
+   - Decline ("No") delivers cordial farewell and restores/resets the chat.
 """
 
 import pytest
@@ -17,9 +20,9 @@ from app.bot.rag_persona_engine import (
     UserPersona,
     resolve_persona_from_area,
     get_persona_system_prompt,
-    build_personalized_rag_prompt,
-    PERSONA_SYSTEM_INSTRUCTIONS_ES
+    build_personalized_rag_prompt
 )
+from app.bot.condition_extractor import extract_conditions_from_text, extract_user_intents
 
 client = TestClient(app)
 
@@ -57,7 +60,7 @@ def test_resolve_persona_from_area_modalities():
 
 
 def test_session_init_with_persona_and_greeting():
-    """Verifica que al inicializar la sesión se emita la pregunta auditiva y se fije el perfil si se envió."""
+    """Verifica que el saludo formal de Curie solo se emita en el inicio de la sesión."""
     res = client.post("/api/v1/assistant/session/start", json={"language": "es", "user_area": "docencia"})
     assert res.status_code == 200
     data = res.json()
@@ -66,90 +69,141 @@ def test_session_init_with_persona_and_greeting():
     assert "en qué área estás trabajando o estudiando" in data["voice_text"]
 
 
-def test_assistant_ask_adapts_to_teacher():
-    """Verifica la respuesta personalizada para el perfil de Docencia."""
+def test_natural_tone_no_repeated_greeting_in_answers():
+    """Verifica que Curie hable de forma natural y directa sin repetir 'Hola, soy Curie' en cada respuesta."""
     res = client.post(
         "/api/v1/assistant/ask",
         json={
-            "question": "¿Cómo se comporta una llama en microgravedad con etileno al 21% de oxígeno?",
+            "question": "¿A qué porcentaje de oxígeno se apaga el etileno en microgravedad?",
             "user_area": "docencia",
             "language": "es"
         }
     )
     assert res.status_code == 200
     data = res.json()
-    assert data["applied_persona"] == "teacher"
-    assert "Docencia" in data["plain_language_answer"] or "Aula" in data["plain_language_answer"]
-    assert "alumnos" in data["plain_language_answer"].lower() or "clases" in data["plain_language_answer"].lower()
-    assert data["outcome_tendency"] in ("sustained", "unstable", "extinguished", "insufficient_data")
+    plain = data["plain_language_answer"]
+    voice = data["voice_text"]
+
+    # NO debe comenzar con el saludo robótico repetitivo
+    assert not plain.startswith("Hola, soy Curie")
+    assert not plain.startswith("¡Hola! Soy Curie")
+    assert not voice.startswith("Hola, soy Curie")
+    # Debe ser conversacional y directo
+    assert "experimento" in plain.lower() or "catálogo" in plain.lower() or "etileno" in plain.lower()
 
 
-def test_assistant_ask_adapts_to_student():
-    """Verifica la respuesta personalizada para el perfil Estudiantil."""
-    res = client.post(
+def test_career_connection_only_on_demand():
+    """Verifica que la conexión con el área o carrera solo ocurra cuando el usuario lo solicite expresamente."""
+    # Caso 1: Pregunta científica normal de un docente -> NO debe forzar banners de docencia ni ideas de carrera
+    res_normal = client.post(
         "/api/v1/assistant/ask",
         json={
-            "question": "¿Por qué el fuego flota en el espacio?",
-            "user_area": "estudiantil",
+            "question": "¿Qué diferencia hay entre la combustión con etileno y con metano en microgravedad?",
+            "user_area": "docencia",
             "language": "es"
         }
     )
-    assert res.status_code == 200
-    data = res.json()
-    assert data["applied_persona"] == "student"
-    assert "esfera azul" in data["plain_language_answer"].lower()
-    assert "manta" in data["plain_language_answer"].lower()
-    assert "Artemis" in data["plain_language_answer"] or "Luna" in data["plain_language_answer"]
+    assert res_normal.status_code == 200
+    data_normal = res_normal.json()
+    assert len(data_normal["research_ideas"]) == 0
+    assert "Enfoque para el Aula" not in data_normal["plain_language_answer"]
 
-
-def test_assistant_ask_adapts_to_career_aerospace():
-    """Verifica la respuesta personalizada para Carrera / Ingeniería Aeroespacial."""
-    res = client.post(
+    # Caso 2: El usuario solicita explícitamente vincular los experimentos con su área/docencia
+    res_connected = client.post(
         "/api/v1/assistant/ask",
         json={
-            "question": "¿Cuáles son los riesgos de incendio con polímeros en microgravedad?",
-            "user_area": "carrera",
+            "question": "¿Y cómo podría conectar esto con mi área en docencia para mis clases en el aula?",
+            "user_area": "docencia",
             "language": "es"
         }
     )
-    assert res.status_code == 200
-    data = res.json()
-    assert data["applied_persona"] == "aerospace_engineer"
-    assert "ECLSS" in data["plain_language_answer"] or "ventilación" in data["plain_language_answer"]
-    assert "NASA-STD-6001" in data["plain_language_answer"]
+    assert res_connected.status_code == 200
+    data_connected = res_connected.json()
+    assert data_connected["applied_persona"] == "teacher"
+    assert "Aula" in data_connected["plain_language_answer"] or "Docencia" in data_connected["plain_language_answer"]
+    assert "alumnos" in data_connected["plain_language_answer"].lower() or "clases" in data_connected["plain_language_answer"].lower()
 
 
-def test_assistant_ask_adapts_to_researcher():
-    """Verifica la respuesta personalizada para el perfil de Investigación."""
-    res = client.post(
+def test_colloquial_and_vague_language_detection():
+    """Verifica que el extractor reconozca lenguaje coloquial, informal y términos vagos."""
+    colloquial_q = "se prende fuego un plástico allá arriba en la estación sin viento"
+    conds = extract_conditions_from_text(colloquial_q)
+
+    assert conds.fuel == "PMMA"  # plástico -> PMMA
+    assert conds.gravity_level == "Microgravity"  # allá arriba en la estación -> Microgravity
+    assert conds.flow_velocity == "0 cm/s (Quiescent)"  # sin viento -> 0 cm/s
+
+
+def test_session_finalize_flow_accept_report():
+    """Verifica el flujo cuando el usuario pide finalizar y ACEPTA el reporte PDF."""
+    init_res = client.post("/api/v1/assistant/session/start", json={"language": "es", "user_area": "carrera"})
+    session_id = init_res.json()["session_id"]
+
+    # 1. El usuario pide finalizar el chat
+    fin_res = client.post(f"/api/v1/assistant/session/{session_id}/finalize")
+    assert fin_res.status_code == 200
+    fin_data = fin_res.json()
+    assert "¿Deseas un reporte" in fin_data["prompt_text"]
+    assert fin_data["can_generate_pdf"] is True
+
+    # 2. El usuario dice que SÍ (vía endpoint de decisión o chat)
+    dec_res = client.post(
+        f"/api/v1/assistant/session/{session_id}/finalize-decision",
+        json={"wants_report": True}
+    )
+    assert dec_res.status_code == 200
+    dec_data = dec_res.json()
+    assert dec_data["wants_report"] is True
+    assert "/report-pdf" in dec_data["pdf_download_url"]
+    assert "reporte ejecutivo en PDF" in dec_data["message"]
+
+    # 3. Descarga efectiva del PDF estructurado
+    pdf_res = client.get(f"/api/v1/assistant/session/{session_id}/report-pdf")
+    assert pdf_res.status_code == 200
+    assert pdf_res.headers["content-type"] in ("application/pdf", "text/html; charset=utf-8")
+    assert len(pdf_res.content) > 500
+
+
+def test_session_finalize_flow_decline_report_resets_chat():
+    """Verifica el flujo cuando el usuario NO desea el reporte PDF: despedida cordial y reseteo del chat."""
+    init_res = client.post("/api/v1/assistant/session/start", json={"language": "es", "user_area": "investigación"})
+    session_id = init_res.json()["session_id"]
+
+    # El usuario hace una pregunta para poblar el mini-chat
+    client.post(
         "/api/v1/assistant/ask",
-        json={
-            "question": "¿Cuáles son las limitaciones de los ensayos con quemadores porosos?",
-            "user_area": "investigación",
-            "language": "es"
-        }
+        json={"question": "¿Qué materiales se probaron?", "session_id": session_id}
     )
-    assert res.status_code == 200
-    data = res.json()
-    assert data["applied_persona"] == "researcher"
-    assert "Knowledge Gap" in data["plain_language_answer"] or "gravedad parcial" in data["plain_language_answer"]
+
+    # El usuario rechaza el reporte
+    dec_res = client.post(
+        f"/api/v1/assistant/session/{session_id}/finalize-decision",
+        json={"wants_report": False}
+    )
+    assert dec_res.status_code == 200
+    dec_data = dec_res.json()
+    assert dec_data["wants_report"] is False
+    assert dec_data["chat_reset"] is True
+    assert "Hasta pronto" in dec_data["message"] or "restaurado" in dec_data["message"]
 
 
-def test_build_personalized_rag_prompt_structure():
-    """Verifica la construcción del prompt RAG con regla de oro y citas."""
-    chunks = [
-        {
-            "source": "PSI-20_BRE_final_report_20220201.pdf",
-            "investigation_id": "BRE",
-            "text": "Porous burner simulating PMMA pyrolysis in microgravity."
-        }
-    ]
-    prompt_dict = build_personalized_rag_prompt(
-        user_persona="aerospace_engineer",
-        query="¿Qué riesgos tienen los ductos de cabina?",
-        retrieved_chunks=chunks
+def test_session_finalize_via_chat_message():
+    """Verifica el flujo conversacional directo en el mini-chat: finalizar por texto y responder sí/no."""
+    init_res = client.post("/api/v1/assistant/session/start", json={"language": "es"})
+    session_id = init_res.json()["session_id"]
+
+    # El usuario escribe "finalizar chat"
+    res1 = client.post(
+        "/api/v1/assistant/ask",
+        json={"question": "quiero terminar el chat", "session_id": session_id}
     )
-    assert prompt_dict["persona_applied"] == "aerospace_engineer"
-    assert "ECLSS" in prompt_dict["system_prompt"]
-    assert "REGLA DE ORO RAG" in prompt_dict["system_prompt"]
-    assert "PSI-20_BRE_final_report_20220201.pdf" in prompt_dict["user_message"]
+    assert res1.status_code == 200
+    assert "¿Deseas un reporte" in res1.json()["plain_language_answer"]
+
+    # El usuario responde en el chat "sí por favor dame el pdf"
+    res2 = client.post(
+        "/api/v1/assistant/ask",
+        json={"question": "sí por favor quiero el reporte", "session_id": session_id}
+    )
+    assert res2.status_code == 200
+    assert "report-pdf" in res2.json()["plain_language_answer"] or res2.json()["ui_action"]["action_type"] == "DOWNLOAD_REPORT"

@@ -170,18 +170,18 @@ def generate_heuristic_response(
     user_role: Optional[str] = None,
     language: str = "es",
     session_id: Optional[str] = None,
+    is_career_link: bool = False,
     model_name: str = "fireguard-curie-heuristic-engine (offline/fallback)"
 ) -> AssistantAskResponse:
     """
     Generador heurístico determinista de respaldo interactivo para Curie.
-    Responde en primera persona, adapta la respuesta al área y persona del usuario
-    (docencia, estudiantil, carrera, investigación, química, física, matemáticas/computación),
-    incluye texto para voz, evalúa debilidades y honestidad epistémica.
+    Responde de forma natural y directa en conversación continua (sin repetir saludos como 'Hola, soy Curie').
+    Solo conecta con la carrera/docencia o aporta ideas de investigación si el usuario lo solicita explícitamente.
     """
     persona = resolve_persona_from_area(user_area=user_area, user_role=user_role, question_text=question)
     claims: list[Claim] = []
     citations_list = document_citations or []
-    research_ideas = generate_research_ideas_for_area(user_area, evidences, conditions, language)
+    research_ideas = generate_research_ideas_for_area(user_area, evidences, conditions, language) if is_career_link else []
     weaknesses = extract_experiment_weaknesses(evidences, language)
 
     # 1. Caso sin información / datos insuficientes
@@ -190,60 +190,61 @@ def generate_heuristic_response(
             top_c = citations_list[0]
             if language == "es":
                 plain = (
-                    f"Hola, soy Curie. No encontré ensayos tabulares cuantitativos para esas condiciones exactas, "
-                    f"pero recuperé información del documento de la NASA '{top_c.document_name}' (Página {top_c.page_number}): "
+                    f"No encontré ensayos tabulares cuantitativos para esas condiciones exactas en el catálogo de la NASA, "
+                    f"pero recuperé información del documento oficial '{top_c.document_name}' (Página {top_c.page_number}): "
                     f"\"{top_c.snippet[:180]}...\". "
                     f"Por honestidad científica, no puedo darte una conclusión definitiva sin datos directos. ¿Deseas explorar otro material o parámetro?"
                 )
                 voice = (
-                    f"Hola, soy Curie. No poseo ensayos directos para esas condiciones exactas, pero encontré menciones en el reporte "
+                    f"No poseo ensayos directos para esas condiciones exactas, pero encontré menciones en el reporte "
                     f"{top_c.document_name}. Prefiero ser honesta: no tenemos datos suficientes para asegurar el comportamiento de la flama."
                 )
             else:
                 plain = (
-                    f"Hello, I am Curie. I found no quantitative tabular tests for those exact conditions, "
-                    f"but I retrieved notes from NASA report '{top_c.document_name}' (Page {top_c.page_number}): "
+                    f"I found no quantitative tabular tests for those exact conditions in NASA's database, "
+                    f"but I retrieved notes from official report '{top_c.document_name}' (Page {top_c.page_number}): "
                     f"\"{top_c.snippet[:180]}...\". With scientific honesty, I cannot speculate without direct evidence."
                 )
-                voice = "Hello, I am Curie. I do not have enough experimental data in our NASA database to give you a definitive answer."
+                voice = "I do not have enough experimental data in our NASA database to give you a definitive answer."
             tech = f"Recuperación basada en documentación científica ({top_c.document_name}, pág {top_c.page_number}). Vacío de datos tabulares."
             outcome = "insufficient_data"
         else:
             if language == "es":
                 plain = (
-                    f"Hola, soy Curie. Revisé todo nuestro catálogo de experimentos de combustión de la NASA y "
-                    f"no poseo la información necesaria para responder tu duda sobre esas condiciones específicas. "
-                    f"En el espacio la seguridad depende de datos reales comprobables; como no hay registros de ensayos con esos parámetros, "
-                    f"mi deber científico es decirte con total honestidad que no hay datos disponibles."
+                    "Revisé todo nuestro catálogo de experimentos de combustión de la NASA y "
+                    "no poseo la información necesaria para responder con certeza sobre esas condiciones específicas. "
+                    "En el espacio la seguridad depende de datos reales comprobables; como no hay registros de ensayos con esos parámetros, "
+                    "mi deber científico es decirte con total honestidad que no hay datos disponibles."
                 )
                 voice = (
-                    "Hola, soy Curie. No poseo la información necesaria en el catálogo de la NASA para responder tu duda sobre esas condiciones. "
+                    "No poseo la información necesaria en el catálogo de la NASA para responder tu duda sobre esas condiciones. "
                     "Por seguridad y rigor científico, no debemos especular sin evidencia directa."
                 )
             else:
                 plain = (
-                    "Hello, I am Curie. After searching NASA's combustion database, I do not have the required data "
+                    "After searching NASA's combustion database, I do not have the required data "
                     "to answer your question for those conditions. Scientifically, I must honestly state that no test data exists."
                 )
-                voice = "Hello, I am Curie. I do not have enough data in our NASA database to answer your question."
+                voice = "I do not have enough data in our NASA database to answer your question."
             tech = "Búsqueda finalizada por honestidad epistémica. Vacío experimental en el catálogo de NASA."
             outcome = "insufficient_data"
 
-        # Inyección adaptativa de perfil aún en vacíos de datos empíricos
-        fuel_name = conditions.fuel or "el material evaluado"
-        grav_name = conditions.gravity_level or "microgravedad"
-        tendency_text = "se carece de datos directos tabulares para certificar la estabilidad"
-        adaptive = get_persona_adaptive_text(
-            persona=persona,
-            fuel_name=fuel_name,
-            grav_name=grav_name,
-            tendency_text=tendency_text,
-            overall_match_percentage=overall_match_percentage,
-            language=language
-        )
-        plain += adaptive["pedagogical_intro"]
-        voice += adaptive["voice_summary"]
-        tech += f" [{adaptive['technical_focus']}]"
+        # Inyección adaptativa de perfil solo si el usuario pidió conectar a su carrera/estudios
+        if is_career_link:
+            fuel_name = conditions.fuel or "el material evaluado"
+            grav_name = conditions.gravity_level or "microgravedad"
+            tendency_text = "se carece de datos directos tabulares para certificar la estabilidad"
+            adaptive = get_persona_adaptive_text(
+                persona=persona,
+                fuel_name=fuel_name,
+                grav_name=grav_name,
+                tendency_text=tendency_text,
+                overall_match_percentage=overall_match_percentage,
+                language=language
+            )
+            plain += adaptive["pedagogical_intro"]
+            voice += adaptive["voice_summary"]
+            tech += f" [{adaptive['technical_focus']}]"
 
         claims.append(
             Claim(
@@ -282,25 +283,25 @@ def generate_heuristic_response(
 
         if language == "es":
             plain = (
-                f"¡Hola! Soy Curie. Encontré {len(evidences)} experimento(s) en nuestro catálogo de la NASA que coinciden en un "
+                f"Encontré {len(evidences)} experimento(s) en nuestro catálogo de la NASA que coinciden en un "
                 f"{overall_match_percentage}% con las condiciones de tu ambiente ({exp_citations}). "
                 f"En estos ensayos con {fuel_name} bajo {grav_name} y {o2_desc}, se comprobó que {tendency_text}. "
                 f"Al no existir convección natural por gravedad, el oxígeno se transporta únicamente por difusión molecular lenta, "
                 f"haciendo que el dióxido de carbono y el hollín envuelvan la zona activa."
             )
             voice = (
-                f"Hola, soy Curie. Encontré {len(evidences)} experimentos en el catálogo de la NASA con un {overall_match_percentage} por ciento "
+                f"Encontré {len(evidences)} experimentos en el catálogo de la NASA con un {overall_match_percentage} por ciento "
                 f"de coincidencia. Con {fuel_name} en {grav_name}, {tendency_text}. "
                 f"La falta de flotabilidad hace que la llama dependa exclusivamente de difusión lenta."
             )
         else:
             plain = (
-                f"Hello! I am Curie. I found {len(evidences)} NASA experiment(s) with an overall {overall_match_percentage}% match "
+                f"I found {len(evidences)} NASA experiment(s) with an overall {overall_match_percentage}% match "
                 f"to your target environment ({exp_citations}). For {fuel_name} in {grav_name} at {o2_desc}, results demonstrate that {tendency_text}. "
                 f"Without buoyant flow, heat and mass transfer rely entirely on molecular diffusion."
             )
             voice = (
-                f"Hello, I am Curie. I matched {len(evidences)} NASA experiments with {overall_match_percentage} percent relevance. "
+                f"I matched {len(evidences)} NASA experiments with {overall_match_percentage} percent relevance. "
                 f"Under these conditions, {tendency_text} due to diffusion dominance."
             )
 
@@ -311,34 +312,36 @@ def generate_heuristic_response(
                 f"\"{top_c.snippet[:160]}...\"."
             )
 
-        # Inyección adaptativa según el perfil/persona resuelto (docencia, estudiantil, carrera, investigación, etc.)
-        adaptive = get_persona_adaptive_text(
-            persona=persona,
-            fuel_name=fuel_name,
-            grav_name=grav_name,
-            tendency_text=tendency_text,
-            overall_match_percentage=overall_match_percentage,
-            language=language
-        )
-        plain += adaptive["pedagogical_intro"]
-        voice += adaptive["voice_summary"]
-
-        # Si el usuario preguntó por su carrera o ideas de investigación
-        if research_ideas:
-            idea_top = research_ideas[0]
-            plain += (
-                f"\n\nRespecto a tu campo ({idea_top.target_area}), una aplicación directa muy prometedora es: "
-                f"**{idea_top.title}**. {idea_top.problem_statement} "
-                f"Enfoque sugerido: {idea_top.methodology} (apoyado en datos de {idea_top.nasa_connection})."
-            )
-            voice += f" Para tu área en {idea_top.target_area}, puedes investigar {idea_top.title}."
-
         tech = (
             f"Análisis termofísico comparativo (coincidencia global: {overall_match_percentage}%). "
             f"Régimen difusivo caracterizado por número de Grashof Gr << 1 y Péclet Pe dependiente de la ventilación forzada. "
-            f"En ausencia de convección natural, el enfriamiento radiativo por esferas de hollín domina sobre la disipación convectiva. "
-            f"[{adaptive['technical_focus']}]"
+            f"En ausencia de convección natural, el enfriamiento radiativo por esferas de hollín domina sobre la disipación convectiva."
         )
+
+        # Inyección adaptativa según el perfil/persona resuelto (docencia, estudiantil, carrera, investigación, etc.)
+        # SOLO si el usuario solicitó explícitamente vincular su carrera o disciplina
+        if is_career_link:
+            adaptive = get_persona_adaptive_text(
+                persona=persona,
+                fuel_name=fuel_name,
+                grav_name=grav_name,
+                tendency_text=tendency_text,
+                overall_match_percentage=overall_match_percentage,
+                language=language
+            )
+            plain += adaptive["pedagogical_intro"]
+            voice += adaptive["voice_summary"]
+            tech += f" [{adaptive['technical_focus']}]"
+
+            # Si el usuario preguntó por su carrera o ideas de investigación
+            if research_ideas:
+                idea_top = research_ideas[0]
+                plain += (
+                    f"\n\nRespecto a tu campo ({idea_top.target_area}), una aplicación directa muy prometedora es: "
+                    f"**{idea_top.title}**. {idea_top.problem_statement} "
+                    f"Enfoque sugerido: {idea_top.methodology} (apoyado en datos de {idea_top.nasa_connection})."
+                )
+                voice += f" Para tu área en {idea_top.target_area}, puedes investigar {idea_top.title}."
 
         for ev in evidences[:3]:
             obs_out = ev.key_variables.get("outcome") or "ensayo registrado"
@@ -414,7 +417,8 @@ def synthesize_with_gemini_fallback(
     user_area: Optional[str] = None,
     user_role: Optional[str] = None,
     language: str = "es",
-    session_id: Optional[str] = None
+    session_id: Optional[str] = None,
+    is_career_link: bool = False
 ) -> AssistantAskResponse:
     """
     Genera la respuesta del Asistente RAG utilizando Gemini con fallback multinivel,
@@ -449,6 +453,7 @@ def synthesize_with_gemini_fallback(
             user_role=user_role,
             language=language,
             session_id=session_id,
+            is_career_link=is_career_link,
             model_name="fireguard-curie-heuristic-engine (sin API key)"
         )
 
@@ -471,6 +476,7 @@ def synthesize_with_gemini_fallback(
             user_role=user_role,
             language=language,
             session_id=session_id,
+            is_career_link=is_career_link,
             model_name="fireguard-curie-heuristic-engine (SDK no instalado)"
         )
 
@@ -506,22 +512,21 @@ def synthesize_with_gemini_fallback(
     ]
 
     lang_instruction = "Responde en ESPAÑOL." if language == "es" else "Respond in ENGLISH."
-    area_instruction = f"El usuario trabaja o estudia en el área de: '{user_area}' (Perfil adaptativo: {persona.value}). Si el usuario solicita ideas de investigación o cómo aplicar los experimentos a su campo, relaciónalos de forma concreta y rigurosa." if user_area else f"Perfil adaptativo de comunicación: {persona.value}."
 
     system_prompt = f"""
 Eres Curie, la asistente científica con inteligencia artificial de FIREGUARD AI (NASA Space Apps Challenge 2026 - Flame in Freefall).
 {lang_instruction}
 
-DIRECTRICES DEL PERFIL PERSONALIZADO ({persona.value}):
-{persona_instructions}
-
-PERSONALIDAD Y DIRECTRICES GENERALES RIGUROSAS:
-1. Hablas en primera persona con tono empático, riguroso, honesto y conversacional ("Hola, soy Curie...").
-2. Adopta fielmente el enfoque pedagógico y técnico del perfil asignado ({persona.value}).
-3. HONESTIDAD EPISTÉMICA ABSOLUTA: Si no hay información o experimentos suficientes en la base de datos para responder a la duda del usuario, debes decir explícitamente que NO posees la información necesaria para responder con certeza. NUNCA inventes experimentos ni datos que no estén en el contexto.
-4. Identifica las debilidades de los experimentos analizados (e.g. BRE emula sólidos con gas poroso; BASS tiene muestras pequeñas con efectos de borde; falta total de datos de gravedad lunar 1/6 g) y cómo fortalecerlos.
-5. Si citas reportes o papers, CITA SIEMPRE el nombre exacto del documento y la página/slide (ej: según la página 12 del reporte X).
-6. Genera 'voice_text': una versión sintetizada, natural y clara, optimizada para locución por voz (evita asteriscos, corchetes y tablas).
+DIRECTRICES DE CONVERSACIÓN NATURAL Y PERSONALIZACIÓN:
+1. TONO FLUIDO Y NATURAL: NO inicies tus respuestas saludando ("Hola, soy Curie...", "¡Hola! Soy Curie...") ni te presentes en cada turno. La conversación ya está en marcha. Responde de forma directa, empática, fluida y conversacional.
+2. CONEXIÓN CON EL ÁREA DEL USUARIO ({persona.value}):
+   - El usuario tiene registrado el perfil/área: '{user_area or persona.value}'.
+   - REGLA CRÍTICA: Responde a preguntas técnicas o generales con normalidad y rigor. SOLO relaciona la respuesta con su campo, carrera, docencia o ideas de investigación si el usuario lo solicita explícitamente en su mensaje (ejemplos: "¿cómo conecto esto a mi carrera?", "¿cómo lo explico en clase?", "¿qué ideas de investigación sugieres?").
+   - Si no lo pide, NO fuerces analogías de su profesión ni generes secciones de carrera innecesarias.
+3. HONESTIDAD EPISTÉMICA ABSOLUTA: Si no hay información o experimentos suficientes en la base de datos para responder a la duda del usuario, debes decir explícitamente que no se cuenta con datos experimentales directos para certificar ese comportamiento. NUNCA inventes experimentos ni datos que no estén en el contexto.
+4. Identifica las debilidades de los experimentos analizados y vacíos (e.g. falta de datos en Luna 1/6 g).
+5. Si citas reportes o papers, CITA SIEMPRE el nombre exacto del documento y la página/slide.
+6. Genera 'voice_text': una versión sintetizada, natural y concisa, optimizada para locución por voz (sin markdown complejo, tablas ni saludos repetitivos).
 7. Devuelve ÚNICAMENTE un objeto JSON válido con el esquema indicado.
 """
 
@@ -529,6 +534,7 @@ PERSONALIDAD Y DIRECTRICES GENERALES RIGUROSAS:
 Consulta del usuario: "{question}"
 Idioma: {language}
 Área del usuario: {user_area or 'No especificada'}
+¿El usuario solicitó explícitamente conexión con su carrera o ideas de investigación?: {'SÍ' if is_career_link else 'NO'}
 
 Condiciones detectadas:
 - Combustible: {conditions.fuel or 'No especificado'}
@@ -549,8 +555,8 @@ Documentos técnicos y reportes vinculados (con número de página):
 
 Devuelve ÚNICAMENTE un JSON con este esquema exacto:
 {{
-  "plain_language_answer": "Respuesta conversacional de Curie comenzando en primera persona, indicando cuántos experimentos coinciden y en qué porcentaje ({overall_match_percentage}%), citando páginas de reportes si aplican",
-  "voice_text": "Texto natural y conciso optimizado para voz / TTS (sin markdown complejo ni tablas)",
+  "plain_language_answer": "Respuesta directa, natural y conversacional (SIN repetir saludos como 'Hola, soy Curie'), indicando cuántos experimentos coinciden y en qué porcentaje ({overall_match_percentage}%), citando páginas de reportes si aplican",
+  "voice_text": "Texto natural y conciso optimizado para voz / TTS (sin markdown complejo ni tablas, sin presentaciones repetitivas)",
   "technical_view": "Explicación física y termodinámica rigurosa para ingenieros",
   "outcome_tendency": "sustained | unstable | extinguished | insufficient_data",
   "claims": [
@@ -564,7 +570,7 @@ Devuelve ÚNICAMENTE un JSON con este esquema exacto:
   "weaknesses_and_strengthening": ["Debilidades de los experimentos analizados y sugerencias para fortalecer futuras pruebas"],
   "research_ideas": [
     {{
-      "title": "Título de propuesta de investigación para el área del usuario",
+      "title": "Título de propuesta de investigación para el área del usuario (dejar vacío si no fue solicitada conexión de carrera)",
       "target_area": "{user_area or 'General'}",
       "problem_statement": "Desafío a resolver",
       "methodology": "Enfoque metodológico sugerido",
@@ -687,6 +693,7 @@ Devuelve ÚNICAMENTE un JSON con este esquema exacto:
         user_role=user_role,
         language=language,
         session_id=session_id,
+        is_career_link=is_career_link,
         model_name="fireguard-curie-heuristic-engine (fallback por cuota agotada)"
     )
     resp.fallback_occurred = True

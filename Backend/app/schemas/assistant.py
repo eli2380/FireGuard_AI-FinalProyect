@@ -161,3 +161,22 @@ class SessionFinalizePrompt(BaseModel):
     prompt_text: str
     voice_text: str
     can_generate_pdf: bool = True
+
+
+class SessionFinalizeDecisionRequest(BaseModel):
+    wants_report: bool = Field(..., description="True si el usuario desea el PDF, False si prefiere cerrar sin reporte")
+
+
+class SessionFinalizeDecisionResponse(BaseModel):
+    session_id: str
+    wants_report: bool
+    message: str
+    voice_text: str
+    pdf_download_url: Optional[str] = None
+    chat_reset: bool = True
+
+
+class SessionResetResponse(BaseModel):
+    session_id: str
+    message: str
+    chat_reset: bool = True

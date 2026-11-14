@@ -12,12 +12,17 @@ from app.schemas.assistant import (
     AssistantAskResponse,
     SessionInitRequest,
     SessionInitResponse,
-    SessionFinalizePrompt
+    SessionFinalizePrompt,
+    SessionFinalizeDecisionRequest,
+    SessionFinalizeDecisionResponse,
+    SessionResetResponse
 )
 from app.bot.assistant_service import (
     ask_fireguard_assistant,
     init_curie_session,
     finalize_curie_session,
+    decide_curie_session_report,
+    reset_curie_session,
     get_curie_session_data
 )
 from app.services.pdf_report_service import (
@@ -104,6 +109,39 @@ def finalize_session(
             detail=f"No se encontró la sesión activa con ID '{session_id}'."
         )
     return finalize_curie_session(session_id)
+
+
+@router.post("/session/{session_id}/finalize-decision", response_model=SessionFinalizeDecisionResponse)
+def decide_finalize_report(
+    session_id: str,
+    request: SessionFinalizeDecisionRequest
+):
+    """
+    Procesa la decisión del usuario (Sí/No) sobre si desea el reporte PDF tras finalizar el chat.
+    - Si wants_report=True: genera enlace de descarga al PDF.
+    - Si wants_report=False: Curie se despide cordialmente y restaura el chat para una nueva consulta.
+    """
+    session = get_curie_session_data(session_id)
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No se encontró la sesión activa con ID '{session_id}'."
+        )
+    return decide_curie_session_report(session_id=session_id, wants_report=request.wants_report)
+
+
+@router.post("/session/{session_id}/reset", response_model=SessionResetResponse)
+def reset_session(
+    session_id: str
+):
+    """Restaura y limpia el historial del chat de la sesión."""
+    session = get_curie_session_data(session_id)
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No se encontró la sesión activa con ID '{session_id}'."
+        )
+    return reset_curie_session(session_id)
 
 
 # ==================================================

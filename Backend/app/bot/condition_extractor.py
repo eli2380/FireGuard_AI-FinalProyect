@@ -23,6 +23,9 @@ KNOWN_FUELS = {
     "acrílico": "PMMA",
     "acrylic": "PMMA",
     "plexiglas": "PMMA",
+    "plastico": "PMMA",
+    "plástico": "PMMA",
+    "plastic": "PMMA",
     "polyethylene": "Polyethylene",
     "polietileno": "Polyethylene",
     "pe": "Polyethylene",
@@ -33,6 +36,9 @@ KNOWN_FUELS = {
     "cotton": "Cotton",
     "algodon": "Cotton",
     "algodón": "Cotton",
+    "tela": "Cotton",
+    "ropa": "Cotton",
+    "traje": "Cotton",
     "sibal": "Cotton-Fiberglass (SIBAL)",
     "propane": "Propane",
     "propano": "Propane",
@@ -55,12 +61,23 @@ GRAVITY_MAP = {
     "microgravedad": "Microgravity",
     "microgravity": "Microgravity",
     "iss": "Microgravity",
+    "espacio": "Microgravity",
+    "en el espacio": "Microgravity",
+    "orbita": "Microgravity",
+    "órbita": "Microgravity",
+    "estacion espacial": "Microgravity",
+    "estación espacial": "Microgravity",
+    "flotando": "Microgravity",
+    "sin gravedad": "Microgravity",
+    "alla arriba": "Microgravity",
+    "allá arriba": "Microgravity",
     "cero g": "Microgravity",
     "zero g": "Microgravity",
     "freefall": "Microgravity",
     "caida libre": "Microgravity",
     "caída libre": "Microgravity",
     "tierra": "1 g",
+    "en tierra": "1 g",
     "earth": "1 g",
     "1 g": "1 g"
 }
@@ -72,6 +89,15 @@ SAFETY_PILLAR_MAP = {
     "inflamabilidad": "Prevention & Flammability",
     "flammability": "Prevention & Flammability",
     "prevention": "Prevention & Flammability",
+    "candela": "Prevention & Flammability",
+    "chispa": "Prevention & Flammability",
+    "arder": "Prevention & Flammability",
+    "prender": "Prevention & Flammability",
+    "prende": "Prevention & Flammability",
+    "fuego": "Prevention & Flammability",
+    "flama": "Prevention & Flammability",
+    "llama": "Prevention & Flammability",
+    "incendio": "Prevention & Flammability",
     "detectar": "Detection",
     "deteccion": "Detection",
     "detección": "Detection",
@@ -80,6 +106,8 @@ SAFETY_PILLAR_MAP = {
     "sensores": "Detection",
     "humo": "Detection",
     "smoke": "Detection",
+    "olor": "Detection",
+    "oler": "Detection",
     "apagar": "Suppression",
     "supresion": "Suppression",
     "supresión": "Suppression",
@@ -87,7 +115,9 @@ SAFETY_PILLAR_MAP = {
     "extinguir": "Suppression",
     "extincion": "Suppression",
     "extinción": "Suppression",
-    "extinguisher": "Suppression"
+    "extinguisher": "Suppression",
+    "extintor": "Suppression",
+    "sofocar": "Suppression"
 }
 
 DISCIPLINE_PATTERNS = {
@@ -143,16 +173,36 @@ def detect_user_discipline(text: str) -> Optional[str]:
     return None
 
 
+def is_career_or_discipline_connection_requested(question: str) -> bool:
+    """Detecta si el usuario pide explícitamente vincular la física/experimentos con su carrera, área o docencia."""
+    q_lower = question.lower()
+    patterns = [
+        r"\b(conectar|conecta|conexion|conexión|relacionar|relaciona|relacion|relación)\b.*?\b(carrera|quimica|química|fisica|física|computacion|computación|docencia|ensenanza|enseñanza|aula|clases|alumnos|tesis|campo|area|área|disciplina)\b",
+        r"\b(como|cómo|de que manera|de qué manera)\b.*?\b(conectar|conecto|aplicar|aplico|relacionar|relaciono|usar|explicar)\b",
+        r"\b(aplicar|aplicacion|aplicación)\b.*?\b(carrera|profesion|profesión|trabajo|estudios|campo|area|área|quimica|química|docencia|ensenanza|enseñanza)\b",
+        r"\b(ideas?|lineas?|líneas?|propuestas?)\s+de\s+investigaci[oó]n\b",
+        r"\b(para mis clases|en mis clases|para el aula|en el aula|para mis alumnos|para ensenar|para enseñar|en docencia|como docente|como profesor|como profesora)\b",
+        r"\b(en mi carrera|con mi carrera|para mi carrera|mi especialidad|mi profesion|mi profesión)\b",
+        r"\b(desde la perspectiva|desde el punto de vista)\s+de\s+(?:la\s+)?(?:quimica|química|fisica|física|docencia|ingenieria|ingeniería|investigacion|investigación)\b",
+        r"\b(y que tiene que ver|y de que me sirve|y que relacion tiene)\b"
+    ]
+    for p in patterns:
+        if re.search(p, q_lower):
+            return True
+    return False
+
+
 def extract_user_intents(question: str) -> dict[str, bool]:
     """Extrae las intenciones interactivas del usuario."""
     q_lower = question.lower()
     return {
         "is_chart_request": bool(re.search(r"\b(grafica|gráfica|grafico|gráfico|chart|plot|diagrama|visualiza|curva)\b", q_lower)),
-        "is_career_link": bool(re.search(r"\b(aplicar|aplicacion|aplicación|carrera|estudio|estudiando|area|área|idea|ideas|investigacion|investigación|investigaciones)\b", q_lower)),
+        "is_career_link": is_career_or_discipline_connection_requested(question),
         "is_comparison": bool(re.search(r"\b(compara|comparar|comparacion|comparación|diferencia|diferencias|versus|vs|frente a)\b", q_lower)),
         "is_weakness_query": bool(re.search(r"\b(debilidad|debilidades|limitacion|limitaciones|fortalecer|mejorar|carencia|fallas)\b", q_lower)),
         "is_finalize_request": bool(re.search(r"\b(finalizar|terminar|cerrar|acabar|adios|adiós|bye)\s*(?:el\s*)?(?:chat|sesion|sesión)?\b", q_lower)),
-        "is_report_affirmation": bool(re.search(r"\b(si|sí|claro|por favor|genera|generar|descargar|quiero|confirmo|crea el pdf|dame el pdf)\b", q_lower)) and bool(re.search(r"\b(reporte|informe|pdf|documento)\b", q_lower))
+        "is_report_affirmation": bool(re.search(r"\b(si|sí|claro|por favor|genera|generar|descargar|quiero|confirmo|crea el pdf|dame el pdf|dale|ok|de acuerdo)\b", q_lower)),
+        "is_report_declined": bool(re.search(r"\b(no|no gracias|paso|as[ií] est[aá] bien|cerrar|cancelar|adi[oó]s|bye|para nada|ninguno)\b", q_lower))
     }
 
 
@@ -239,16 +289,16 @@ def extract_conditions_from_text(
             items.append(ConditionItem(variable="flow_velocity", value="Alto", source="inferred"))
 
     if not detected_flow:
-        if re.search(r"\b(sin flujo|no flow|quiescent|quieto|estancado|cero flujo)\b", normalized_text):
+        if re.search(r"\b(sin flujo|no flow|quiescent|quieto|quieta|estancado|cero flujo|sin aire|sin viento|aire quieto|aire estancado|sin ventilaci[oó]n)\b", normalized_text):
             detected_flow = "0 cm/s (Quiescent)"
             detected_flow_level = "zero"
             items.append(ConditionItem(variable="flow_velocity", value=detected_flow, source="user"))
-        elif re.search(r"\b(flujo bajo|low flow|flujo lento|poco flujo|flujo de bajo|bajo flujo|flujo d bajo)\b", normalized_text) or \
+        elif re.search(r"\b(flujo bajo|low flow|flujo lento|poco flujo|flujo de bajo|bajo flujo|flujo d bajo|poco aire|brisa leve|aire lento|viento suave)\b", normalized_text) or \
              re.search(r"\bflujo\b.*?\b(bajo|lento|poco|escaso|m[ií]nimo)\b", normalized_text):
             detected_flow = "Low (< 5 cm/s)"
             detected_flow_level = "low"
             items.append(ConditionItem(variable="flow_velocity", value=detected_flow, source="user"))
-        elif re.search(r"\b(flujo alto|high flow|ventilaci[oó]n forzada|mucho flujo|fuerte flujo)\b", normalized_text):
+        elif re.search(r"\b(flujo alto|high flow|ventilaci[oó]n forzada|mucho flujo|fuerte flujo|mucho aire|fuerte viento|aire r[aá]pido|ventarr[oó]n|fuerte corriente)\b", normalized_text):
             detected_flow = "High (> 15 cm/s)"
             detected_flow_level = "high"
             items.append(ConditionItem(variable="flow_velocity", value=detected_flow, source="user"))

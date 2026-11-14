@@ -9,7 +9,10 @@ from app.schemas.assistant import (
     SessionInitRequest,
     SessionInitResponse,
     SessionFinalizePrompt,
-    UIAction
+    SessionFinalizeDecisionResponse,
+    SessionResetResponse,
+    UIAction,
+    DetectedConditions
 )
 from app.bot.condition_extractor import (
     extract_conditions_from_text,
@@ -98,6 +101,7 @@ def finalize_curie_session(session_id: str) -> SessionFinalizePrompt:
         voice_text = "Would you like an executive report of the data shared in this session?"
 
     if session:
+        session["awaiting_finalize_decision"] = True
         session["history"].append({
             "sender": "bot",
             "text": prompt_text,
@@ -110,6 +114,85 @@ def finalize_curie_session(session_id: str) -> SessionFinalizePrompt:
         prompt_text=prompt_text,
         voice_text=voice_text,
         can_generate_pdf=True
+    )
+
+
+def decide_curie_session_report(session_id: str, wants_report: bool) -> SessionFinalizeDecisionResponse:
+    """
+    Procesa la respuesta explícita del usuario a la pregunta de generación de reporte:
+    - Si wants_report=True: genera enlace de descarga de PDF estructurado y mantiene el registro.
+    - Si wants_report=False: Curie se despide cordialmente y restaura el mini-chat para una nueva conversación limpia.
+    """
+    session = ACTIVE_SESSIONS.get(session_id)
+    if not session:
+        return SessionFinalizeDecisionResponse(
+            session_id=session_id,
+            wants_report=wants_report,
+            message="La sesión solicitada ha expirado o no existe.",
+            voice_text="La sesión ha expirado o no existe.",
+            pdf_download_url=None,
+            chat_reset=True
+        )
+
+    session["awaiting_finalize_decision"] = False
+
+    if wants_report:
+        download_url = f"/api/v1/assistant/session/{session_id}/report-pdf"
+        msg = (
+            "¡Con gusto! He preparado tu reporte ejecutivo en PDF con los materiales, variables y "
+            f"experimentos de la NASA que analizamos juntos. Puedes descargarlo en: {download_url}. "
+            "¡Ha sido un placer asistirte en tu investigación espacial!"
+        )
+        voice = "¡Con gusto! He preparado tu reporte ejecutivo en PDF. Puedes descargarlo ahora. ¡Ha sido un honor colaborar contigo!"
+        session["is_closed"] = True
+        session["history"].append({
+            "sender": "bot",
+            "text": msg,
+            "voice_text": voice,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "is_report_ready": True,
+            "download_url": download_url
+        })
+        return SessionFinalizeDecisionResponse(
+            session_id=session_id,
+            wants_report=True,
+            message=msg,
+            voice_text=voice,
+            pdf_download_url=download_url,
+            chat_reset=False
+        )
+    else:
+        msg = (
+            "¡Entendido! Ha sido un placer acompañarte en esta sesión de aprendizaje sobre combustión espacial. "
+            "El chat se ha restaurado para cuando desees iniciar una nueva consulta. ¡Hasta pronto!"
+        )
+        voice = "¡Entendido! Ha sido un placer acompañarte. El chat se ha restaurado para tu próxima consulta. ¡Hasta pronto!"
+        # Restaurar chat limpio
+        session["history"] = []
+        session["last_response"] = None
+        session["is_closed"] = True
+        return SessionFinalizeDecisionResponse(
+            session_id=session_id,
+            wants_report=False,
+            message=msg,
+            voice_text=voice,
+            pdf_download_url=None,
+            chat_reset=True
+        )
+
+
+def reset_curie_session(session_id: str) -> SessionResetResponse:
+    """Restaura limpiamente el historial del mini-chat de la sesión."""
+    session = ACTIVE_SESSIONS.get(session_id)
+    if session:
+        session["history"] = []
+        session["last_response"] = None
+        session["awaiting_finalize_decision"] = False
+        session["is_closed"] = False
+    return SessionResetResponse(
+        session_id=session_id,
+        message="El chat de Curie ha sido restaurado exitosamente.",
+        chat_reset=True
     )
 
 
@@ -174,6 +257,74 @@ def ask_fireguard_assistant(
     # Extraer intenciones interactivas
     intents = extract_user_intents(request.question)
 
+    # Si la sesión estaba esperando decisión de generar reporte PDF
+    if session.get("awaiting_finalize_decision"):
+        wants_pdf = intents["is_report_affirmation"] and not intents["is_report_declined"]
+        dec = decide_curie_session_report(session_id, wants_report=wants_pdf)
+        act = (
+            UIAction(action_type="DOWNLOAD_REPORT", title="Descargar Reporte Ejecutivo PDF", description=dec.pdf_download_url)
+            if wants_pdf else
+            UIAction(action_type="RESET_CHAT", title="Chat Restaurado", description="El chat ha sido restaurado para tu próxima consulta.")
+        )
+        return AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=DetectedConditions(),
+            active_filters={},
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=dec.message,
+            voice_text=dec.voice_text,
+            technical_view="Sesión finalizada por decisión del usuario.",
+            outcome_tendency="report_generated" if wants_pdf else "session_closed",
+            matched_evidence_ids=[],
+            ui_action=act,
+            research_ideas=[],
+            claims=[],
+            evidence_used=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="curie-session-manager",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+
+    # Si el usuario solicitó finalizar la conversación por texto
+    if intents["is_finalize_request"]:
+        fin_prompt = finalize_curie_session(session_id)
+        return AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=DetectedConditions(),
+            active_filters={},
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=fin_prompt.prompt_text,
+            voice_text=fin_prompt.voice_text,
+            technical_view="Solicitud de finalización detectada. Preguntando por reporte ejecutivo.",
+            outcome_tendency="finalization_prompt",
+            matched_evidence_ids=[],
+            ui_action=UIAction(action_type="PROMPT_REPORT", title="¿Deseas generar reporte?", description=fin_prompt.prompt_text),
+            research_ideas=[],
+            claims=[],
+            evidence_used=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="curie-session-manager",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+
     # 1. Extracción de condiciones experimentales y filtros
     conditions = extract_conditions_from_text(
         question=request.question,
@@ -226,7 +377,8 @@ def ask_fireguard_assistant(
         user_area=user_area,
         user_role=user_role,
         language=language,
-        session_id=session_id
+        session_id=session_id,
+        is_career_link=intents["is_career_link"]
     )
 
     # Guardar en sesión

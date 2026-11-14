@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     PROJECT_VERSION: str = "1.0.0"
     API_PREFIX: str = "/api"
 
-    DATABASE_URL: str | None = None
+    DATABASE_URL: str = "sqlite:///./fireguard_dev.db"
 
     # Configuración de Gemini API para el Bot RAG con rotación de modelos
     GEMINI_API_KEY: str | None = None

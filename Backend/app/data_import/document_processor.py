@@ -11,6 +11,16 @@ def compute_sha256(content: bytes) -> str:
     return hasher.hexdigest()
 
 
+def sanitize_surrogates(text: str) -> str:
+    """Elimina o reemplaza caracteres surrogate huérfanos provenientes de fuentes matemáticas en PDFs."""
+    if not text:
+        return ""
+    try:
+        return text.encode('utf-16', 'surrogatepass').decode('utf-16', 'replace')
+    except Exception:
+        return text.encode('ascii', 'ignore').decode('ascii')
+
+
 def extract_pages_from_pdf(content: bytes) -> list[tuple[int, str]]:
     """Extrae el texto de un PDF página por página (1-based index)."""
     from pypdf import PdfReader
@@ -21,6 +31,7 @@ def extract_pages_from_pdf(content: bytes) -> list[tuple[int, str]]:
     for idx, page in enumerate(reader.pages, start=1):
         try:
             text = page.extract_text() or ""
+            text = sanitize_surrogates(text)
         except Exception:
             text = ""
         # Normalizar espacios en blanco repetitivos

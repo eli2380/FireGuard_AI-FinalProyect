@@ -1,0 +1,223 @@
+from typing import Optional
+from sqlalchemy.orm import Session
+
+from app.models.evidence import Evidence
+from app.models.experiment_document import ExperimentDocument, DocumentChunk
+from app.schemas.assistant import DetectedConditions, EvidenceSummaryItem, DocumentCitation
+
+
+def retrieve_relevant_evidences(
+    conditions: DetectedConditions,
+    question: str,
+    db: Session,
+    max_count: int = 5
+) -> tuple[list[EvidenceSummaryItem], str, str, list[str], int, list[DocumentCitation]]:
+    """
+    Recupera y rankea evidencias científicas y fragmentos de documentos (PDFs/PPTX) en la base de datos:
+    - Compara condiciones físicas y términos en experimentos tabulares (Evidences).
+    - Recupera fragmentos de documentos técnicos vinculados por evidence_id, experiment_name o palabras clave.
+    - Preserva y cita el número de página exacto de cada reporte.
+    Retorna: (evidencias, suficiencia, confianza, vacíos de conocimiento, porcentaje_coincidencia_global, citas_documentos).
+    """
+    all_evidences = db.query(Evidence).all()
+
+    # Filtrar palabras vacías o coloquiales para no penalizar el matching
+    colloquial_stopwords = {
+        "oe", "decime", "dime", "algunos", "experimentos", "caractericen",
+        "igual", "flujo", "fuego", "para", "como", "sobre", "cual", "cuales",
+        "bajo", "alto", "porcentaje", "muestra", "muestrame", "quiero", "saber"
+    }
+    words = [
+        w.lower() for w in question.split()
+        if len(w) > 3 and w.lower() not in colloquial_stopwords
+    ]
+
+    scored_candidates: list[tuple[float, int, Evidence]] = []
+
+    for ev in all_evidences:
+        score = 0.0
+        max_possible_score = 100.0
+
+        # 1. Combustible (peso 35%)
+        if conditions.fuel and ev.fuel:
+            if conditions.fuel.lower() == ev.fuel.lower():
+                score += 35.0
+            elif conditions.fuel.lower() in ev.fuel.lower() or ev.fuel.lower() in conditions.fuel.lower():
+                score += 25.0
+
+        # 2. Concentración de Oxígeno (peso 30%)
+        if ev.oxygen_percentage is not None:
+            if conditions.oxygen_level == "low":
+                if ev.oxygen_percentage <= 21.0:
+                    score += 30.0
+                elif ev.oxygen_percentage <= 25.0:
+                    score += 18.0
+                else:
+                    score += 5.0
+            elif conditions.oxygen_level == "high":
+                if ev.oxygen_percentage >= 28.0:
+                    score += 30.0
+                elif ev.oxygen_percentage >= 23.0:
+                    score += 15.0
+            elif conditions.oxygen_percentage is not None:
+                diff = abs(conditions.oxygen_percentage - ev.oxygen_percentage)
+                if diff <= 2.0:
+                    score += 30.0
+                elif diff <= 5.0:
+                    score += 20.0
+                elif diff <= 10.0:
+                    score += 10.0
+                else:
+                    score += 3.0
+
+        # 3. Nivel de Gravedad (peso 20%)
+        if conditions.gravity_level and ev.gravity_level:
+            if conditions.gravity_level.lower() in ev.gravity_level.lower():
+                score += 20.0
+            elif "micro" in conditions.gravity_level.lower() and "micro" in ev.gravity_level.lower():
+                score += 20.0
+
+        # 4. Flujo de Aire (peso 15%)
+        if conditions.flow_level == "low":
+            if ev.flow_velocity_cms is not None:
+                if ev.flow_velocity_cms <= 5.0:
+                    score += 15.0
+                elif ev.flow_velocity_cms <= 10.0:
+                    score += 8.0
+            else:
+                score += 10.0
+        elif conditions.flow_level == "zero":
+            if ev.flow_velocity_cms is not None and ev.flow_velocity_cms == 0.0:
+                score += 15.0
+            else:
+                score += 5.0
+        elif conditions.flow_velocity and ev.flow_velocity_cms is not None:
+            score += 10.0
+
+        # 5. Palabras clave adicionales en texto crudo (bonificación)
+        raw_str = str(ev.raw_data).lower()
+        keyword_hits = 0
+        for word in words:
+            if word in raw_str or (ev.experiment_name and word in ev.experiment_name.lower()):
+                keyword_hits += 1
+        score += min(keyword_hits * 3.0, 10.0)
+
+        # Calcular porcentaje de coincidencia relativo (clamp entre 0 y 100%)
+        match_pct = min(int(round((score / max_possible_score) * 100)), 100)
+
+        if match_pct > 15:
+            scored_candidates.append((score, match_pct, ev))
+
+    # Ordenar por relevancia descendente
+    scored_candidates.sort(key=lambda x: x[0], reverse=True)
+    top_candidates = scored_candidates[:max_count]
+
+    evidences_used: list[EvidenceSummaryItem] = []
+    for score, match_pct, ev in top_candidates:
+        item = EvidenceSummaryItem(
+            evidence_id=ev.id,
+            experiment_name=ev.experiment_name or f"EXP-{ev.id}",
+            investigation=ev.investigation,
+            relevance_score=round(score, 1),
+            match_percentage=match_pct,
+            key_variables={
+                "fuel": ev.fuel,
+                "oxygen_percentage": ev.oxygen_percentage,
+                "pressure_kpa": ev.pressure_kpa,
+                "flow_velocity_cms": ev.flow_velocity_cms,
+                "gravity_level": ev.gravity_level,
+                "outcome": ev.outcome,
+                "epistemic_status": ev.epistemic_status
+            },
+            source_file=ev.dataset_file.original_filename if ev.dataset_file else "unknown",
+            source_row=ev.source_row_index,
+            raw_data=ev.raw_data or {}
+        )
+        evidences_used.append(item)
+
+    # Porcentaje de coincidencia global (promedio de los experimentos recuperados)
+    if evidences_used:
+        overall_match_percentage = int(round(sum(e.match_percentage for e in evidences_used) / len(evidences_used)))
+    else:
+        overall_match_percentage = 0
+
+    # -------------------------------------------------------------
+    # Recuperación de fragmentos de documentos (PDF/PPTX) con página
+    # -------------------------------------------------------------
+    document_citations: list[DocumentCitation] = []
+    candidate_ev_ids = {e.evidence_id for e in evidences_used}
+    candidate_exp_names = {e.experiment_name.lower() for e in evidences_used if e.experiment_name}
+
+    all_chunks = db.query(DocumentChunk).join(ExperimentDocument).all()
+    scored_chunks: list[tuple[float, DocumentChunk]] = []
+
+    for chunk in all_chunks:
+        doc = chunk.document
+        c_score = 0.0
+
+        # Bonificación fuerte si el documento está vinculado a uno de los experimentos recuperados
+        if doc.evidence_id and doc.evidence_id in candidate_ev_ids:
+            c_score += 15.0
+        elif doc.experiment_name and doc.experiment_name.lower() in candidate_exp_names:
+            c_score += 12.0
+
+        # Coincidencia por términos de búsqueda de la pregunta
+        content_lower = chunk.content.lower()
+        term_matches = sum(1 for w in words if w in content_lower)
+        c_score += term_matches * 3.0
+
+        if c_score > 0:
+            scored_chunks.append((c_score, chunk))
+
+    scored_chunks.sort(key=lambda x: x[0], reverse=True)
+    top_chunks = scored_chunks[:4]
+
+    for score_val, chunk in top_chunks:
+        doc = chunk.document
+        snippet_text = chunk.content.strip()
+        if len(snippet_text) > 350:
+            snippet_text = snippet_text[:350] + "..."
+
+        citation = DocumentCitation(
+            document_name=doc.original_filename,
+            page_number=chunk.page_number,
+            snippet=snippet_text,
+            experiment_name=doc.experiment_name,
+            evidence_id=doc.evidence_id
+        )
+        document_citations.append(citation)
+
+    # Evaluación de suficiencia de evidencia y vacíos de datos (Knowledge Gaps)
+    knowledge_gaps: list[str] = []
+
+    # Alerta especial para gravedad parcial (Luna / Marte)
+    if conditions.gravity_level and ("1/6" in conditions.gravity_level or "lunar" in conditions.gravity_level.lower()):
+        has_lunar_data = any("1/6" in str(e.key_variables.get("gravity_level")) for e in evidences_used)
+        if not has_lunar_data:
+            knowledge_gaps.append(
+                "Vacío de datos crítico: Hay escasa o nula evidencia en gravedad parcial lunar (1/6 g). "
+                "No se debe extrapolar directamente desde microgravedad en ISS o Tierra sin validación experimental."
+            )
+
+    if not evidences_used and not document_citations:
+        sufficiency = "NO_DATA"
+        confidence = "NO_DATA"
+        knowledge_gaps.append("No se encontraron experimentos análogos ni reportes para las condiciones consultadas.")
+    elif not evidences_used and document_citations:
+        sufficiency = "INSUFFICIENT"
+        confidence = "LOW"
+        knowledge_gaps.append(
+            "Se recuperaron documentos técnicos y diapositivas de soporte, pero no hay filas tabulares directas registradas."
+        )
+    elif len(evidences_used) < 2 or top_candidates[0][1] < 40:
+        sufficiency = "INSUFFICIENT"
+        confidence = "LOW"
+        knowledge_gaps.append(
+            "Evidencia experimental limitada. Se recomienda registrar nuevos ensayos antes de tomar decisiones de diseño."
+        )
+    else:
+        sufficiency = "SUFFICIENT"
+        top_match = top_candidates[0][1]
+        confidence = "HIGH" if top_match >= 75 else "MEDIUM"
+
+    return evidences_used, sufficiency, confidence, knowledge_gaps, overall_match_percentage, document_citations

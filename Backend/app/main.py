@@ -12,6 +12,7 @@ from app.routers.upload import router as upload_router
 from app.routers.evidence import router as evidence_router
 from app.routers.assistant import router as assistant_router
 from app.routers.documents import router as documents_router
+from app.routers.rankings import router as rankings_router
 
 
 openapi_tags = [
@@ -76,11 +77,18 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         }
     )
 
-# Routers de la API
+# Routers de la API (Soporta /api y /api/v1 para compatibilidad total con Frontend)
 app.include_router(upload_router, prefix=settings.API_PREFIX, tags=["Datasets & Files"])
 app.include_router(evidence_router, prefix=settings.API_PREFIX, tags=["Evidence Intelligence"])
 app.include_router(assistant_router, prefix=settings.API_PREFIX, tags=["AI Evidence Assistant"])
 app.include_router(documents_router, prefix=settings.API_PREFIX, tags=["Documentos Científicos y Reportes"])
+app.include_router(rankings_router, prefix=settings.API_PREFIX, tags=["Rankings & Espacio"])
+
+app.include_router(upload_router, prefix="/api/v1", tags=["Datasets & Files"])
+app.include_router(evidence_router, prefix="/api/v1", tags=["Evidence Intelligence"])
+app.include_router(assistant_router, prefix="/api/v1", tags=["AI Evidence Assistant"])
+app.include_router(documents_router, prefix="/api/v1", tags=["Documentos Científicos y Reportes"])
+app.include_router(rankings_router, prefix="/api/v1", tags=["Rankings & Espacio"])
 
 
 @app.get("/", tags=["General"])

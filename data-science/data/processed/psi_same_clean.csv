@@ -1,0 +1,118 @@
+test_id,investigation,fuel,oxygen_percentage,pressure_kpa,flow_velocity_cms,gravity_level,outcome,particle_size_ratio_rt_r0,heating_duration_s,notes
+SAMER-T51,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.38,60.0,B.L. new formula
+SAMER-T51a,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.38,60.0,B.L. new formula
+SAMER-T61,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.38,60.0,Baseline Aging
+SAMER-T61a,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.38,,aged
+SAMER-T62,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.48,60.0,High Temp aging
+SAMER-T62a,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.48,,aged
+SAMER-T70,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.48,60.0,High temp aged STS det
+SAMER-T73,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.38,60.0,Baseline Aging
+SAMER-T73a,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.38,,aged
+SAMER-T75,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.43,60.0,Mid Temp aging (no Ptrak)
+SAMER-T75a,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.43,,aged
+SAMER-T77,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.48,60.0,High Temp aging
+SAMER-T77a,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.48,,aged
+SAMER-T85,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.43,60.0,Mid Temp aging run. Repeat 75
+SAMER-T85a,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.43,,aged
+SAMER-T90,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.43,60.0,Mid Temp aging reburn 85
+SAMER-T90a,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.43,,aged
+SAMER-T92,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.38,60.0,Baseline STS det
+SAMER-T93,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.43,60.0,Mid Temp aging run 75 repeat
+SAMER-T93a,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.43,,aged
+SAMER-T94,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.45,60.0,Mid Temp aging run mid high
+SAMER-T94a,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.45,,aged
+SAMER-T101,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.48,60.0,No flow run w/ aging
+SAMER-T101a,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.48,,aged
+SAMER-T102,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.48,120.0,No flow run w/ aging
+SAMER-T102a,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.48,,aged
+SAMER-T108,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,1.0,Microgravity,extinguished,1.48,60.0,Low flow run w/aging
+SAMER-T108a,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,1.0,Microgravity,extinguished,1.48,,aged
+SAMER-T114,SAME-R,Kapton (Overheated wire/insulation),21.0,101.35,2.0,Microgravity,extinguished,1.43,60.0,low flow run w STS no Ptrak
+SAMER-T48,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.0,Microgravity,extinguished,1.304,60.0,Low Temp
+SAMER-T53,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.35,60.0,HighTemp
+SAMER-T59,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.327,60.0,baseline aged
+SAMER-T59a,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.327,,aged
+SAMER-T60,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.35,60.0,Htemp ageing
+SAMER-T60a,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.35,,aged
+SAMER-T65,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.327,60.0,Baseline long aging
+SAMER-T65a,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.327,,aged
+SAMER-T66,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.36,60.0,High T aging
+SAMER-T66a,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.36,,aged
+SAMER-T67,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.35,60.0,High temp aged
+SAMER-T72,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.327,60.0,Baseline STS det
+SAMER-T86,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.345,60.0,Mid temp aging
+SAMER-T86a,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.345,,aged
+SAMER-T91,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.327,60.0,Baseline STS det
+SAMER-T99,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.35,60.0,No flow run w/aging
+SAMER-T99a,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.35,,aged
+SAMER-T103,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,1.0,Microgravity,extinguished,1.35,60.0,low flow run w/ aging
+SAMER-T103a,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,1.0,Microgravity,extinguished,1.35,,aged
+SAMER-T104,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.35,60.0,No flow run w/ aging
+SAMER-T104a,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.35,,aged
+SAMER-T109,SAME-R,Silicone (Overheated wire/insulation),21.0,101.35,2.0,Microgravity,extinguished,1.35,60.0,low flow run w STS
+SAMER-T49,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.0,Microgravity,extinguished,1.251,60.0,B.L. High RT/R0
+SAMER-T54,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.245,60.0,Baseline
+SAMER-T55,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.245,60.0,High RT/R0 test aging
+SAMER-T55a,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.245,,aged
+SAMER-T57,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.253,60.0,High RT/R0 reburn sample
+SAMER-T68,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.28,60.0,High temp aged STS det
+SAMER-T78,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.245,60.0,Baseline aging
+SAMER-T78a,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.245,,aged
+SAMER-T80,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.28,60.0,High temp aging
+SAMER-T80a,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.28,,aged
+SAMER-T82,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.265,60.0,Mid temp aging
+SAMER-T82a,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.265,,aged
+SAMER-T88,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.245,60.0,Baseline STS det
+SAMER-T96,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.245,60.0,No flow run w/aging
+SAMER-T96a,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.245,,aged
+SAMER-T98,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.28,60.0,No flow run w/aging
+SAMER-T98a,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.28,,aged
+SAMER-T106,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.28,60.0,No flow run w/aging
+SAMER-T106a,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.28,,aged
+SAMER-T110,SAME-R,Lampwick (Overheated wire/insulation),21.0,101.35,2.0,Microgravity,extinguished,1.28,60.0,low flow run w/STS
+SAMER-T50,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.452,60.0,B.L. High RT/R0
+SAMER-T56,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.445,60.0,Baseline
+SAMER-T57,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.253,60.0,High RT/R0 reburn sample
+SAMER-T58,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.445,60.0,Baseline aging
+SAMER-T58a,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.445,,aged
+SAMER-T69,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.45,60.0,High temp aged STS det
+SAMER-T79,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.445,60.0,Baseline aging
+SAMER-T79a,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.445,,aged
+SAMER-T81,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.45,60.0,High temp aging
+SAMER-T81a,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.45,,aged
+SAMER-T83,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.448,60.0,Mid temp aging
+SAMER-T83a,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.448,,aged
+SAMER-T89,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.445,60.0,Baseline STS det
+SAMER-T100,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.45,60.0,No flow run w/ aging
+SAMER-T100a,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.45,,aged
+SAMER-T105,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.45,60.0,No flow run w/ aging
+SAMER-T105a,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.45,,aged
+SAMER-T111,SAME-R,Teflon (Overheated wire/insulation),21.0,101.35,2.0,Microgravity,extinguished,1.45,60.0,low flow run w/ STS
+SAMER-T52,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.22,60.0,Baseline
+SAMER-T63,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.22,60.0,Baseline Aging
+SAMER-T63a,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.22,,aged
+SAMER-T64,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.23,60.0,High Temp aging
+SAMER-T64a,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.23,,aged
+SAMER-T71,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.23,60.0,High temp aged STS det
+SAMER-T74,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.22,60.0,Baseline Aging
+SAMER-T74a,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.22,,aged
+SAMER-T76,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.23,60.0,High Temp aging
+SAMER-T76a,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.23,,aged
+SAMER-T84,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.225,60.0,Mid Temp aging retry
+SAMER-T84a,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.225,,aged
+SAMER-T87,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.22,60.0,Baseline STS det
+SAMER-T95,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.22,60.0,No flow run w/ aging
+SAMER-T95a,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.22,,aged
+SAMER-T97,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.23,60.0,No flow run w/aging
+SAMER-T97a,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,8.1,Microgravity,extinguished,1.23,,aged
+SAMER-T107,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,1.0,Microgravity,extinguished,1.23,60.0,Low flow run w/aging
+SAMER-T107a,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,1.0,Microgravity,extinguished,1.23,,aged
+SAMER-T113,SAME-R,Pyrell (Overheated wire/insulation),21.0,101.35,2.0,Microgravity,extinguished,1.23,60.0,low flow run w STS
+SAME-T1,SAME,Teflon (Smoldering Pyrolysis),21.0,101.35,5.0,Microgravity,extinguished,,60.0,Weight loss rate: 2.0 mg/min
+SAME-T2,SAME,Teflon (Smoldering Pyrolysis),21.0,101.35,5.0,Microgravity,extinguished,,60.0,Weight loss rate: 1.0 mg/min
+SAME-T3,SAME,Teflon (Smoldering Pyrolysis),21.0,101.35,5.0,Microgravity,extinguished,,1200.0,Weight loss rate: 2.0 mg/min
+SAME-T4,SAME,Teflon (Smoldering Pyrolysis),21.0,101.35,10.0,Microgravity,extinguished,,60.0,Weight loss rate: 2.0 mg/min
+SAME-T5,SAME,Kapton: same conditions as 1-4 (Smoldering Pyrolysis),21.0,101.35,5.0,Microgravity,extinguished,,60.0,
+SAME-T6,SAME,Silicone Rubber: same conditions as 1-4 (Smoldering Pyrolysis),21.0,101.35,5.0,Microgravity,extinguished,,60.0,
+SAME-T7,SAME,Lampwick: same conditions as 1-4 (Smoldering Pyrolysis),21.0,101.35,5.0,Microgravity,extinguished,,60.0,
+SAME-T8,SAME,Dibutyl Phthalate: same conditions as 1-4 (Smoldering Pyrolysis),21.0,101.35,5.0,Microgravity,extinguished,,60.0,

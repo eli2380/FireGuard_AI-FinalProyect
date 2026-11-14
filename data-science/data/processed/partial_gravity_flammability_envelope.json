@@ -1,0 +1,365 @@
+{
+  "metadata": {
+    "title": "FireGuard Curie-X - Partial Gravity Flammability Scaling Envelope",
+    "version": "1.0.0",
+    "physics_model": "Buoyancy Grashof Scaling + LOC Boundary Modulation (bounded by NASA PSI E-FIELD & BASS-II)"
+  },
+  "scenarios": [
+    {
+      "scenario_name": "Artemis Moon Base Cabin (34% O2, 56 kPa)",
+      "comparisons": [
+        {
+          "gravity_regime": "Microgravity",
+          "gravity_ratio_to_earth": 0.0,
+          "habitat_name": "Microgravity (ISS / Orbit / Gateway)",
+          "inputs": {
+            "material": "PMMA Polymer",
+            "oxygen_pct": 34.0,
+            "pressure_kpa": 56.0,
+            "forced_flow_cms": 5.0
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 0.0,
+            "effective_oxidizer_velocity_cms": 5.0,
+            "limiting_oxygen_concentration_loc_pct": 25.0,
+            "flame_spread_rate_mms": 1.35
+          },
+          "prediction": "sustained",
+          "risk_score_0_100": 91.2,
+          "risk_level": "CRITICAL",
+          "scientific_interpretation": "In Microgravity (ISS / Orbit / Gateway), natural buoyant draft generates an estimated 0.0 cm/s convective velocity. Diffusive transport only; spherical flames; high extinction probability in still air. Material LOC is projected at 25.0% O2."
+        },
+        {
+          "gravity_regime": "Moon",
+          "gravity_ratio_to_earth": 0.166,
+          "habitat_name": "Lunar Surface (Artemis Base Camp / Pressurized Rover)",
+          "inputs": {
+            "material": "PMMA Polymer",
+            "oxygen_pct": 34.0,
+            "pressure_kpa": 56.0,
+            "forced_flow_cms": 5.0
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 84.9,
+            "effective_oxidizer_velocity_cms": 89.9,
+            "limiting_oxygen_concentration_loc_pct": 22.6,
+            "flame_spread_rate_mms": 7.55
+          },
+          "prediction": "sustained",
+          "risk_score_0_100": 100.0,
+          "risk_level": "CRITICAL",
+          "scientific_interpretation": "In Lunar Surface (Artemis Base Camp / Pressurized Rover), natural buoyant draft generates an estimated 84.9 cm/s convective velocity. Gentle upward draft clears soot blanket and feeds fresh O2. Low blow-off shear increases flammability of solids. Material LOC is projected at 22.6% O2."
+        },
+        {
+          "gravity_regime": "Mars",
+          "gravity_ratio_to_earth": 0.38,
+          "habitat_name": "Martian Surface Habitat",
+          "inputs": {
+            "material": "PMMA Polymer",
+            "oxygen_pct": 34.0,
+            "pressure_kpa": 56.0,
+            "forced_flow_cms": 5.0
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 128.4,
+            "effective_oxidizer_velocity_cms": 133.4,
+            "limiting_oxygen_concentration_loc_pct": 21.3,
+            "flame_spread_rate_mms": 11.69
+          },
+          "prediction": "sustained",
+          "risk_score_0_100": 95.8,
+          "risk_level": "CRITICAL",
+          "scientific_interpretation": "In Martian Surface Habitat, natural buoyant draft generates an estimated 128.4 cm/s convective velocity. Intermediate buoyancy (~62% of Earth velocity); stable upward-propagating flame plume. Material LOC is projected at 21.3% O2."
+        },
+        {
+          "gravity_regime": "Earth",
+          "gravity_ratio_to_earth": 1.0,
+          "habitat_name": "Terrestrial Normal Gravity (1 g)",
+          "inputs": {
+            "material": "PMMA Polymer",
+            "oxygen_pct": 34.0,
+            "pressure_kpa": 56.0,
+            "forced_flow_cms": 5.0
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 208.3,
+            "effective_oxidizer_velocity_cms": 213.3,
+            "limiting_oxygen_concentration_loc_pct": 19.0,
+            "flame_spread_rate_mms": 0.05
+          },
+          "prediction": "unstable",
+          "risk_score_0_100": 66.3,
+          "risk_level": "MODERATE",
+          "scientific_interpretation": "In Terrestrial Normal Gravity (1 g), natural buoyant draft generates an estimated 208.3 cm/s convective velocity. Strong upward convective plume (1 - 2 m/s); classic flickering teardrop flame. Material LOC is projected at 19.0% O2."
+        }
+      ]
+    },
+    {
+      "scenario_name": "Lunar Pressurized Rover (30% O2, 70.3 kPa)",
+      "comparisons": [
+        {
+          "gravity_regime": "Microgravity",
+          "gravity_ratio_to_earth": 0.0,
+          "habitat_name": "Microgravity (ISS / Orbit / Gateway)",
+          "inputs": {
+            "material": "SIBAL Cotton-Fiberglass Fabric",
+            "oxygen_pct": 30.0,
+            "pressure_kpa": 70.3,
+            "forced_flow_cms": 2.5
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 0.0,
+            "effective_oxidizer_velocity_cms": 2.5,
+            "limiting_oxygen_concentration_loc_pct": 18.0,
+            "flame_spread_rate_mms": 1.62
+          },
+          "prediction": "sustained",
+          "risk_score_0_100": 81.6,
+          "risk_level": "CRITICAL",
+          "scientific_interpretation": "In Microgravity (ISS / Orbit / Gateway), natural buoyant draft generates an estimated 0.0 cm/s convective velocity. Diffusive transport only; spherical flames; high extinction probability in still air. Material LOC is projected at 18.0% O2."
+        },
+        {
+          "gravity_regime": "Moon",
+          "gravity_ratio_to_earth": 0.166,
+          "habitat_name": "Lunar Surface (Artemis Base Camp / Pressurized Rover)",
+          "inputs": {
+            "material": "SIBAL Cotton-Fiberglass Fabric",
+            "oxygen_pct": 30.0,
+            "pressure_kpa": 70.3,
+            "forced_flow_cms": 2.5
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 84.9,
+            "effective_oxidizer_velocity_cms": 87.4,
+            "limiting_oxygen_concentration_loc_pct": 15.6,
+            "flame_spread_rate_mms": 9.31
+          },
+          "prediction": "sustained",
+          "risk_score_0_100": 100.0,
+          "risk_level": "CRITICAL",
+          "scientific_interpretation": "In Lunar Surface (Artemis Base Camp / Pressurized Rover), natural buoyant draft generates an estimated 84.9 cm/s convective velocity. Gentle upward draft clears soot blanket and feeds fresh O2. Low blow-off shear increases flammability of solids. Material LOC is projected at 15.6% O2."
+        },
+        {
+          "gravity_regime": "Mars",
+          "gravity_ratio_to_earth": 0.38,
+          "habitat_name": "Martian Surface Habitat",
+          "inputs": {
+            "material": "SIBAL Cotton-Fiberglass Fabric",
+            "oxygen_pct": 30.0,
+            "pressure_kpa": 70.3,
+            "forced_flow_cms": 2.5
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 128.4,
+            "effective_oxidizer_velocity_cms": 130.9,
+            "limiting_oxygen_concentration_loc_pct": 14.3,
+            "flame_spread_rate_mms": 14.21
+          },
+          "prediction": "sustained",
+          "risk_score_0_100": 93.3,
+          "risk_level": "CRITICAL",
+          "scientific_interpretation": "In Martian Surface Habitat, natural buoyant draft generates an estimated 128.4 cm/s convective velocity. Intermediate buoyancy (~62% of Earth velocity); stable upward-propagating flame plume. Material LOC is projected at 14.3% O2."
+        },
+        {
+          "gravity_regime": "Earth",
+          "gravity_ratio_to_earth": 1.0,
+          "habitat_name": "Terrestrial Normal Gravity (1 g)",
+          "inputs": {
+            "material": "SIBAL Cotton-Fiberglass Fabric",
+            "oxygen_pct": 30.0,
+            "pressure_kpa": 70.3,
+            "forced_flow_cms": 2.5
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 208.3,
+            "effective_oxidizer_velocity_cms": 210.8,
+            "limiting_oxygen_concentration_loc_pct": 12.0,
+            "flame_spread_rate_mms": 0.05
+          },
+          "prediction": "unstable",
+          "risk_score_0_100": 64.3,
+          "risk_level": "MODERATE",
+          "scientific_interpretation": "In Terrestrial Normal Gravity (1 g), natural buoyant draft generates an estimated 208.3 cm/s convective velocity. Strong upward convective plume (1 - 2 m/s); classic flickering teardrop flame. Material LOC is projected at 12.0% O2."
+        }
+      ]
+    },
+    {
+      "scenario_name": "Mars Habitat Hab (28% O2, 65 kPa)",
+      "comparisons": [
+        {
+          "gravity_regime": "Microgravity",
+          "gravity_ratio_to_earth": 0.0,
+          "habitat_name": "Microgravity (ISS / Orbit / Gateway)",
+          "inputs": {
+            "material": "Kapton Wire Insulation",
+            "oxygen_pct": 28.0,
+            "pressure_kpa": 65.0,
+            "forced_flow_cms": 5.0
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 0.0,
+            "effective_oxidizer_velocity_cms": 5.0,
+            "limiting_oxygen_concentration_loc_pct": 18.0,
+            "flame_spread_rate_mms": 1.5
+          },
+          "prediction": "sustained",
+          "risk_score_0_100": 74.6,
+          "risk_level": "CRITICAL",
+          "scientific_interpretation": "In Microgravity (ISS / Orbit / Gateway), natural buoyant draft generates an estimated 0.0 cm/s convective velocity. Diffusive transport only; spherical flames; high extinction probability in still air. Material LOC is projected at 18.0% O2."
+        },
+        {
+          "gravity_regime": "Moon",
+          "gravity_ratio_to_earth": 0.166,
+          "habitat_name": "Lunar Surface (Artemis Base Camp / Pressurized Rover)",
+          "inputs": {
+            "material": "Kapton Wire Insulation",
+            "oxygen_pct": 28.0,
+            "pressure_kpa": 65.0,
+            "forced_flow_cms": 5.0
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 84.9,
+            "effective_oxidizer_velocity_cms": 89.9,
+            "limiting_oxygen_concentration_loc_pct": 15.6,
+            "flame_spread_rate_mms": 8.21
+          },
+          "prediction": "sustained",
+          "risk_score_0_100": 88.5,
+          "risk_level": "CRITICAL",
+          "scientific_interpretation": "In Lunar Surface (Artemis Base Camp / Pressurized Rover), natural buoyant draft generates an estimated 84.9 cm/s convective velocity. Gentle upward draft clears soot blanket and feeds fresh O2. Low blow-off shear increases flammability of solids. Material LOC is projected at 15.6% O2."
+        },
+        {
+          "gravity_regime": "Mars",
+          "gravity_ratio_to_earth": 0.38,
+          "habitat_name": "Martian Surface Habitat",
+          "inputs": {
+            "material": "Kapton Wire Insulation",
+            "oxygen_pct": 28.0,
+            "pressure_kpa": 65.0,
+            "forced_flow_cms": 5.0
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 128.4,
+            "effective_oxidizer_velocity_cms": 133.4,
+            "limiting_oxygen_concentration_loc_pct": 14.3,
+            "flame_spread_rate_mms": 12.61
+          },
+          "prediction": "sustained",
+          "risk_score_0_100": 77.7,
+          "risk_level": "CRITICAL",
+          "scientific_interpretation": "In Martian Surface Habitat, natural buoyant draft generates an estimated 128.4 cm/s convective velocity. Intermediate buoyancy (~62% of Earth velocity); stable upward-propagating flame plume. Material LOC is projected at 14.3% O2."
+        },
+        {
+          "gravity_regime": "Earth",
+          "gravity_ratio_to_earth": 1.0,
+          "habitat_name": "Terrestrial Normal Gravity (1 g)",
+          "inputs": {
+            "material": "Kapton Wire Insulation",
+            "oxygen_pct": 28.0,
+            "pressure_kpa": 65.0,
+            "forced_flow_cms": 5.0
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 208.3,
+            "effective_oxidizer_velocity_cms": 213.3,
+            "limiting_oxygen_concentration_loc_pct": 12.0,
+            "flame_spread_rate_mms": 0.05
+          },
+          "prediction": "unstable",
+          "risk_score_0_100": 53.6,
+          "risk_level": "MODERATE",
+          "scientific_interpretation": "In Terrestrial Normal Gravity (1 g), natural buoyant draft generates an estimated 208.3 cm/s convective velocity. Strong upward convective plume (1 - 2 m/s); classic flickering teardrop flame. Material LOC is projected at 12.0% O2."
+        }
+      ]
+    },
+    {
+      "scenario_name": "ISS / Gateway Transit (21% O2, 101.3 kPa)",
+      "comparisons": [
+        {
+          "gravity_regime": "Microgravity",
+          "gravity_ratio_to_earth": 0.0,
+          "habitat_name": "Microgravity (ISS / Orbit / Gateway)",
+          "inputs": {
+            "material": "PMMA Polymer",
+            "oxygen_pct": 21.0,
+            "pressure_kpa": 101.3,
+            "forced_flow_cms": 0.0
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 0.0,
+            "effective_oxidizer_velocity_cms": 0.0,
+            "limiting_oxygen_concentration_loc_pct": 25.0,
+            "flame_spread_rate_mms": 0.0
+          },
+          "prediction": "extinguished",
+          "risk_score_0_100": 12.6,
+          "risk_level": "LOW",
+          "scientific_interpretation": "In Microgravity (ISS / Orbit / Gateway), natural buoyant draft generates an estimated 0.0 cm/s convective velocity. Diffusive transport only; spherical flames; high extinction probability in still air. Material LOC is projected at 25.0% O2."
+        },
+        {
+          "gravity_regime": "Moon",
+          "gravity_ratio_to_earth": 0.166,
+          "habitat_name": "Lunar Surface (Artemis Base Camp / Pressurized Rover)",
+          "inputs": {
+            "material": "PMMA Polymer",
+            "oxygen_pct": 21.0,
+            "pressure_kpa": 101.3,
+            "forced_flow_cms": 0.0
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 84.9,
+            "effective_oxidizer_velocity_cms": 84.9,
+            "limiting_oxygen_concentration_loc_pct": 22.6,
+            "flame_spread_rate_mms": 0.0
+          },
+          "prediction": "extinguished",
+          "risk_score_0_100": 23.4,
+          "risk_level": "LOW",
+          "scientific_interpretation": "In Lunar Surface (Artemis Base Camp / Pressurized Rover), natural buoyant draft generates an estimated 84.9 cm/s convective velocity. Gentle upward draft clears soot blanket and feeds fresh O2. Low blow-off shear increases flammability of solids. Material LOC is projected at 22.6% O2."
+        },
+        {
+          "gravity_regime": "Mars",
+          "gravity_ratio_to_earth": 0.38,
+          "habitat_name": "Martian Surface Habitat",
+          "inputs": {
+            "material": "PMMA Polymer",
+            "oxygen_pct": 21.0,
+            "pressure_kpa": 101.3,
+            "forced_flow_cms": 0.0
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 128.4,
+            "effective_oxidizer_velocity_cms": 128.4,
+            "limiting_oxygen_concentration_loc_pct": 21.3,
+            "flame_spread_rate_mms": 0.0
+          },
+          "prediction": "extinguished",
+          "risk_score_0_100": 22.4,
+          "risk_level": "LOW",
+          "scientific_interpretation": "In Martian Surface Habitat, natural buoyant draft generates an estimated 128.4 cm/s convective velocity. Intermediate buoyancy (~62% of Earth velocity); stable upward-propagating flame plume. Material LOC is projected at 21.3% O2."
+        },
+        {
+          "gravity_regime": "Earth",
+          "gravity_ratio_to_earth": 1.0,
+          "habitat_name": "Terrestrial Normal Gravity (1 g)",
+          "inputs": {
+            "material": "PMMA Polymer",
+            "oxygen_pct": 21.0,
+            "pressure_kpa": 101.3,
+            "forced_flow_cms": 0.0
+          },
+          "physics_parameters": {
+            "buoyant_velocity_cms": 208.3,
+            "effective_oxidizer_velocity_cms": 208.3,
+            "limiting_oxygen_concentration_loc_pct": 19.0,
+            "flame_spread_rate_mms": 0.0
+          },
+          "prediction": "extinguished",
+          "risk_score_0_100": 17.6,
+          "risk_level": "LOW",
+          "scientific_interpretation": "In Terrestrial Normal Gravity (1 g), natural buoyant draft generates an estimated 208.3 cm/s convective velocity. Strong upward convective plume (1 - 2 m/s); classic flickering teardrop flame. Material LOC is projected at 19.0% O2."
+        }
+      ]
+    }
+  ]
+}

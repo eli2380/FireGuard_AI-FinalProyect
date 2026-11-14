@@ -1,0 +1,22 @@
+test_id,investigation,fuel,oxygen_percentage,pressure_kpa,flow_velocity_cms,gravity_level,outcome,mesh_polarity,test_type,flames_ignited,notes
+EFIELD-18073-01,E-FIELD,Methane (100% CH4),21.0,101.35,0.0,Microgravity,sustained,negative,First round of tests with coflow burner,10,Test day is formatted YYDDD where YY identifies year and DDD identifies day of year (GMT).
+EFIELD-18078-02,E-FIELD,Methane (100% CH4),21.0,101.35,0.0,Microgravity,sustained,negative,First round of tests with coflow burner,10,Mesh polarity refers to the polarity of the high-voltage power supply and the copper electrode relative to the burner.
+EFIELD-18080-04,E-FIELD,Methane (100% CH4),21.0,101.35,0.0,Microgravity,sustained,negative,First round of tests with coflow burner,8,Flames Ignited is the number ignited on that day (neglecting the day change on ISS).
+EFIELD-18087-05,E-FIELD,Ethylene (100% C2H4),21.0,101.35,0.0,Microgravity,sustained,negative,First round of tests with coflow burner,10,
+EFIELD-18092-07,E-FIELD,Ethylene (100% C2H4),21.0,101.35,0.0,Microgravity,sustained,negative,First round of tests with coflow burner,11,
+EFIELD-18095-08,E-FIELD,Ethylene (100% C2H4),21.0,101.35,0.0,Microgravity,sustained,positive,First round of tests with coflow burner,10,
+EFIELD-18102-09,E-FIELD,Methane (100% CH4),21.0,101.35,0.0,Microgravity,sustained,positive,First round of tests with coflow burner,8,
+EFIELD-18106-10,E-FIELD,Methane (100% CH4),21.0,101.35,0.0,Microgravity,sustained,positive,First round of tests with coflow burner,13,
+EFIELD-18113-11,E-FIELD,Methane (100% CH4),21.0,101.35,0.0,Microgravity,sustained,positive,First round of tests with coflow burner,15,
+EFIELD-18130-12,E-FIELD,Methane (100% CH4),21.0,101.35,0.0,Microgravity,sustained,positive,First round of tests with coflow burner,13,
+EFIELD-18137-13,E-FIELD,Ethylene (100% C2H4),21.0,101.35,0.0,Microgravity,sustained,positive,First round of tests with coflow burner,12,
+EFIELD-18269-15,E-FIELD,Methane (100% CH4),21.0,101.35,0.0,Microgravity,sustained,negative,Second round of tests with gas-jet burner,11,
+EFIELD-18274-16,E-FIELD,Ethylene (100% C2H4),21.0,101.35,0.0,Microgravity,sustained,negative,Second round of tests with gas-jet burner,11,
+EFIELD-18282-17,E-FIELD,Methane (100% CH4),21.0,101.35,0.0,Microgravity,sustained,negative,Second round of tests with gas-jet burner,13,
+EFIELD-18285-19,E-FIELD,Ethylene (100% C2H4),21.0,101.35,0.0,Microgravity,sustained,negative,Second round of tests with gas-jet burner,10,
+EFIELD-18290-20,E-FIELD,Ethylene (100% C2H4),21.0,101.35,0.0,Microgravity,sustained,negative,Second round of tests with gas-jet burner,11,
+EFIELD-18298-21,E-FIELD,Methane (100% CH4),21.0,101.35,0.0,Microgravity,sustained,positive,Second round of tests with gas-jet burner,9,
+EFIELD-18302-22,E-FIELD,Ethylene (100% C2H4),21.0,101.35,0.0,Microgravity,sustained,positive,Second round of tests with gas-jet burner,10,
+EFIELD-18312-23,E-FIELD,Methane (100% CH4),21.0,101.35,0.0,Microgravity,sustained,positive,Second round of tests with gas-jet burner,13,
+EFIELD-18319-25,E-FIELD,Ethylene (100% C2H4),21.0,101.35,0.0,Microgravity,sustained,positive,Second round of tests with gas-jet burner,11,
+EFIELD-18319-29,E-FIELD,Ethylene (100% C2H4),21.0,101.35,0.0,Microgravity,sustained,positive,Second round of tests with gas-jet burner,11,

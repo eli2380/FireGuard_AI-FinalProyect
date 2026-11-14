@@ -1,0 +1,5 @@
+{
+  "dataset_name": "NASA PSI-101/102 Smoke Aerosol Measurement Experiment (SAME / SAME-R)",
+  "source": "NASA Physical Sciences Informatics & ISS cabin payload",
+  "description": "Smoke particle size distribution and smoldering aerosol measurements in microgravity for spacecraft fire detection calibration."
+}

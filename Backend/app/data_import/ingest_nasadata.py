@@ -1,3 +1,4 @@
+import json
 import logging
 import re
 from pathlib import Path
@@ -23,6 +24,20 @@ logger = logging.getLogger(__name__)
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 WORKSPACE_DIR = BACKEND_DIR.parent
 DATA_SCIENCE_DIR = WORKSPACE_DIR / "data-science" / "data"
+
+# Mapeo canónico de IDs de PSI a nombres de investigación/campaña
+PSI_TO_INV_MAP = {
+    "PSI-20": "BRE",
+    "PSI-22": "E-FIELD",
+    "PSI-25": "BASS-II",
+    "PSI-26": "BASS",
+    "PSI-68": "FLEX-2",
+    "PSI-69": "FLEX",
+    "PSI-99": "SAFFIRE-II",
+    "PSI-101": "SAME-R",
+    "PSI-102": "SAME",
+    "PSI-159": "CFI-G",
+}
 
 
 def sanitize_val(val: Any) -> Any:
@@ -53,7 +68,7 @@ def ingest_tabular_csv(
     Ingesta un archivo CSV con múltiples experimentos:
     - Crea/recupera el DatasetFile con SHA-256.
     - Crea un registro de Evidence por cada fila (ID por experimento, NO por archivo).
-    - Normaliza test_id/experiment_name, fuel, O2%, presión, etc.
+    - Normaliza test_id/experiment_name, fuel, O2%, presión, gravedad, outcome, etc.
     Retorna: (dataset_id, count_evidences_created)
     """
     if not file_path.exists():
@@ -95,6 +110,13 @@ def ingest_tabular_csv(
             exp_col = cols_lower[cand]
             break
 
+    # Detectar columna de investigación/campaña
+    inv_col = None
+    for cand in ["investigation", "campaña", "campaign", "investigacion"]:
+        if cand in cols_lower:
+            inv_col = cols_lower[cand]
+            break
+
     # Detectar columna de combustible
     fuel_col = None
     for cand in ["fuel", "combustible", "material", "sample_fuel", "emulated_material"]:
@@ -123,11 +145,25 @@ def ingest_tabular_csv(
             flow_col = cols_lower[cand]
             break
 
+    # Detectar gravedad
+    grav_col = None
+    for cand in ["gravity_level", "gravedad", "gravity"]:
+        if cand in cols_lower:
+            grav_col = cols_lower[cand]
+            break
+
     # Detectar outcome
     out_col = None
     for cand in ["outcome", "resultado", "self-ext or flow term", "cool flame?", "flame_state"]:
         if cand in cols_lower:
             out_col = cols_lower[cand]
+            break
+
+    # Detectar notas
+    notes_col = None
+    for cand in ["notes", "notas", "comentarios", "description"]:
+        if cand in cols_lower:
+            notes_col = cols_lower[cand]
             break
 
     for idx, row in df.iterrows():
@@ -150,6 +186,18 @@ def ingest_tabular_csv(
         if existing_ev:
             continue
 
+        # Investigación dinámica por fila si existe en el CSV
+        if inv_col and raw_row.get(inv_col):
+            inv_val = str(raw_row[inv_col]).strip()
+        else:
+            inv_val = investigation_default
+
+        # Gravedad
+        if grav_col and raw_row.get(grav_col):
+            grav_val = str(raw_row[grav_col]).strip()
+        else:
+            grav_val = "Microgravity"
+
         # Normalizar combustible
         fuel = str(raw_row[fuel_col]) if fuel_col and raw_row.get(fuel_col) else None
         if not fuel and "emulated_material" in cols_lower and raw_row.get(cols_lower["emulated_material"]):
@@ -158,14 +206,12 @@ def ingest_tabular_csv(
         # Normalizar O2%
         o2_val = parse_float(raw_row.get(o2_col)) if o2_col else None
         if o2_val is not None:
-            # Si viene en fracción molar (ej. 0.3939 -> 39.4%)
             if 0.0 < o2_val <= 1.0:
                 o2_val = round(o2_val * 100.0, 2)
 
         # Normalizar Presión (kPa)
         pres_val = parse_float(raw_row.get(pres_col)) if pres_col else None
         if pres_val is not None:
-            # Si viene en bar (ej. 0.94 bar -> 94.4 kPa)
             if "bar" in (pres_col or "").lower() and pres_val < 10.0:
                 pres_val = round(pres_val * 100.0, 2)
 
@@ -181,21 +227,25 @@ def ingest_tabular_csv(
                 outcome_val = "sustained"
             elif "ft" in outcome_val or "term" in outcome_val:
                 outcome_val = "sustained"
+            elif "unstable" in outcome_val:
+                outcome_val = "unstable"
+
+        notes_val = str(raw_row[notes_col]) if notes_col and raw_row.get(notes_col) else None
 
         ev = Evidence(
             dataset_file_id=dataset.id,
             source_row_index=int(idx),
             experiment_name=exp_name,
-            investigation=investigation_default,
+            investigation=inv_val,
             epistemic_status="OBSERVED",
             fuel=fuel,
             oxygen_percentage=o2_val,
             pressure_kpa=pres_val,
             flow_velocity_cms=flow_val,
-            gravity_level="Microgravity",
+            gravity_level=grav_val,
             outcome=outcome_val or "sustained",
             raw_data=raw_row,
-            metadata_info={"auto_ingested": True, "source": file_path.name}
+            metadata_info={"auto_ingested": True, "source": file_path.name, "notes": notes_val}
         )
         db.add(ev)
         evidences_created += 1
@@ -228,17 +278,42 @@ def ingest_document_file(
         ExperimentDocument.sha256 == sha256_hash
     ).first()
 
+    # Si ya existía, verificar si necesita actualizar su vinculación a Evidence
     if existing_doc:
-        logger.info(f"Documento ya registrado previamente: {file_path.name} (ID: {existing_doc.id})")
+        if existing_doc.evidence_id is None or (existing_doc.experiment_name and existing_doc.experiment_name.endswith("-DOC")):
+            lead_evidence = db.query(Evidence).filter(
+                Evidence.investigation == investigation
+            ).first()
+            if lead_evidence:
+                existing_doc.evidence_id = lead_evidence.id
+                existing_doc.experiment_name = lead_evidence.experiment_name
+                db.commit()
+                logger.info(f"Documento ID {existing_doc.id} actualizado con Evidence ID {lead_evidence.id} ({lead_evidence.experiment_name})")
         return existing_doc.id
 
-    # Buscar si hay un experimento representativo en la tabla Evidence para asociarlo
-    lead_evidence = db.query(Evidence).filter(
+    # Buscar candidatos de Evidence para esta investigación
+    candidate_evidences = db.query(Evidence).filter(
         Evidence.investigation == investigation
-    ).first()
+    ).all()
 
     file_type, pages = extract_document_pages(content, file_path.name)
     chunks_data = chunk_document_pages(pages, chunk_size=800, overlap=120)
+
+    # Identificar el experimento más relevante para este documento
+    best_ev = None
+    if candidate_evidences:
+        sample_text = " ".join([p[1] for p in pages[:15]])
+        for cand in candidate_evidences:
+            if cand.experiment_name:
+                # Comprobar mención directa en nombre de archivo o primeras páginas
+                if cand.experiment_name in file_path.name or cand.experiment_name in sample_text:
+                    best_ev = cand
+                    break
+        if not best_ev:
+            best_ev = candidate_evidences[0]
+
+    lead_id = best_ev.id if best_ev else None
+    lead_name = best_ev.experiment_name if best_ev else f"{investigation}-01"
 
     doc = ExperimentDocument(
         original_filename=file_path.name,
@@ -247,11 +322,11 @@ def ingest_document_file(
         sha256=sha256_hash,
         total_pages=len(pages),
         total_chunks=len(chunks_data),
-        evidence_id=lead_evidence.id if lead_evidence else None,
-        experiment_name=lead_evidence.experiment_name if lead_evidence else f"{investigation}-DOC",
+        evidence_id=lead_id,
+        experiment_name=lead_name,
         investigation=investigation,
         title=title or file_path.stem.replace("_", " "),
-        description=f"Documento técnico oficial de la investigación NASA {investigation}."
+        description=f"Documento técnico oficial de la investigación NASA {investigation} (experimento de referencia: {lead_name})."
     )
     db.add(doc)
     db.flush()
@@ -269,16 +344,80 @@ def ingest_document_file(
 
     db.commit()
     db.refresh(doc)
-    logger.info(f"Documento {file_path.name} indexado con éxito ({len(pages)} págs, {len(chunks_data)} chunks).")
+    logger.info(f"Documento {file_path.name} indexado con éxito ({len(pages)} págs, {len(chunks_data)} chunks) -> Vinculado a {lead_name} (ID: {lead_id}).")
     return doc.id
+
+
+def ingest_rag_docs_from_manifest(db: Session, results: dict[str, Any]) -> None:
+    """
+    Lee e ingesta todos los documentos descritos en rag_documents/manifest.json
+    (o rag_docs/manifest.json) vinculando cada uno al experimento correspondiente.
+    """
+    manifest_paths = [
+        WORKSPACE_DIR / "rag_documents" / "manifest.json",
+        WORKSPACE_DIR / "rag_docs" / "manifest.json",
+    ]
+
+    manifest_file = None
+    for mp in manifest_paths:
+        if mp.exists():
+            manifest_file = mp
+            break
+
+    if not manifest_file:
+        logger.warning("No se encontró el archivo manifest.json en rag_documents ni rag_docs.")
+        return
+
+    try:
+        manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+    except Exception as e:
+        logger.error(f"Error leyendo manifest.json: {e}")
+        return
+
+    logger.info(f"Manifest encontrado con {len(manifest)} documentos técnicos.")
+
+    for item in manifest:
+        inv_id = item.get("investigation_id", "")
+        inv = PSI_TO_INV_MAP.get(inv_id, inv_id)
+        filename = item.get("filename", "")
+        rel_path = item.get("relative_path", "")
+
+        file_candidate = WORKSPACE_DIR / rel_path
+        if not file_candidate.exists():
+            # Intentar a través de rag_docs
+            if rel_path.startswith("rag_documents/"):
+                suffix = rel_path.replace("rag_documents/", "")
+                file_candidate = WORKSPACE_DIR / "rag_docs" / suffix
+
+        if not file_candidate.exists():
+            # Búsqueda por nombre en carpetas
+            matches = list((WORKSPACE_DIR / "rag_documents").glob(f"**/{filename}"))
+            if not matches:
+                matches = list((WORKSPACE_DIR / "rag_docs").glob(f"**/{filename}"))
+            if matches:
+                file_candidate = matches[0]
+
+        if file_candidate.exists():
+            doc_id = ingest_document_file(file_candidate, inv, db, title=filename)
+            if doc_id > 0:
+                results["documents_ingested"].append({
+                    "file": filename,
+                    "investigation": inv,
+                    "doc_id": doc_id,
+                    "format": item.get("format", "")
+                })
+                results["total_documents_created"] += 1
+        else:
+            logger.warning(f"No se pudo resolver el archivo para el documento: {filename}")
 
 
 def run_full_nasa_ingestion(db: Session) -> dict[str, Any]:
     """
     Ejecuta la ingesta completa de los datos de Jonathan (data-science):
-    1. Crea tablas automáticamente si no existen en la base de datos.
-    2. Ingesta CSVs procesados de PSI-20 (BRE), PSI-25 (BASS-II), PSI-159 (CFI-G) y el catálogo PSI 24.
-    3. Ingesta PDFs y documentos conectándolos con su correspondiente investigación y experimentos.
+    1. Asegura la creación de tablas en la base de datos SQLite.
+    2. Ingesta todos los CSVs procesados (incluyendo fireguard_master_experiments con 1,219 experimentos).
+    3. Ingesta los 25 documentos de rag_docs / rag_documents con vinculación a cada experimento y campaña.
+    4. Ingesta análisis de ingeniería, diccionarios de datos y mapas de transferencia a la Tierra.
     """
     from app.database.base import Base
     from app.database.connection import engine
@@ -293,7 +432,6 @@ def run_full_nasa_ingestion(db: Session) -> dict[str, Any]:
 
     base_data = DATA_SCIENCE_DIR
     if not base_data.exists():
-        # Fallback a búsqueda local
         base_data = WORKSPACE_DIR / "data-science" / "data"
 
     logger.info(f"Iniciando ingesta de datos NASA desde: {base_data}")
@@ -302,9 +440,18 @@ def run_full_nasa_ingestion(db: Session) -> dict[str, Any]:
     # 1. TABULARES (CSVs) -> 1 Evidence por cada experimento
     # ==========================================================
     tabular_targets = [
+        # Dataset maestro unificado con 1,219 experimentos individuales
+        (base_data / "processed" / "fireguard_master_experiments.csv", "NASA-Master-Experiments"),
+        # Datasets individuales limpios por campaña
         (base_data / "processed" / "psi_20_bre_clean.csv", "BRE"),
+        (base_data / "processed" / "psi_22_efield_clean.csv", "E-FIELD"),
         (base_data / "processed" / "psi_25_bass2_clean.csv", "BASS-II"),
         (base_data / "processed" / "psi_26_bass_clean.csv", "BASS"),
+        (base_data / "processed" / "psi_68_flex2_clean.csv", "FLEX-2"),
+        (base_data / "processed" / "psi_69_flex_clean.csv", "FLEX"),
+        (base_data / "processed" / "psi_159_cfig_clean.csv", "CFI-G"),
+        (base_data / "processed" / "psi_saffire_clean.csv", "SAFFIRE-II"),
+        (base_data / "processed" / "psi_same_clean.csv", "SAME-R"),
         (base_data / "raw" / "PSI-159" / "PSI-159_Experimental table_CFI-G_Normal Flames.csv", "CFI-G"),
         (base_data / "raw" / "PSI-159" / "PSI-159_Experimental table_CFI-G_Inverse Flames.csv", "CFI-G"),
         (base_data / "raw" / "PSI-20" / "PSI-20_Experimental table_ACME BRE.csv", "BRE"),
@@ -319,42 +466,37 @@ def run_full_nasa_ingestion(db: Session) -> dict[str, Any]:
             results["total_evidences_created"] += ev_count
 
     # ==========================================================
-    # 2. DOCUMENTOS (PDFs, DOCX, MD, JSON) -> Conectados a su experimento/investigación
+    # 2. DOCUMENTOS RAG (rag_documents/manifest.json y rag_docs/)
     # ==========================================================
-    doc_targets = [
-        # PSI-20 (ACME BRE)
-        (base_data / "raw" / "PSI-20" / "BRE_final_report_20220201.pdf", "BRE", "Reporte Final de la Investigación ACME BRE"),
-        (base_data / "raw" / "PSI-20" / "BRE_data_interpretation_20220804.pdf", "BRE", "Guía de Interpretación de Datos BRE"),
-        (base_data / "raw" / "PSI-20" / "ACME CSSCI paper 20220402.pdf", "BRE", "Artículo Científico ACME CSSCI"),
-        (base_data / "raw" / "PSI-20" / "ACME_non-imaging_data_file_description.pdf", "BRE", "Descripción de Sensores No Ópticos ACME"),
-        (base_data / "raw" / "PSI-20" / "ISS_Researchers_Guide_-_Combustion_In_Reduced_Gravity.pdf", "BRE", "Guía del Investigador ISS - Combustión en Gravedad Reducida (Manual Oficial NASA)"),
-        (base_data / "raw" / "PSI-20" / "ACME-BRE_DoD.docx", "BRE", "Requisitos Operativos y Definición de Datos ACME BRE"),
-        (base_data / "raw" / "PSI-20" / "ACME-BRE_Test_Summary.docx", "BRE", "Resumen Técnico de Ensayos Experimentales ACME BRE"),
-        (base_data / "raw" / "PSI-20" / "i_Investigation.txt", "BRE", "Metadatos Oficiales de Investigación ACME BRE"),
+    ingest_rag_docs_from_manifest(db, results)
+
+    # ==========================================================
+    # 3. DICCIONARIOS, ANÁLISIS CIENTÍFICOS Y MODELOS ANALÍTICOS
+    # ==========================================================
+    analytical_targets = [
+        # Diccionarios de datos de cada investigación
         (base_data / "processed" / "psi_20_bre_dictionary.json", "BRE", "Diccionario de Datos y Variables Técnicas BRE"),
-
-        # PSI-25 (BASS-II)
-        (base_data / "raw" / "PSI-25" / "SRD_BASS-II.pdf", "BASS-II", "Documento de Requisitos Científicos (SRD) BASS-II"),
-        (base_data / "raw" / "PSI-25" / "BASS-II Summary Report.pdf", "BASS-II", "Reporte de Síntesis de Resultados BASS-II"),
-        (base_data / "raw" / "PSI-25" / "BASS-II data FAQ.docx", "BASS-II", "Guía y Preguntas Frecuentes de Datos BASS-II"),
-        (base_data / "raw" / "PSI-25" / "i_Investigation.txt", "BASS-II", "Metadatos Oficiales de Investigación BASS-II"),
+        (base_data / "processed" / "psi_22_efield_dictionary.json", "E-FIELD", "Diccionario de Datos y Variables Técnicas E-FIELD"),
         (base_data / "processed" / "psi_25_bass2_dictionary.json", "BASS-II", "Diccionario de Datos y Variables BASS-II"),
+        (base_data / "processed" / "psi_26_bass_dictionary.json", "BASS", "Diccionario de Datos y Variables BASS"),
+        (base_data / "processed" / "psi_68_flex2_dictionary.json", "FLEX-2", "Diccionario de Datos y Variables FLEX-2"),
+        (base_data / "processed" / "psi_69_flex_dictionary.json", "FLEX", "Diccionario de Datos y Variables FLEX"),
+        (base_data / "processed" / "psi_159_cfig_dictionary.json", "CFI-G", "Diccionario de Datos y Variables CFI-G"),
+        (base_data / "processed" / "psi_saffire_dictionary.json", "SAFFIRE-II", "Diccionario de Datos y Variables SAFFIRE"),
+        (base_data / "processed" / "psi_same_dictionary.json", "SAME-R", "Diccionario de Datos y Variables SAME"),
 
-        # PSI-26 (BASS)
-        (base_data / "raw" / "PSI-26" / "SRD_BASS.pdf", "BASS", "Documento de Requisitos Científicos (SRD) BASS-I"),
-        (base_data / "raw" / "PSI-26" / "CI US National Meeting-BASS SIBAL talk.pdf", "BASS", "Presentación Nacional CI - Ensayos BASS SIBAL"),
-        (base_data / "raw" / "PSI-26" / "ISS Denver 2013-BASS.pdf", "BASS", "Resultados de Vuelo en ISS - Misión BASS Denver"),
-        (base_data / "raw" / "PSI-26" / "i_Investigation.txt", "BASS", "Metadatos Oficiales de Investigación BASS-I"),
-
-        # PSI-159 (ACME CFI-G)
-        (base_data / "raw" / "PSI-159" / "PSI-159_Reports_FinalRpt_ACME.CFI-G.pdf", "CFI-G", "Reporte Final ACME Cool Flames with Gases (CFI-G)"),
-        (base_data / "raw" / "PSI-159" / "i_Investigation.txt", "CFI-G", "Metadatos Oficiales de Investigación ACME CFI-G"),
+        # Modelos analíticos avanzados desarrollados por ciencia de datos
+        (base_data / "processed" / "habitat_investigations_ranking.json", "NASA-Habitat", "Ranking de Investigaciones según Similitud de Hábitat"),
+        (base_data / "processed" / "partial_gravity_flammability_envelope.json", "NASA-Partial-Gravity", "Envolvente de Inflamabilidad en Gravedad Parcial Lunar"),
+        (base_data / "processed" / "earth_benefits_transfer.json", "NASA-Earth-Benefits", "Matriz de Transferencia de Beneficios a la Tierra"),
+        (base_data / "processed" / "flammability_simulation_matrix.json", "NASA-Simulation", "Matriz de Simulación de Inflamabilidad"),
+        (base_data / "processed" / "fireguard_investigations_summary.json", "NASA-Summary", "Resumen Consolidado de Investigaciones NASA"),
 
         # Informes Científicos / EDA
         (WORKSPACE_DIR / "data-science" / "reports" / "PSI-20_DATA_ANALYSIS_REPORT.md", "BRE", "Informe de Análisis Exploratorio de Datos (EDA) ACME BRE"),
     ]
 
-    for file_p, inv, title in doc_targets:
+    for file_p, inv, title in analytical_targets:
         if file_p.exists():
             doc_id = ingest_document_file(file_p, inv, db, title)
             if doc_id > 0:
@@ -365,9 +507,14 @@ def run_full_nasa_ingestion(db: Session) -> dict[str, Any]:
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
     db = SessionLocal()
     try:
         res = run_full_nasa_ingestion(db)
-        print("Ingesta finalizada:", res)
+        print("Ingesta finalizada con éxito:")
+        print(f"- Total evidencias creadas/procesadas: {res['total_evidences_created']}")
+        print(f"- Total documentos técnicos creados/procesados: {res['total_documents_created']}")
+        print(f"- Datasets procesados: {len(res['datasets_ingested'])}")
+        print(f"- Documentos procesados: {len(res['documents_ingested'])}")
     finally:
         db.close()

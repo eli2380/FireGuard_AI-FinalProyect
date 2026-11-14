@@ -1,5 +1,10 @@
 
+from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_DB_FILE = BACKEND_DIR / "fireguard_dev.db"
+DEFAULT_DB_URL = f"sqlite:///{DEFAULT_DB_FILE.as_posix()}"
 
 
 class Settings(BaseSettings):
@@ -8,7 +13,7 @@ class Settings(BaseSettings):
     PROJECT_VERSION: str = "1.0.0"
     API_PREFIX: str = "/api"
 
-    DATABASE_URL: str = "sqlite:///./fireguard_dev.db"
+    DATABASE_URL: str = DEFAULT_DB_URL
 
     # Configuración de Gemini API para el Bot RAG con rotación de modelos
     GEMINI_API_KEY: str | None = None

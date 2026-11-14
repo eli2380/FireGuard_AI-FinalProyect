@@ -1,0 +1,161 @@
+test_id,investigation,fuel,oxygen_percentage,pressure_kpa,flow_velocity_cms,gravity_level,outcome,initial_droplet_diameter_mm,ambient_diluent
+FLEX2-01-01-01,FLEX-2,Liquid Droplet (IsoOctane (pure)),17.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-01-02,FLEX-2,Liquid Droplet (IsoOctane (pure)),17.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-01-03,FLEX-2,Liquid Droplet (IsoOctane (pure)),17.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-01-04,FLEX-2,Liquid Droplet (IsoOctane (pure)),17.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-01-05,FLEX-2,Liquid Droplet (IsoOctane (pure)),17.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-02-01,FLEX-2,Liquid Droplet (IsoOctane (pure)),21.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-02-02,FLEX-2,Liquid Droplet (IsoOctane (pure)),21.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-02-03,FLEX-2,Liquid Droplet (IsoOctane (pure)),21.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-02-04,FLEX-2,Liquid Droplet (IsoOctane (pure)),21.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-02-05,FLEX-2,Liquid Droplet (IsoOctane (pure)),21.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-03-01,FLEX-2,Liquid Droplet (IsoOctane (pure)),25.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-03-02,FLEX-2,Liquid Droplet (IsoOctane (pure)),25.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-03-03,FLEX-2,Liquid Droplet (IsoOctane (pure)),25.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-03-04,FLEX-2,Liquid Droplet (IsoOctane (pure)),25.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-03-05,FLEX-2,Liquid Droplet (IsoOctane (pure)),25.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-04-01,FLEX-2,Liquid Droplet (IsoOctane (pure)),30.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-04-02,FLEX-2,Liquid Droplet (IsoOctane (pure)),30.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-04-03,FLEX-2,Liquid Droplet (IsoOctane (pure)),30.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-04-04,FLEX-2,Liquid Droplet (IsoOctane (pure)),30.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-01-04-05,FLEX-2,Liquid Droplet (IsoOctane (pure)),30.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-01-01,FLEX-2,Liquid Droplet (n-Octane (pure)),17.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-01-02,FLEX-2,Liquid Droplet (n-Octane (pure)),17.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-01-03,FLEX-2,Liquid Droplet (n-Octane (pure)),17.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-01-04,FLEX-2,Liquid Droplet (n-Octane (pure)),17.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-01-05,FLEX-2,Liquid Droplet (n-Octane (pure)),17.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-02-01,FLEX-2,Liquid Droplet (n-Octane (pure)),21.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-02-02,FLEX-2,Liquid Droplet (n-Octane (pure)),21.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-02-03,FLEX-2,Liquid Droplet (n-Octane (pure)),21.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-02-04,FLEX-2,Liquid Droplet (n-Octane (pure)),21.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-02-05,FLEX-2,Liquid Droplet (n-Octane (pure)),21.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-03-01,FLEX-2,Liquid Droplet (n-Octane (pure)),25.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-03-02,FLEX-2,Liquid Droplet (n-Octane (pure)),25.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-03-03,FLEX-2,Liquid Droplet (n-Octane (pure)),25.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-03-04,FLEX-2,Liquid Droplet (n-Octane (pure)),25.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-03-05,FLEX-2,Liquid Droplet (n-Octane (pure)),25.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-04-01,FLEX-2,Liquid Droplet (n-Octane (pure)),30.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-04-02,FLEX-2,Liquid Droplet (n-Octane (pure)),30.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-04-03,FLEX-2,Liquid Droplet (n-Octane (pure)),30.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-04-04,FLEX-2,Liquid Droplet (n-Octane (pure)),30.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-02-04-05,FLEX-2,Liquid Droplet (n-Octane (pure)),30.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-01-01,FLEX-2,Liquid Droplet (Heptane (pure)),17.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-01-02,FLEX-2,Liquid Droplet (Heptane (pure)),17.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-01-03,FLEX-2,Liquid Droplet (Heptane (pure)),17.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-01-04,FLEX-2,Liquid Droplet (Heptane (pure)),17.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-01-05,FLEX-2,Liquid Droplet (Heptane (pure)),17.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-02-01,FLEX-2,Liquid Droplet (Heptane (pure)),21.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-02-02,FLEX-2,Liquid Droplet (Heptane (pure)),21.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-02-03,FLEX-2,Liquid Droplet (Heptane (pure)),21.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-02-04,FLEX-2,Liquid Droplet (Heptane (pure)),21.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-02-05,FLEX-2,Liquid Droplet (Heptane (pure)),21.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-03-01,FLEX-2,Liquid Droplet (Heptane (pure)),25.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-03-02,FLEX-2,Liquid Droplet (Heptane (pure)),25.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-03-03,FLEX-2,Liquid Droplet (Heptane (pure)),25.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-03-04,FLEX-2,Liquid Droplet (Heptane (pure)),25.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-03-05,FLEX-2,Liquid Droplet (Heptane (pure)),25.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-04-01,FLEX-2,Liquid Droplet (Heptane (pure)),30.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-04-02,FLEX-2,Liquid Droplet (Heptane (pure)),30.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-04-03,FLEX-2,Liquid Droplet (Heptane (pure)),30.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-04-04,FLEX-2,Liquid Droplet (Heptane (pure)),30.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-03-04-05,FLEX-2,Liquid Droplet (Heptane (pure)),30.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-01-01,FLEX-2,Liquid Droplet (Decane (pure)),17.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-01-02,FLEX-2,Liquid Droplet (Decane (pure)),17.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-01-03,FLEX-2,Liquid Droplet (Decane (pure)),17.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-01-04,FLEX-2,Liquid Droplet (Decane (pure)),17.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-01-05,FLEX-2,Liquid Droplet (Decane (pure)),17.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-02-01,FLEX-2,Liquid Droplet (Decane (pure)),21.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-02-02,FLEX-2,Liquid Droplet (Decane (pure)),21.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-02-03,FLEX-2,Liquid Droplet (Decane (pure)),21.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-02-04,FLEX-2,Liquid Droplet (Decane (pure)),21.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-02-05,FLEX-2,Liquid Droplet (Decane (pure)),21.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-03-01,FLEX-2,Liquid Droplet (Decane (pure)),25.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-03-02,FLEX-2,Liquid Droplet (Decane (pure)),25.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-03-03,FLEX-2,Liquid Droplet (Decane (pure)),25.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-03-04,FLEX-2,Liquid Droplet (Decane (pure)),25.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-03-05,FLEX-2,Liquid Droplet (Decane (pure)),25.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-04-01,FLEX-2,Liquid Droplet (Decane (pure)),30.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-04-02,FLEX-2,Liquid Droplet (Decane (pure)),30.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-04-03,FLEX-2,Liquid Droplet (Decane (pure)),30.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-04-04,FLEX-2,Liquid Droplet (Decane (pure)),30.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-04-04-05,FLEX-2,Liquid Droplet (Decane (pure)),30.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-01-01,FLEX-2,Liquid Droplet (Ethanol (pure)),17.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-01-02,FLEX-2,Liquid Droplet (Ethanol (pure)),17.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-01-03,FLEX-2,Liquid Droplet (Ethanol (pure)),17.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-01-04,FLEX-2,Liquid Droplet (Ethanol (pure)),17.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-01-05,FLEX-2,Liquid Droplet (Ethanol (pure)),17.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-02-01,FLEX-2,Liquid Droplet (Ethanol (pure)),21.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-02-02,FLEX-2,Liquid Droplet (Ethanol (pure)),21.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-02-03,FLEX-2,Liquid Droplet (Ethanol (pure)),21.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-02-04,FLEX-2,Liquid Droplet (Ethanol (pure)),21.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-02-05,FLEX-2,Liquid Droplet (Ethanol (pure)),21.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-03-01,FLEX-2,Liquid Droplet (Ethanol (pure)),25.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-03-02,FLEX-2,Liquid Droplet (Ethanol (pure)),25.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-03-03,FLEX-2,Liquid Droplet (Ethanol (pure)),25.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-03-04,FLEX-2,Liquid Droplet (Ethanol (pure)),25.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-03-05,FLEX-2,Liquid Droplet (Ethanol (pure)),25.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-04-01,FLEX-2,Liquid Droplet (Ethanol (pure)),30.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-04-02,FLEX-2,Liquid Droplet (Ethanol (pure)),30.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-04-03,FLEX-2,Liquid Droplet (Ethanol (pure)),30.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-04-04,FLEX-2,Liquid Droplet (Ethanol (pure)),30.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-05-04-05,FLEX-2,Liquid Droplet (Ethanol (pure)),30.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-01-01,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),17.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-01-02,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),17.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-01-03,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),17.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-01-04,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),17.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-01-05,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),17.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-02-01,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),21.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-02-02,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),21.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-02-03,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),21.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-02-04,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),21.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-02-05,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),21.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-03-01,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),25.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-03-02,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),25.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-03-03,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),25.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-03-04,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),25.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-03-05,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),25.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-04-01,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),30.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-04-02,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),30.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-04-03,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),30.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-04-04,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),30.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-06-04-05,FLEX-2,Liquid Droplet (Propanol (95%) Glycerol (5%) (mixture)),30.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-01-01,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),17.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-01-02,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),17.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-01-03,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),17.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-01-04,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),17.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-01-05,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),17.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-02-01,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),21.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-02-02,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),21.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-02-03,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),21.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-02-04,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),21.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-02-05,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),21.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-03-01,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),25.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-03-02,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),25.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-03-03,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),25.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-03-04,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),25.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-03-05,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),25.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-04-01,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),30.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-04-02,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),30.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-04-03,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),30.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-04-04,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),30.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-07-04-05,FLEX-2,Liquid Droplet (Heptane (50%) IsoOctane (50%) (mixture)),30.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-01-01,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),17.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-01-02,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),17.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-01-03,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),17.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-01-04,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),17.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-01-05,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),17.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-02-01,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),21.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-02-02,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),21.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-02-03,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),21.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-02-04,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),21.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-02-05,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),21.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-03-01,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),25.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-03-02,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),25.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-03-03,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),25.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-03-04,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),25.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-03-05,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),25.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-04-01,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),30.0,50.66,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-04-02,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),30.0,101.33,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-04-03,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),30.0,151.99,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-04-04,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),30.0,202.65,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He
+FLEX2-08-04-05,FLEX-2,Liquid Droplet (Propanol (80%) Glycerol (20%) (mixture)),30.0,303.98,0.1,Microgravity,extinguished,1.5 - 5,O2/N2 or O2/He

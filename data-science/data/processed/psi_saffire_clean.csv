@@ -1,0 +1,22 @@
+test_id,investigation,fuel,oxygen_percentage,pressure_kpa,flow_velocity_cms,gravity_level,outcome,sample_length_cm,sample_width_cm,burn_time_s,flow_direction
+SAFFIRE1-S1,SAFFIRE-I,SIBAL Fabric (Large-Scale Sheet),21.5,101.35,20.0,Microgravity,sustained,40.6,94.0,420.0,Concurrent
+SAFFIRE1-S2,SAFFIRE-I,SIBAL Fabric (Large-Scale Sheet),21.5,101.35,20.0,Microgravity,sustained,40.6,94.0,70.0,Opposed
+SAFFIRE1-F1C1/F1C2,SAFFIRE-I,Pre-test flow visulation data for sample 1 (Large-Scale Sheet),21.6,101.35,20.0,Microgravity,sustained,,,,nan
+SAFFIRE1-F2C1/F2C2,SAFFIRE-I,Pre-test flow visulation data for sample 2 (Large-Scale Sheet),21.6,101.35,20.0,Microgravity,sustained,,,,nan
+SAFFIRE2-2-1,SAFFIRE-II,Silicone (Material Flammability Sample),21.5,101.35,20.0,Microgravity,extinguished,29.0,5.0,,Concurrent
+SAFFIRE2-2-2,SAFFIRE-II,Silicone (Material Flammability Sample),21.5,101.35,20.0,Microgravity,extinguished,29.0,5.0,,Concurrent
+SAFFIRE2-2-3,SAFFIRE-II,Silicone (Material Flammability Sample),21.5,101.35,20.0,Microgravity,extinguished,29.0,5.0,,Concurrent
+SAFFIRE2-2-4,SAFFIRE-II,Silicone (Material Flammability Sample),21.5,101.35,20.0,Microgravity,extinguished,29.0,5.0,,Opposed
+SAFFIRE2-2-5,SAFFIRE-II,Cotton-Fiberglass (SIBAL) (Material Flammability Sample),21.5,101.35,20.0,Microgravity,sustained,29.0,5.0,145.0,Concurrent
+SAFFIRE2-2-6,SAFFIRE-II,nan (Material Flammability Sample),21.5,101.35,20.0,Microgravity,sustained,29.0,5.0,115.0,Concurrent
+SAFFIRE2-2-7,SAFFIRE-II,PMMA & Nomex (Material Flammability Sample),21.5,101.35,20.0,Microgravity,sustained,5.0,5.0,140.0,Concurrent
+SAFFIRE2-2-8,SAFFIRE-II,PMMA (Material Flammability Sample),21.5,101.35,20.0,Microgravity,sustained,29.0,5.0,600.0,Concurrent
+SAFFIRE2-2-9,SAFFIRE-II,nan (Material Flammability Sample),21.5,101.35,20.0,Microgravity,sustained,29.0,5.0,900.0,Concurrent
+SAFFIRE2-F1C1/F1C2,SAFFIRE-II,Pre-test flow visulation data for sample 2-1 (Material Flammability Sample),21.5,101.35,20.0,Microgravity,sustained,,,,nan
+SAFFIRE2-F2C1/F2C2,SAFFIRE-II,Pre-test flow visulation data for sample 2-2 (Material Flammability Sample),21.5,101.35,20.0,Microgravity,sustained,,,,nan
+SAFFIRE2-Note 1 Derived from measured CO2 production and referenced to initial O2 concentration reported by ISS.,SAFFIRE-II,nan (Material Flammability Sample),21.5,101.35,20.0,Microgravity,sustained,,,,nan
+SAFFIRE2-Note 2 The PMMA portion was completely consumed but the Nomex was not ignited.,SAFFIRE-II,nan (Material Flammability Sample),21.5,101.35,20.0,Microgravity,sustained,,,,nan
+SAFFIRE2-Note 3 This is the length of fuel with significant visible damage.,SAFFIRE-II,nan (Material Flammability Sample),21.5,101.35,20.0,Microgravity,sustained,,,,nan
+SAFFIRE2-Note 4 The flames remain anchored at the base of the sample which has a very slow regression rate (0.01 to 0.04 mm/s),SAFFIRE-II,nan (Material Flammability Sample),21.5,101.35,20.0,Microgravity,sustained,,,,nan
+SAFFIRE3-S1,SAFFIRE-III,SIBAL Fabric (Large-Scale Sheet Repeat),21.6,101.35,30.0,Microgravity,sustained,94.0,40.6,,Concurrent
+SAFFIRE3-S2,SAFFIRE-III,SIBAL Fabric (Large-Scale Sheet Repeat),21.6,101.35,30.0,Microgravity,sustained,94.0,40.6,,Opposed

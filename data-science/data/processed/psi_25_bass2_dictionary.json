@@ -1,0 +1,71 @@
+{
+  "dataset_name": "NASA PSI-25 Burning and Suppression of Solids - II (BASS-II)",
+  "source": "NASA Physical Sciences Informatics (PSI) & Microgravity Science Glovebox (MSG) aboard ISS",
+  "description": "Standardized microgravity solid materials flammability dataset examining opposed and concurrent flame spread in forced low-speed airflow.",
+  "variables": {
+    "test_id": {
+      "type": "string",
+      "description": "Unique test identifier (BASS2-<PI>-<TestNo>)",
+      "required": true
+    },
+    "investigation": {
+      "type": "string",
+      "description": "Campaign / project code (BASS-II)",
+      "required": true
+    },
+    "fuel": {
+      "type": "string",
+      "description": "Standardized solid material name and geometry",
+      "required": true
+    },
+    "oxygen_percentage": {
+      "type": "float",
+      "unit": "% volume",
+      "description": "Calibrated initial oxygen concentration in MSG chamber",
+      "required": true
+    },
+    "pressure_kpa": {
+      "type": "float",
+      "unit": "kPa",
+      "description": "Ambient pressure in MSG chamber (101.35 kPa / 1 atm)",
+      "required": true
+    },
+    "flow_velocity_cms": {
+      "type": "float",
+      "unit": "cm/s",
+      "description": "Forced oxidizer flow speed imposed in duct (0.0 to 20.0 cm/s)",
+      "required": true
+    },
+    "gravity_level": {
+      "type": "string",
+      "description": "Gravity condition ('Microgravity')",
+      "required": true
+    },
+    "outcome": {
+      "type": "string",
+      "description": "Observed flame outcome ('sustained', 'unstable', 'extinguished')",
+      "required": true
+    },
+    "principal_investigator": {
+      "type": "string",
+      "description": "Lead PI team for the test series (Bhattacharjee, Ferkul, Miller, Olson, Fernandez-Pello, T'ien)",
+      "required": false
+    },
+    "sample_geometry": {
+      "type": "string",
+      "description": "Physical form factor of sample (film, slab, rod, fabric sheet)",
+      "required": false
+    },
+    "material_category": {
+      "type": "string",
+      "description": "Base polymer/material (PMMA, Cellulose / Cotton, Nomex, Wax)",
+      "required": false
+    },
+    "test_date": {
+      "type": "date",
+      "unit": "YYYY-MM-DD",
+      "description": "Test execution date aboard ISS",
+      "required": false
+    }
+  }
+}

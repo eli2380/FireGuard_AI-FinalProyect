@@ -16,6 +16,7 @@ class DetectedConditions(BaseModel):
     flow_velocity: Optional[str] = None
     flow_level: Optional[str] = None
     gravity_level: Optional[str] = None
+    safety_pillar: Optional[str] = None  # Prevention, Detection, Suppression
     items: list[ConditionItem] = []
 
 
@@ -45,11 +46,55 @@ class EvidenceSummaryItem(BaseModel):
     raw_data: dict[str, Any]
 
 
+class ChartDataPoint(BaseModel):
+    label: str
+    value: float
+    secondary_value: Optional[float] = None
+    category: Optional[str] = None
+    experiment_id: Optional[int] = None
+    notes: Optional[str] = None
+
+
+class UIAction(BaseModel):
+    action_type: str = Field(..., description="'SHOW_CHART', 'UPDATE_FILTERS', 'HIGHLIGHT_EXPERIMENTS', 'PROMPT_REPORT'")
+    chart_type: Optional[str] = Field(None, description="'BAR_COMPARISON', 'SCATTER_CONDITION_MAP', 'RADAR_PARAMETERS', 'PIE_OUTCOME'")
+    title: Optional[str] = None
+    description: Optional[str] = None
+    x_label: Optional[str] = None
+    y_label: Optional[str] = None
+    data_points: list[ChartDataPoint] = Field(default_factory=list)
+    applied_filters: dict[str, Any] = Field(default_factory=dict)
+
+
+class ResearchIdea(BaseModel):
+    title: str = Field(..., description="Título de la propuesta o línea de investigación")
+    target_area: str = Field(..., description="Área científica/técnica del usuario (e.g. Computación, Química, Materiales)")
+    problem_statement: str = Field(..., description="Desafío que aborda respecto al fuego en microgravedad")
+    methodology: str = Field(..., description="Enfoque tecnológico o metodológico sugerido")
+    nasa_connection: str = Field(..., description="Cómo se conecta directamente con los experimentos de NASA analizados")
+
+
 class AssistantAskRequest(BaseModel):
     question: str = Field(
         ...,
-        min_length=2,
-        description="Pregunta libre o descripción de la situación de incendio (ej: 'Methane fire, lunar habitat, 30% oxygen')"
+        min_length=1,
+        description="Pregunta libre, consulta por voz o respuesta del usuario"
+    )
+    session_id: Optional[str] = Field(
+        default=None,
+        description="ID de sesión para persistir historial y perfil"
+    )
+    language: str = Field(
+        default="es",
+        description="Idioma seleccionado ('es' o 'en')"
+    )
+    user_area: Optional[str] = Field(
+        default=None,
+        description="Área de estudio/trabajo del usuario (ej: 'Ingeniería en Computación', 'Química', 'Materiales')"
+    )
+    user_role: Optional[str] = Field(
+        default=None,
+        description="'student', 'professional', 'researcher'"
     )
     override_conditions: Optional[dict[str, Any]] = Field(
         default=None,
@@ -64,21 +109,53 @@ class AssistantAskRequest(BaseModel):
 
 
 class AssistantAskResponse(BaseModel):
+    session_id: Optional[str] = None
+    language: str = "es"
+    user_area: Optional[str] = None
     question: str
     detected_conditions: DetectedConditions
+    active_filters: dict[str, Any] = Field(default_factory=dict, description="Filtros activos derivados del diálogo para el frontend")
     sufficiency_status: str = Field(..., description="'SUFFICIENT', 'INSUFFICIENT' o 'NO_DATA'")
     confidence: str = Field(..., description="'HIGH', 'MEDIUM', 'LOW' o 'NO_DATA'")
     overall_match_percentage: int = Field(default=100, description="Porcentaje de coincidencia general con la descripción del usuario")
-    plain_language_answer: str = Field(..., description="Respuesta clara en lenguaje natural para la tripulación")
+    plain_language_answer: str = Field(..., description="Respuesta clara en lenguaje natural para la tripulación o usuario")
+    voice_text: str = Field(..., description="Texto sintetizado optimizado para locución por voz (TTS)")
     technical_view: str = Field(..., description="Detalle técnico y justificación física para ingenieros")
     outcome_tendency: Optional[str] = Field(
         default=None,
         description="Tendencia estimada de la llama ('sustained', 'unstable', 'extinguished', 'insufficient_data')"
     )
+    matched_evidence_ids: list[int] = Field(default_factory=list, description="IDs de evidencias que coinciden con los filtros")
+    ui_action: Optional[UIAction] = Field(default=None, description="Acción reactiva enviada al frontend (ej. dibujar gráfica)")
+    research_ideas: list[ResearchIdea] = Field(default_factory=list, description="Ideas de investigación y aplicaciones personalizadas para la carrera del usuario")
     claims: list[Claim] = Field(default_factory=list, description="Afirmaciones etiquetadas epistémicamente")
     evidence_used: list[EvidenceSummaryItem] = Field(default_factory=list, description="Experimentos de soporte")
-    document_citations: list[DocumentCitation] = Field(default_factory=list, description="Citas textuales con número de página extraídas de PDFs y reportes de soporte")
-    knowledge_gaps: list[str] = Field(default_factory=list, description="Avisos de vacío de datos o extrapolaciones no verificadas")
+    document_citations: list[DocumentCitation] = Field(default_factory=list, description="Citas textuales con número de página extraídas de PDFs y reportes")
+    knowledge_gaps: list[str] = Field(default_factory=list, description="Avisos de vacío de datos o extrapolaciones no verificadas (ej. gravedad lunar)")
+    weaknesses_and_strengthening: list[str] = Field(default_factory=list, description="Debilidades de los experimentos analizados y cómo fortalecerlos")
     model_used: str = Field(..., description="Modelo de Gemini que generó la respuesta o motor de respaldo")
     fallback_occurred: bool = False
     models_attempted: list[str] = []
+
+
+class SessionInitRequest(BaseModel):
+    language: str = Field(default="es", description="'es' o 'en'")
+    user_area: Optional[str] = Field(default=None, description="Área previa si el usuario ya la indicó")
+    user_role: Optional[str] = Field(default=None, description="student, professional, researcher")
+
+
+class SessionInitResponse(BaseModel):
+    session_id: str
+    language: str
+    user_area: Optional[str] = None
+    greeting_text: str
+    voice_text: str
+    prompt_question: str
+    available_languages: list[str] = ["es", "en"]
+
+
+class SessionFinalizePrompt(BaseModel):
+    session_id: str
+    prompt_text: str
+    voice_text: str
+    can_generate_pdf: bool = True

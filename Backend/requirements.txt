@@ -28,6 +28,7 @@ python-dotenv==1.2.4
 python-multipart==0.0.33
 python-pptx>=1.0.0
 PyYAML==6.0.3
+reportlab>=4.0.0
 SQLAlchemy==2.1.8
 starlette==1.10.0
 typing-inspection==0.4.5

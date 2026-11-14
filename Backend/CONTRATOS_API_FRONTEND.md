@@ -283,86 +283,140 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 
 ---
 
-## 4. Endpoints del Asistente Científico (Bot RAG con Gemini Fallback)
+## 4. Endpoints del Asistente Científico (Bot Curie Multimodal con Voz y RAG)
 
-### 4.1. Consultar al Asistente (Pantalla Principal "Ask" y "Safety Insight")
+### 4.1. Iniciar Sesión y Bienvenida por Voz (Onboarding)
 - **Método:** `POST`
-- **Ruta:** `/api/assistant/ask`
-- **Body:**
+- **Ruta:** `/api/assistant/session/start`
+- **Body (Opcional):**
 ```json
 {
-  "question": "Methane fire inside lunar habitat with 30% oxygen and low flow",
-  "override_conditions": {
-    "fuel": "Methane",
-    "oxygen_percentage": 30.0,
-    "gravity_level": "1/6 g"
-  },
-  "max_evidence_count": 5
+  "language": "es",
+  "user_area": null,
+  "user_role": "student"
 }
 ```
-*Nota:* `override_conditions` es opcional, se usa cuando el usuario edita o agrega información manualmente con el botón `+ Add info`.
-
+*Si se omite el body, el idioma por defecto es español (`"es"`).*
+- **Comportamiento:** En cuanto el usuario abre la web o hace clic sobre el asistente Curie, este endpoint inicializa la sesión y devuelve el saludo de voz interactivo:
+> *"Hola, gusto en conocerte, soy Curie. Para proporcionarte una mejor experiencia de aprendizaje ¿me podrías decir en qué área estás trabajando o estudiando?"*
 - **Respuesta (200 OK):**
 ```json
 {
-  "question": "Methane fire inside lunar habitat with 30% oxygen and low flow",
+  "session_id": "7f8b9a2c3d4e5f6a",
+  "language": "es",
+  "user_area": null,
+  "greeting_text": "¡Hola! Gusto en conocerte, soy Curie.",
+  "voice_text": "Hola, gusto en conocerte, soy Curie. Para proporcionarte una mejor experiencia de aprendizaje ¿me podrías decir en qué área estás trabajando o estudiando?",
+  "prompt_question": "Para proporcionarte una mejor experiencia de aprendizaje, ¿me podrías decir en qué área estás trabajando o estudiando?",
+  "available_languages": ["es", "en"]
+}
+```
+
+---
+
+### 4.2. Consultar a Curie (Texto o Voz) con Filtros Dinámicos y Acciones Reactivas
+- **Método:** `POST`
+- **Ruta:** `/api/assistant/ask` (o `/api/assistant/session/message`)
+- **Body:**
+```json
+{
+  "question": "Yo estudio ingeniería en computación, ¿de qué manera puedo aplicar lo aprendido de estos experimentos con mi carrera? Dame ideas de investigaciones y muéstrame una gráfica comparando el oxígeno",
+  "session_id": "7f8b9a2c3d4e5f6a",
+  "language": "es",
+  "user_area": "Ingeniería en Computación",
+  "user_role": "student",
+  "override_conditions": null,
+  "max_evidence_count": 5
+}
+```
+- **Respuesta Exitosa (200 OK):**
+```json
+{
+  "session_id": "7f8b9a2c3d4e5f6a",
+  "language": "es",
+  "user_area": "Ingeniería en Computación / IA",
+  "question": "Yo estudio ingeniería en computación...",
   "detected_conditions": {
-    "fuel": "Methane",
-    "oxygen_percentage": 30.0,
+    "fuel": null,
+    "oxygen_percentage": null,
+    "oxygen_level": null,
     "pressure_kpa": null,
-    "flow_velocity": "Low (< 5 cm/s)",
-    "gravity_level": "1/6 g",
-    "items": [
-      {"variable": "fuel", "value": "Methane", "source": "user"},
-      {"variable": "oxygen_percentage", "value": 30.0, "source": "user"},
-      {"variable": "gravity_level", "value": "1/6 g", "source": "inferred"},
-      {"variable": "flow_velocity", "value": "Low (< 5 cm/s)", "source": "user"}
-    ]
+    "flow_velocity": null,
+    "gravity_level": "Microgravity",
+    "safety_pillar": "Prevention & Flammability",
+    "items": []
+  },
+  "active_filters": {
+    "gravity_level": "Microgravity"
   },
   "sufficiency_status": "SUFFICIENT",
   "confidence": "HIGH",
-  "plain_language_answer": "Con base en 2 experimentos análogos (BRE-01, BRE-02), una llama de Methane a 30% de O2 en 1/6 g tiende a sostenerse...",
-  "technical_view": "Régimen de transporte dominado por difusión molecular y convección forzada residual...",
+  "overall_match_percentage": 92,
+  "plain_language_answer": "¡Hola! Soy Curie. Encontré 3 experimentos en el catálogo de la NASA (BRE-19039-01, BASS2-BHA-B1)... Respecto a tu campo (Ingeniería en Computación), una aplicación directa es el entrenamiento de Redes Neuronales Informadas por la Física (PINNs)...",
+  "voice_text": "Hola, soy Curie. Encontré experimentos análogos en el catálogo de la NASA. Para tu área en computación, una línea de investigación excelente es el uso de redes neuronales informadas por la física para predecir la autoextinción de la flama en tiempo real.",
+  "technical_view": "Transporte difusivo puro gobernado por número de Grashof Gr << 1. Disipación de calor dominada por enfriamiento radiativo...",
   "outcome_tendency": "sustained",
-  "claims": [
+  "matched_evidence_ids": [1, 2, 7],
+  "ui_action": {
+    "action_type": "SHOW_CHART",
+    "chart_type": "BAR_COMPARISON",
+    "title": "Comparación de Concentración de Oxígeno (% O2) en Ensayos",
+    "description": "Niveles de oxidante probados y desenlace de la llama en cada ensayo análogo.",
+    "x_label": "Experimento NASA",
+    "y_label": "Concentración de Oxígeno (% O2)",
+    "data_points": [
+      {
+        "label": "BRE-19039-01",
+        "value": 21.0,
+        "secondary_value": 101.35,
+        "category": "extinguished",
+        "experiment_id": 1,
+        "notes": "Etileno al 21% O2 en microgravedad"
+      },
+      {
+        "label": "BRE-19039-02",
+        "value": 26.5,
+        "secondary_value": 70.33,
+        "category": "sustained",
+        "experiment_id": 2,
+        "notes": "Etileno al 26.5% O2 en microgravedad"
+      }
+    ],
+    "applied_filters": {
+      "gravity_level": "Microgravity"
+    }
+  },
+  "research_ideas": [
     {
-      "statement": "En el ensayo BRE-01 a 21.0% O2, la llama resultó en estado 'sustained'.",
-      "epistemic_status": "OBSERVED",
-      "evidence_citations": ["BRE-01"]
-    },
-    {
-      "statement": "Se predice una tendencia de llama 'sustained' bajo condiciones físicas similares.",
-      "epistemic_status": "PREDICTED",
-      "evidence_citations": ["BRE-01", "BRE-02"]
-    },
-    {
-      "statement": "Vacío de datos crítico: Hay escasa evidencia en gravedad parcial lunar (1/6 g) con bajo flujo.",
-      "epistemic_status": "UNKNOWN",
-      "evidence_citations": []
+      "title": "Modelado Predictivo de Extinción de Llama con Redes Neuronales Informadas por la Física (PINNs)",
+      "target_area": "Ingeniería en Computación / IA",
+      "problem_statement": "Predecir el momento exacto de autoextinción por asfixia radiativa sin resolver costosas simulaciones CFD en tiempo real en una nave.",
+      "methodology": "Entrenar un modelo PINN usando los datos de temperatura del quemador y O2 de ACME BRE (PSI-20).",
+      "nasa_connection": "Utiliza directamente series temporales de 43 ensayos de BRE y BASS-II."
     }
   ],
-  "evidence_used": [
+  "claims": [
     {
-      "evidence_id": 1,
-      "experiment_name": "BRE-01",
-      "investigation": "BRE",
-      "relevance_score": 90.0,
-      "key_variables": {
-        "fuel": "Methane",
-        "oxygen_percentage": 21.0,
-        "pressure_kpa": 101.3,
-        "flow_velocity_cms": 5.0,
-        "gravity_level": "Microgravity",
-        "outcome": "sustained",
-        "epistemic_status": "OBSERVED"
-      },
-      "source_file": "nasa_experiment_data.csv",
-      "source_row": 0,
-      "raw_data": { "Fuel": "Methane", "O2": 21.0 }
+      "statement": "En el ensayo BRE-19039-01 a 21% O2, la flama se autoextinguió.",
+      "epistemic_status": "OBSERVED",
+      "evidence_citations": ["BRE-19039-01"]
+    }
+  ],
+  "evidence_used": [ ... ],
+  "document_citations": [
+    {
+      "document_name": "BRE_final_report_20220201.pdf",
+      "page_number": 8,
+      "snippet": "In long-duration microgravity tests aboard the ISS, quasi-steady burning of ethylene was sustained at 26.5% O2...",
+      "experiment_name": "BRE-19039-02",
+      "evidence_id": 2
     }
   ],
   "knowledge_gaps": [
-    "Vacío de datos crítico: Hay escasa evidencia en gravedad parcial lunar (1/6 g). No se debe extrapolar directamente desde ISS."
+    "Vacío de datos crítico: Todavía NO existen datos empíricos de combustión en gravedad parcial lunar (1/6 g). Los datos provienen de ISS (microgravedad orbital)."
+  ],
+  "weaknesses_and_strengthening": [
+    "Debilidad de ACME BRE (PSI-20): Emula materiales sólidos mediante gases inyectados; no reproduce regresión de superficie ni formación de carbonizado (char). Cómo fortalecerlo: Cruzar datos con BASS-II que prueba muestras sólidas reales."
   ],
   "model_used": "gemini-3.8-flash",
   "fallback_occurred": false,
@@ -370,7 +424,83 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 }
 ```
 
-### 4.2. Consultar Modelos y Estado de Fallback
+---
+
+### 4.3. Finalizar Chat (Confirmación de Reporte)
+- **Método:** `POST`
+- **Ruta:** `/api/assistant/session/{session_id}/finalize`
+- **Comportamiento:** Se ejecuta al hacer clic en el botón *"Finalizar chat"*. Curie pregunta al usuario:
+> *"¿Deseas un reporte de los datos compartidos en esta sesión?"*
+- **Respuesta (200 OK):**
+```json
+{
+  "session_id": "7f8b9a2c3d4e5f6a",
+  "prompt_text": "¿Deseas un reporte de los datos compartidos en esta sesión?",
+  "voice_text": "¿Deseas un reporte de los datos compartidos en esta sesión?",
+  "can_generate_pdf": true
+}
+```
+
+---
+
+### 4.4. Descargar Informe Ejecutivo en PDF
+- **Método:** `GET`
+- **Ruta:** `/api/assistant/session/{session_id}/report-pdf`
+- **Headers de Respuesta:**
+  - `Content-Type: application/pdf`
+  - `Content-Disposition: attachment; filename="Reporte_Curie_NASA_FireGuard_7f8b9a2c.pdf"`
+- **Contenido del PDF:**
+  - **NO es una transcripción del chat.**
+  - Documento limpio, visual y estructurado:
+    1. Portada y membrete oficial NASA FireGuard Curie-X.
+    2. Perfil de especialidad del usuario (e.g. Ingeniería en Computación / Química) y ambiente evaluado.
+    3. Síntesis científica ejecutiva y fundamento termofísico.
+    4. Tabla comparativa de ensayos análogos de la NASA (ID, combustible, O2%, presión, resultado, % afinidad).
+    5. Debilidades de las pruebas de la NASA analizadas y cómo fortalecerlas.
+    6. Alerta de vacíos de conocimiento (gravedad lunar 1/6 g).
+    7. Hoja de ruta de aprendizaje e ideas de investigación aplicadas a su carrera.
+    8. Citas con número de página exacta de reportes técnicos.
+
+---
+
+### 4.5. Vista Previa Imprimible en HTML del Reporte
+- **Método:** `GET`
+- **Ruta:** `/api/assistant/session/{session_id}/report-html`
+- **Respuesta:** Documento HTML estilizado con diseño aeroespacial listo para previsualizar en pantalla o imprimir desde el navegador (`Ctrl + P`).
+
+---
+
+### 4.6. Ingesta Masiva de Datos de la NASA (Datasets y PDFs de Data Science)
+- **Método:** `POST`
+- **Ruta:** `/api/files/ingest-nasadata`
+- **Comportamiento:** Lee automáticamente todos los CSVs y PDFs organizados por Jonathan en `data-science/data/` (PSI-20 BRE, PSI-25 BASS-II, PSI-26 BASS, PSI-159 CFI-G) y los ingresa a la base de datos:
+  - Crea una fila `Evidence` por cada experimento (ID único por experimento: `BRE-19039-01`, `BASS2-BHA-B1`, `21088A1`, etc.).
+  - Vincula los PDFs a su correspondiente investigación y fragmenta sus textos con número de página exacto.
+- **Respuesta (200 OK):**
+```json
+{
+  "status": "success",
+  "message": "Ingesta de datos de la NASA completada correctamente.",
+  "report": {
+    "datasets_ingested": [
+      {"file": "psi_20_bre_clean.csv", "investigation": "BRE", "evidences": 43},
+      {"file": "psi_25_bass2_clean.csv", "investigation": "BASS-II", "evidences": 129},
+      {"file": "PSI-159_Experimental table_CFI-G_Normal Flames.csv", "investigation": "CFI-G", "evidences": 179}
+    ],
+    "documents_ingested": [
+      {"file": "BRE_final_report_20220201.pdf", "investigation": "BRE", "doc_id": 1},
+      {"file": "SRD_BASS-II.pdf", "investigation": "BASS-II", "doc_id": 2},
+      {"file": "PSI-159_Reports_FinalRpt_ACME.CFI-G.pdf", "investigation": "CFI-G", "doc_id": 3}
+    ],
+    "total_evidences_created": 351,
+    "total_documents_created": 11
+  }
+}
+```
+
+---
+
+### 4.7. Consultar Modelos y Estado de Fallback
 - **Método:** `GET`
 - **Ruta:** `/api/assistant/models`
 - **Respuesta (200 OK):**

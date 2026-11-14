@@ -426,3 +426,32 @@ def delete_dataset(
     return {
         "message": f"Dataset {dataset_id} eliminado exitosamente."
     }
+
+
+# ==================================================
+# 7. INGESTA MASIVA DE ARCHIVOS DE LA NASA (DATA-SCIENCE)
+# ==================================================
+
+@router.post("/files/ingest-nasadata")
+def trigger_nasa_ingestion(
+    db: Session = Depends(get_db)
+):
+    """
+    Ingesta masiva automatizada de los datasets y reportes de la NASA preparados por el equipo de ciencia de datos:
+    - Ingesta archivos CSV creando registros Evidence con ID por experimento (test_id individual).
+    - Ingesta PDFs y reportes técnicos vinculándolos a su correspondiente campaña y experimento.
+    """
+    from app.data_import.ingest_nasadata import run_full_nasa_ingestion
+    try:
+        report = run_full_nasa_ingestion(db=db)
+        return {
+            "status": "success",
+            "message": "Ingesta de datos de la NASA completada correctamente.",
+            "report": report
+        }
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error durante la ingesta de datos NASA: {str(e)}"
+        )
+

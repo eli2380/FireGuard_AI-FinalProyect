@@ -119,3 +119,89 @@ def test_assistant_colloquial_and_vague_query(client, populated_dataset_for_bot)
     assert "%" in plain
     assert len(data["evidence_used"]) >= 1
     assert data["evidence_used"][0]["match_percentage"] > 70
+
+
+def test_curie_session_onboarding_and_voice(client):
+    """Prueba el flujo de onboarding auditivo de Curie y selección de idioma."""
+    res_es = client.post("/api/assistant/session/start", json={"language": "es"})
+    assert res_es.status_code == 200
+    data_es = res_es.json()
+    assert "Curie" in data_es["greeting_text"]
+    assert "¿me podrías decir en qué área estás trabajando o estudiando?" in data_es["prompt_question"]
+    assert "Curie" in data_es["voice_text"]
+    assert data_es["language"] == "es"
+
+    res_en = client.post("/api/assistant/session/start", json={"language": "en"})
+    assert res_en.status_code == 200
+    data_en = res_en.json()
+    assert "Curie" in data_en["greeting_text"]
+    assert "what area you are working in or studying?" in data_en["prompt_question"]
+    assert data_en["language"] == "en"
+
+
+def test_curie_career_recommendation_and_weaknesses(client, populated_dataset_for_bot):
+    """Prueba la conexión interdisciplinaria con la carrera del usuario y debilidades del ensayo."""
+    payload = {
+        "question": "Yo estudio ingeniería en computación, ¿de qué manera puedo aplicar lo aprendido de estos experimentos con mi carrera? Dame ideas de investigaciones",
+        "user_area": "Ingeniería en Computación",
+        "language": "es"
+    }
+    res = client.post("/api/assistant/ask", json=payload)
+    assert res.status_code == 200
+    data = res.json()
+
+    assert data["user_area"] == "Ingeniería en Computación / IA"
+    assert "voice_text" in data
+    assert len(data["voice_text"]) > 10
+
+    # Verificar generación de propuestas de investigación adaptadas
+    assert len(data["research_ideas"]) >= 1
+    idea = data["research_ideas"][0]
+    assert "PINNs" in idea["title"] or "Neuronal" in idea["title"] or "Computadora" in idea["title"]
+    assert len(idea["nasa_connection"]) > 10
+
+    # Verificar debilidades y fortalecimiento de ensayos
+    assert len(data["weaknesses_and_strengthening"]) >= 1
+
+
+def test_curie_reactive_ui_chart_generation(client, populated_dataset_for_bot):
+    """Prueba la detección de variables y emisión de acción de gráfica reactiva para el frontend."""
+    payload = {
+        "question": "Muestrame una grafica comparando la diferencia de oxigeno entre los experimentos de metano",
+        "language": "es"
+    }
+    res = client.post("/api/assistant/ask", json=payload)
+    assert res.status_code == 200
+    data = res.json()
+
+    assert data["ui_action"] is not None
+    assert data["ui_action"]["action_type"] == "SHOW_CHART"
+    assert data["ui_action"]["chart_type"] == "BAR_COMPARISON"
+    assert len(data["ui_action"]["data_points"]) >= 2
+    assert "Oxígeno" in data["ui_action"]["y_label"] or "O2" in data["ui_action"]["y_label"]
+
+
+def test_curie_finalize_and_pdf_download(client, populated_dataset_for_bot):
+    """Prueba la finalización de sesión y generación del informe ejecutivo descargable."""
+    # 1. Iniciar sesión y hacer una consulta
+    init_res = client.post("/api/assistant/session/start", json={"language": "es", "user_area": "Química"})
+    session_id = init_res.json()["session_id"]
+
+    client.post("/api/assistant/ask", json={
+        "session_id": session_id,
+        "question": "¿Cómo se comporta el metano a 21% de oxígeno en microgravedad?"
+    })
+
+    # 2. Finalizar sesión
+    fin_res = client.post(f"/api/assistant/session/{session_id}/finalize")
+    assert fin_res.status_code == 200
+    assert "¿Deseas un reporte de los datos compartidos en esta sesión?" in fin_res.json()["prompt_text"]
+
+    # 3. Descargar PDF / HTML ejecutivo
+    pdf_res = client.get(f"/api/assistant/session/{session_id}/report-pdf")
+    assert pdf_res.status_code == 200
+    assert len(pdf_res.content) > 100
+    # Comprobar que no es un chat plano sino un reporte científico
+    content_str = pdf_res.content.decode("utf-8", errors="ignore")
+    assert "FIREGUARD AI" in content_str or pdf_res.content.startswith(b"%PDF")
+

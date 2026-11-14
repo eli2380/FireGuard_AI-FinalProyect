@@ -1,13 +1,55 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+import logging
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, status, Response
+from fastapi.responses import Response as FastAPIResponse
 from sqlalchemy.orm import Session
 
 from app.database.connection import get_db
 from app.core.config import settings
-from app.schemas.assistant import AssistantAskRequest, AssistantAskResponse
-from app.bot.assistant_service import ask_fireguard_assistant
+from app.schemas.assistant import (
+    AssistantAskRequest,
+    AssistantAskResponse,
+    SessionInitRequest,
+    SessionInitResponse,
+    SessionFinalizePrompt
+)
+from app.bot.assistant_service import (
+    ask_fireguard_assistant,
+    init_curie_session,
+    finalize_curie_session,
+    get_curie_session_data
+)
+from app.services.pdf_report_service import (
+    generate_executive_learning_pdf,
+    generate_executive_learning_html
+)
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/assistant", tags=["AI Evidence Assistant"])
 
+
+# ==================================================
+# 1. INICIALIZACIÓN DE SESIÓN Y ONBOARDING POR VOZ
+# ==================================================
+
+@router.post("/session/start", response_model=SessionInitResponse)
+def start_curie_session(
+    request: Optional[SessionInitRequest] = None
+):
+    """
+    Inicializa la sesión con Curie activando el flujo de bienvenida por voz:
+    - Fija el idioma seleccionado (español por defecto o inglés).
+    - Emite el saludo auditivo: "Hola, gusto en conocerte, soy Curie. Para proporcionarte
+      una mejor experiencia de aprendizaje ¿me podrías decir en qué área estás trabajando/estudiando?"
+    """
+    return init_curie_session(request)
+
+
+# ==================================================
+# 2. CONSULTA RAG PRINCIPAL (TEXTO Y VOZ)
+# ==================================================
 
 @router.post("/ask", response_model=AssistantAskResponse)
 def ask_assistant(
@@ -15,34 +57,132 @@ def ask_assistant(
     db: Session = Depends(get_db)
 ):
     """
-    Endpoint del Asistente Científico RAG de FIREGUARD AI.
-    - Analiza la situación descrita por el usuario en lenguaje natural.
-    - Extrae condiciones físicas (combustible, O2, flujo, gravedad).
-    - Recupera y rankea los experimentos más parecidos en la base de datos.
-    - Valida suficiencia de evidencia y honestidad epistémica.
-    - Genera la respuesta mediante Gemini con fallback automático entre modelos
-      para maximizar cuota/tokens disponibles.
+    Núcleo del Asistente Científico RAG de FIREGUARD AI (Curie):
+    - Extrae variables físicas del mensaje por voz o texto y genera filtros reactivos para la UI.
+    - Adapta explicaciones e ideas de investigación si el usuario indicó su área (e.g. Computación, Química).
+    - Si no hay información suficiente en la base de datos de NASA, responde con rigor: 'no poseo la información necesaria'.
+    - Genera respuestas en texto y 'voice_text' para síntesis de voz (TTS).
+    - Emite acciones de interfaz ('ui_action') como gráficas automáticas según lo solicitado.
     """
     try:
         response = ask_fireguard_assistant(request=request, db=db)
         return response
     except Exception as e:
+        logger.error(f"Error en el motor de Curie: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Error en el motor del asistente: {str(e)}"
         )
 
 
+@router.post("/session/message", response_model=AssistantAskResponse)
+def session_message(
+    request: AssistantAskRequest,
+    db: Session = Depends(get_db)
+):
+    """Alias para enviar mensajes dentro de una sesión establecida."""
+    return ask_assistant(request=request, db=db)
+
+
+# ==================================================
+# 3. FINALIZAR CHAT Y PREGUNTAR POR REPORTE
+# ==================================================
+
+@router.post("/session/{session_id}/finalize", response_model=SessionFinalizePrompt)
+def finalize_session(
+    session_id: str
+):
+    """
+    Manejador del evento 'Finalizar chat':
+    Curie pregunta una última vez al usuario por voz y texto si desea generar un reporte ejecutivo en PDF
+    con los datos, gráficos y recomendaciones discutidas en la sesión.
+    """
+    session = get_curie_session_data(session_id)
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No se encontró la sesión activa con ID '{session_id}'."
+        )
+    return finalize_curie_session(session_id)
+
+
+# ==================================================
+# 4. GENERACIÓN Y DESCARGA DEL REPORTE EJECUTIVO PDF
+# ==================================================
+
+@router.get("/session/{session_id}/report-pdf")
+def download_executive_report_pdf(
+    session_id: str
+):
+    """
+    Genera y descarga el informe ejecutivo limpio y estructurado en PDF:
+    - NO incluye el chat escrito plano.
+    - Contiene el resumen científico, tablas de ensayos analizados, debilidades,
+      vacíos epistémicos (e.g. Luna 1/6 g), recomendaciones y hoja de ruta para el área del usuario.
+    """
+    session = get_curie_session_data(session_id)
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No se encontró la sesión activa con ID '{session_id}'."
+        )
+
+    pdf_bytes = generate_executive_learning_pdf(
+        session_data=session,
+        last_response=session.get("last_response")
+    )
+
+    # Si se generó PDF binario con ReportLab
+    if pdf_bytes.startswith(b"%PDF"):
+        return FastAPIResponse(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": f"attachment; filename=Reporte_Curie_NASA_FireGuard_{session_id[:8]}.pdf"
+            }
+        )
+    else:
+        # Fallback a HTML imprimible de alta calidad
+        return FastAPIResponse(
+            content=pdf_bytes,
+            media_type="text/html; charset=utf-8",
+            headers={
+                "Content-Disposition": f"inline; filename=Reporte_Curie_NASA_FireGuard_{session_id[:8]}.html"
+            }
+        )
+
+
+@router.get("/session/{session_id}/report-html")
+def view_executive_report_html(
+    session_id: str
+):
+    """Visualización interactiva e imprimible en navegador del reporte ejecutivo."""
+    session = get_curie_session_data(session_id)
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No se encontró la sesión activa con ID '{session_id}'."
+        )
+
+    html_content = generate_executive_learning_html(
+        session_data=session,
+        last_response=session.get("last_response")
+    )
+    return FastAPIResponse(content=html_content, media_type="text/html; charset=utf-8")
+
+
+# ==================================================
+# 5. ESTADO DE MODELOS
+# ==================================================
+
 @router.get("/models")
 def get_assistant_models():
-    """
-    Informa sobre la cadena de modelos de Gemini configurada para fallback y rotación.
-    """
+    """Informa sobre la cadena de modelos de Gemini configurada para fallback y rotación."""
     has_api_key = bool(settings.GEMINI_API_KEY or settings.GEMINI_API_KEYS)
     return {
         "status": "ready" if has_api_key else "offline_fallback_only",
         "has_api_key": has_api_key,
         "configured_fallback_models": settings.GEMINI_MODELS,
         "fallback_strategy": "priority_sequential_on_rate_limit_or_token_exhaustion",
-        "description": "Si un modelo agota tokens o cuota, el motor conmuta automáticamente al siguiente modelo de la lista."
+        "description": "Si un modelo agota tokens o cuota, Curie conmuta automáticamente al siguiente modelo de la lista."
     }

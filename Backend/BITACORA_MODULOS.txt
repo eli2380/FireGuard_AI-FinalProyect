@@ -313,3 +313,43 @@ Estado: COMPLETADO Y VERIFICADO CON PRUEBAS AUTOMATIZADAS (23/23 tests pass)
    explícito de coincidencia junto con una respuesta cálida y estructurada mejora la adopción
    de la plataforma sin sacrificar la rigurosidad de los datos.
 ================================================================================
+
+--------------------------------------------------------------------------------
+MÓDULO 7: Rediseño Arquitectónico del RAG Central — Asistente Multimodal Curie
+(Voz, Adaptación por Disciplina, UI Reactiva, Reporte Ejecutivo PDF e Ingesta NASA)
+--------------------------------------------------------------------------------
+Fecha: 2026-11-14
+Estado: COMPLETADO Y VERIFICADO CON PRUEBAS AUTOMATIZADAS
+
+1. OBJETIVO DEL MÓDULO:
+   Transformar el RAG de un chat pasivo a la columna vertebral interactiva de FIREGUARD AI:
+   a) Sistema multimodal (voz y texto) con saludo inicial auditivo de Curie y selección de idioma.
+   b) Personalización según el perfil del usuario (estudiante, investigador, ingeniero en Computación,
+      Química, Materiales, etc.), generando propuestas de investigación y puentes interdisciplinarios.
+   c) Honestidad científica estricta: responder "no poseo la información necesaria" ante vacíos empíricos.
+   d) Interfaz reactiva: extracción de variables en tiempo real para generar filtros y gráficas
+      comparativas enviadas en el payload JSON ('ui_action').
+   e) Finalización de chat y generación de reporte ejecutivo limpio en PDF (no chat transcrito).
+   f) Ingesta masiva automatizada de los datasets procesados y PDFs de Jonathan (data-science)
+      con asignación de ID por experimento y vinculación de reportes técnicos por página.
+
+2. ARCHIVOS MODIFICADOS Y CREADOS:
+   - `Backend/app/schemas/assistant.py`: Esquemas para sesiones de Curie, respuestas de voz,
+     acciones reactivas de UI ('SHOW_CHART', 'UPDATE_FILTERS'), ideas de investigación y finalización.
+   - `Backend/app/bot/condition_extractor.py`: Detección de disciplinas científicas, pilares de seguridad
+     (Prevention, Detection, Suppression) e intenciones de gráficas, carrera y finalización.
+   - `Backend/app/bot/retriever.py`: Integración de 'build_chart_payload' para generar datos de gráficas
+     comparativas en tiempo real y alerta de vacío crítico para gravedad lunar (1/6 g).
+   - `Backend/app/bot/gemini_client.py`: Soporte multilingüe ('es' / 'en'), texto sintetizado para voz ('voice_text'),
+     propuestas de investigación específicas para cada carrera y análisis de debilidades de los ensayos.
+   - `Backend/app/bot/assistant_service.py`: Gestión del estado de sesión, saludo auditivo de onboarding,
+     rastreo de historial y orquestación integral del RAG.
+   - `Backend/app/services/pdf_report_service.py`: Generador de informe ejecutivo en PDF (ReportLab)
+     y vista previa HTML imprimible con diseño aeroespacial.
+   - `Backend/app/data_import/ingest_nasadata.py`: Pipeline para ingestar datasets de PSI-20 (BRE),
+     PSI-25 (BASS-II), PSI-159 (CFI-G) asignando 1 Evidence por ensayo y vinculando los PDFs con páginas.
+   - `Backend/app/routers/assistant.py`: Endpoints `/session/start`, `/session/finalize`, `/report-pdf`, `/report-html`.
+   - `Backend/app/routers/upload.py`: Endpoint `/files/ingest-nasadata` para disparo masivo.
+   - `Backend/tests/test_assistant_bot.py`: Nuevas pruebas automatizadas para todo el ciclo de Curie.
+   - `Backend/CONTRATOS_API_FRONTEND.md`: Especificación técnica completa para el equipo de frontend.
+================================================================================

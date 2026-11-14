@@ -3,7 +3,95 @@ from sqlalchemy.orm import Session
 
 from app.models.evidence import Evidence
 from app.models.experiment_document import ExperimentDocument, DocumentChunk
-from app.schemas.assistant import DetectedConditions, EvidenceSummaryItem, DocumentCitation
+from app.schemas.assistant import (
+    DetectedConditions,
+    EvidenceSummaryItem,
+    DocumentCitation,
+    UIAction,
+    ChartDataPoint
+)
+
+
+def build_chart_payload(
+    question: str,
+    evidences: list[EvidenceSummaryItem],
+    conditions: DetectedConditions
+) -> Optional[UIAction]:
+    """
+    Construye una acción de UI con datos de gráfica si la consulta lo amerita
+    (por ejemplo, comparar oxígeno, presión, flujos o mapa de condiciones).
+    """
+    if not evidences:
+        return None
+
+    q_lower = question.lower()
+    is_chart_requested = any(w in q_lower for w in ["grafica", "gráfica", "grafico", "gráfico", "chart", "plot", "comparar", "diferencia", "oxigeno", "oxígeno"])
+
+    # 1. Gráfica de comparación de Oxígeno
+    if "oxigeno" in q_lower or "oxígeno" in q_lower or "o2" in q_lower or is_chart_requested:
+        data_points = []
+        for ev in evidences:
+            o2_val = ev.key_variables.get("oxygen_percentage")
+            if o2_val is not None:
+                data_points.append(
+                    ChartDataPoint(
+                        label=ev.experiment_name,
+                        value=float(o2_val),
+                        secondary_value=ev.key_variables.get("pressure_kpa"),
+                        category=str(ev.key_variables.get("outcome") or "desconocido"),
+                        experiment_id=ev.evidence_id,
+                        notes=f"Combustible: {ev.key_variables.get('fuel')}, Gravedad: {ev.key_variables.get('gravity_level')}"
+                    )
+                )
+        if data_points:
+            return UIAction(
+                action_type="SHOW_CHART",
+                chart_type="BAR_COMPARISON",
+                title="Comparación de Concentración de Oxígeno (% O2) en Ensayos",
+                description="Muestra los niveles de oxígeno probados y el desenlace de la llama en cada experimento análogo.",
+                x_label="Experimento NASA",
+                y_label="Concentración de Oxígeno (% O2)",
+                data_points=data_points,
+                applied_filters={
+                    "fuel": conditions.fuel,
+                    "gravity_level": conditions.gravity_level,
+                    "target_oxygen": conditions.oxygen_percentage
+                }
+            )
+
+    # 2. Mapa de condiciones (Scatter: Oxígeno vs Presión o Flujo)
+    if "mapa" in q_lower or "condicion" in q_lower or "condición" in q_lower or "presion" in q_lower or "presión" in q_lower:
+        data_points = []
+        for ev in evidences:
+            o2_val = ev.key_variables.get("oxygen_percentage")
+            p_val = ev.key_variables.get("pressure_kpa")
+            if o2_val is not None:
+                data_points.append(
+                    ChartDataPoint(
+                        label=ev.experiment_name,
+                        value=float(o2_val),
+                        secondary_value=float(p_val) if p_val is not None else 101.3,
+                        category=str(ev.key_variables.get("outcome") or "observado"),
+                        experiment_id=ev.evidence_id,
+                        notes=f"P: {p_val or '101.3'} kPa, G: {ev.key_variables.get('gravity_level')}"
+                    )
+                )
+        if data_points:
+            return UIAction(
+                action_type="SHOW_CHART",
+                chart_type="SCATTER_CONDITION_MAP",
+                title="Mapa de Condiciones Experimentales (O2 vs Presión)",
+                description="Espacio de condiciones exploradas en microgravedad frente al ambiente consultado.",
+                x_label="Oxígeno (%)",
+                y_label="Presión (kPa)",
+                data_points=data_points,
+                applied_filters={
+                    "fuel": conditions.fuel,
+                    "pressure_kpa": conditions.pressure_kpa
+                }
+            )
+
+    return None
 
 
 def retrieve_relevant_evidences(
@@ -11,21 +99,21 @@ def retrieve_relevant_evidences(
     question: str,
     db: Session,
     max_count: int = 5
-) -> tuple[list[EvidenceSummaryItem], str, str, list[str], int, list[DocumentCitation]]:
+) -> tuple[list[EvidenceSummaryItem], str, str, list[str], int, list[DocumentCitation], Optional[UIAction]]:
     """
     Recupera y rankea evidencias científicas y fragmentos de documentos (PDFs/PPTX) en la base de datos:
     - Compara condiciones físicas y términos en experimentos tabulares (Evidences).
-    - Recupera fragmentos de documentos técnicos vinculados por evidence_id, experiment_name o palabras clave.
+    - Recupera fragmentos de documentos técnicos vinculados por evidence_id, experiment_name, investigation o palabras clave.
     - Preserva y cita el número de página exacto de cada reporte.
-    Retorna: (evidencias, suficiencia, confianza, vacíos de conocimiento, porcentaje_coincidencia_global, citas_documentos).
+    Retorna: (evidencias, suficiencia, confianza, vacíos de conocimiento, porcentaje_coincidencia_global, citas_documentos, ui_action).
     """
     all_evidences = db.query(Evidence).all()
 
-    # Filtrar palabras vacías o coloquiales para no penalizar el matching
     colloquial_stopwords = {
         "oe", "decime", "dime", "algunos", "experimentos", "caractericen",
         "igual", "flujo", "fuego", "para", "como", "sobre", "cual", "cuales",
-        "bajo", "alto", "porcentaje", "muestra", "muestrame", "quiero", "saber"
+        "bajo", "alto", "porcentaje", "muestra", "muestrame", "quiero", "saber",
+        "hola", "curie", "gusto", "estudio", "carrera", "area", "área"
     }
     words = [
         w.lower() for w in question.split()
@@ -38,7 +126,7 @@ def retrieve_relevant_evidences(
         score = 0.0
         max_possible_score = 100.0
 
-        # 1. Combustible (peso 35%)
+        # 1. Combustible / Material (peso 35%)
         if conditions.fuel and ev.fuel:
             if conditions.fuel.lower() == ev.fuel.lower():
                 score += 35.0
@@ -102,7 +190,6 @@ def retrieve_relevant_evidences(
                 keyword_hits += 1
         score += min(keyword_hits * 3.0, 10.0)
 
-        # Calcular porcentaje de coincidencia relativo (clamp entre 0 y 100%)
         match_pct = min(int(round((score / max_possible_score) * 100)), 100)
 
         if match_pct > 15:
@@ -135,7 +222,6 @@ def retrieve_relevant_evidences(
         )
         evidences_used.append(item)
 
-    # Porcentaje de coincidencia global (promedio de los experimentos recuperados)
     if evidences_used:
         overall_match_percentage = int(round(sum(e.match_percentage for e in evidences_used) / len(evidences_used)))
     else:
@@ -147,6 +233,7 @@ def retrieve_relevant_evidences(
     document_citations: list[DocumentCitation] = []
     candidate_ev_ids = {e.evidence_id for e in evidences_used}
     candidate_exp_names = {e.experiment_name.lower() for e in evidences_used if e.experiment_name}
+    candidate_investigations = {e.investigation.lower() for e in evidences_used if e.investigation}
 
     all_chunks = db.query(DocumentChunk).join(ExperimentDocument).all()
     scored_chunks: list[tuple[float, DocumentChunk]] = []
@@ -155,13 +242,13 @@ def retrieve_relevant_evidences(
         doc = chunk.document
         c_score = 0.0
 
-        # Bonificación fuerte si el documento está vinculado a uno de los experimentos recuperados
         if doc.evidence_id and doc.evidence_id in candidate_ev_ids:
-            c_score += 15.0
+            c_score += 20.0
         elif doc.experiment_name and doc.experiment_name.lower() in candidate_exp_names:
+            c_score += 15.0
+        elif doc.investigation and doc.investigation.lower() in candidate_investigations:
             c_score += 12.0
 
-        # Coincidencia por términos de búsqueda de la pregunta
         content_lower = chunk.content.lower()
         term_matches = sum(1 for w in words if w in content_lower)
         c_score += term_matches * 3.0
@@ -182,7 +269,7 @@ def retrieve_relevant_evidences(
             document_name=doc.original_filename,
             page_number=chunk.page_number,
             snippet=snippet_text,
-            experiment_name=doc.experiment_name,
+            experiment_name=doc.experiment_name or doc.investigation,
             evidence_id=doc.evidence_id
         )
         document_citations.append(citation)
@@ -195,29 +282,32 @@ def retrieve_relevant_evidences(
         has_lunar_data = any("1/6" in str(e.key_variables.get("gravity_level")) for e in evidences_used)
         if not has_lunar_data:
             knowledge_gaps.append(
-                "Vacío de datos crítico: Hay escasa o nula evidencia en gravedad parcial lunar (1/6 g). "
-                "No se debe extrapolar directamente desde microgravedad en ISS o Tierra sin validación experimental."
+                "Vacío de datos crítico: Todavía NO existen datos empíricos de combustión en gravedad parcial lunar (1/6 g). "
+                "Los datos disponibles provienen de microgravedad en caída libre (ISS); la NASA aún no cuenta con ensayos en la superficie lunar."
             )
 
     if not evidences_used and not document_citations:
         sufficiency = "NO_DATA"
         confidence = "NO_DATA"
-        knowledge_gaps.append("No se encontraron experimentos análogos ni reportes para las condiciones consultadas.")
+        knowledge_gaps.append("No poseemos información ni experimentos registrados en el catálogo para responder con certeza sobre estas condiciones.")
     elif not evidences_used and document_citations:
         sufficiency = "INSUFFICIENT"
         confidence = "LOW"
         knowledge_gaps.append(
-            "Se recuperaron documentos técnicos y diapositivas de soporte, pero no hay filas tabulares directas registradas."
+            "Se recuperaron documentos técnicos y diapositivas de soporte, pero no hay filas tabulares directas de ensayos cuantitativos."
         )
-    elif len(evidences_used) < 2 or top_candidates[0][1] < 40:
+    elif len(evidences_used) < 2 or (top_candidates and top_candidates[0][1] < 40):
         sufficiency = "INSUFFICIENT"
         confidence = "LOW"
         knowledge_gaps.append(
-            "Evidencia experimental limitada. Se recomienda registrar nuevos ensayos antes de tomar decisiones de diseño."
+            "Evidencia experimental limitada en el catálogo. Se recomienda proceder con cautela y no extrapolar directamente."
         )
     else:
         sufficiency = "SUFFICIENT"
-        top_match = top_candidates[0][1]
+        top_match = top_candidates[0][1] if top_candidates else 0
         confidence = "HIGH" if top_match >= 75 else "MEDIUM"
 
-    return evidences_used, sufficiency, confidence, knowledge_gaps, overall_match_percentage, document_citations
+    # Construcción de acción reactiva de UI (Gráfica / Filtros)
+    ui_action = build_chart_payload(question=question, evidences=evidences_used, conditions=conditions)
+
+    return evidences_used, sufficiency, confidence, knowledge_gaps, overall_match_percentage, document_citations, ui_action

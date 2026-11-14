@@ -137,7 +137,7 @@ def extract_experiment_weaknesses(evidences: list[EvidenceSummaryItem], language
                 "Weakness in BASS / BASS-II: Fuel strips were narrow (1-2 cm wide), leading to boundary heat losses. How to strengthen: Scale tests to continuous geometry as performed in NASA Saffire."
             )
 
-    if not weaknesses and evidences:
+    if not weaknesses:
         if language == "es":
             weaknesses.append(
                 "Limitación general: Todos los ensayos fueron en microgravedad (caída libre orbital en ISS, g ≈ 0) o en Tierra (1 g). No existen datos empíricos intermedios para gravedad lunar (1/6 g) o marciana (0.38 g). Cómo fortalecerlo: Vuelos parabólicos con aceleración calibrada o centrífugas espaciales."

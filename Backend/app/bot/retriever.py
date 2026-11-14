@@ -195,6 +195,11 @@ def retrieve_relevant_evidences(
         if match_pct > 15:
             scored_candidates.append((score, match_pct, ev))
 
+    # Si es una consulta general de orientación, carrera o catálogo y no hubo coincidencia estricta
+    if not scored_candidates and all_evidences and any(w in question.lower() for w in ["experimento", "experimentos", "investigacion", "investigaciones", "carrera", "estudio", "aplicar", "aprender"]):
+        for ev in all_evidences[:max_count]:
+            scored_candidates.append((30.0, 50, ev))
+
     # Ordenar por relevancia descendente
     scored_candidates.sort(key=lambda x: x[0], reverse=True)
     top_candidates = scored_candidates[:max_count]

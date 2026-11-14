@@ -304,6 +304,7 @@ def run_full_nasa_ingestion(db: Session) -> dict[str, Any]:
     tabular_targets = [
         (base_data / "processed" / "psi_20_bre_clean.csv", "BRE"),
         (base_data / "processed" / "psi_25_bass2_clean.csv", "BASS-II"),
+        (base_data / "processed" / "psi_26_bass_clean.csv", "BASS"),
         (base_data / "raw" / "PSI-159" / "PSI-159_Experimental table_CFI-G_Normal Flames.csv", "CFI-G"),
         (base_data / "raw" / "PSI-159" / "PSI-159_Experimental table_CFI-G_Inverse Flames.csv", "CFI-G"),
         (base_data / "raw" / "PSI-20" / "PSI-20_Experimental table_ACME BRE.csv", "BRE"),
@@ -318,7 +319,7 @@ def run_full_nasa_ingestion(db: Session) -> dict[str, Any]:
             results["total_evidences_created"] += ev_count
 
     # ==========================================================
-    # 2. DOCUMENTOS (PDFs y Textos) -> Conectados a su experimento/investigación
+    # 2. DOCUMENTOS (PDFs, DOCX, MD, JSON) -> Conectados a su experimento/investigación
     # ==========================================================
     doc_targets = [
         # PSI-20 (ACME BRE)
@@ -326,13 +327,18 @@ def run_full_nasa_ingestion(db: Session) -> dict[str, Any]:
         (base_data / "raw" / "PSI-20" / "BRE_data_interpretation_20220804.pdf", "BRE", "Guía de Interpretación de Datos BRE"),
         (base_data / "raw" / "PSI-20" / "ACME CSSCI paper 20220402.pdf", "BRE", "Artículo Científico ACME CSSCI"),
         (base_data / "raw" / "PSI-20" / "ACME_non-imaging_data_file_description.pdf", "BRE", "Descripción de Sensores No Ópticos ACME"),
-        (base_data / "raw" / "PSI-20" / "ISS_Researchers_Guide_-_Combustion_In_Radiation.pdf", "BRE", "Guía del Investigador ISS - Radiación y Combustión"),
+        (base_data / "raw" / "PSI-20" / "ISS_Researchers_Guide_-_Combustion_In_Reduced_Gravity.pdf", "BRE", "Guía del Investigador ISS - Combustión en Gravedad Reducida (Manual Oficial NASA)"),
+        (base_data / "raw" / "PSI-20" / "ACME-BRE_DoD.docx", "BRE", "Requisitos Operativos y Definición de Datos ACME BRE"),
+        (base_data / "raw" / "PSI-20" / "ACME-BRE_Test_Summary.docx", "BRE", "Resumen Técnico de Ensayos Experimentales ACME BRE"),
         (base_data / "raw" / "PSI-20" / "i_Investigation.txt", "BRE", "Metadatos Oficiales de Investigación ACME BRE"),
+        (base_data / "processed" / "psi_20_bre_dictionary.json", "BRE", "Diccionario de Datos y Variables Técnicas BRE"),
 
         # PSI-25 (BASS-II)
         (base_data / "raw" / "PSI-25" / "SRD_BASS-II.pdf", "BASS-II", "Documento de Requisitos Científicos (SRD) BASS-II"),
         (base_data / "raw" / "PSI-25" / "BASS-II Summary Report.pdf", "BASS-II", "Reporte de Síntesis de Resultados BASS-II"),
+        (base_data / "raw" / "PSI-25" / "BASS-II data FAQ.docx", "BASS-II", "Guía y Preguntas Frecuentes de Datos BASS-II"),
         (base_data / "raw" / "PSI-25" / "i_Investigation.txt", "BASS-II", "Metadatos Oficiales de Investigación BASS-II"),
+        (base_data / "processed" / "psi_25_bass2_dictionary.json", "BASS-II", "Diccionario de Datos y Variables BASS-II"),
 
         # PSI-26 (BASS)
         (base_data / "raw" / "PSI-26" / "SRD_BASS.pdf", "BASS", "Documento de Requisitos Científicos (SRD) BASS-I"),
@@ -343,6 +349,9 @@ def run_full_nasa_ingestion(db: Session) -> dict[str, Any]:
         # PSI-159 (ACME CFI-G)
         (base_data / "raw" / "PSI-159" / "PSI-159_Reports_FinalRpt_ACME.CFI-G.pdf", "CFI-G", "Reporte Final ACME Cool Flames with Gases (CFI-G)"),
         (base_data / "raw" / "PSI-159" / "i_Investigation.txt", "CFI-G", "Metadatos Oficiales de Investigación ACME CFI-G"),
+
+        # Informes Científicos / EDA
+        (WORKSPACE_DIR / "data-science" / "reports" / "PSI-20_DATA_ANALYSIS_REPORT.md", "BRE", "Informe de Análisis Exploratorio de Datos (EDA) ACME BRE"),
     ]
 
     for file_p, inv, title in doc_targets:

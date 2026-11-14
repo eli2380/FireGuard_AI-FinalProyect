@@ -97,6 +97,29 @@ def extract_pages_from_text(content: bytes) -> list[tuple[int, str]]:
     return pages_data
 
 
+def extract_pages_from_docx(content: bytes) -> list[tuple[int, str]]:
+    """Extrae texto de archivos de Microsoft Word .docx dividiéndolo en páginas lógicas."""
+    import zipfile
+    import xml.etree.ElementTree as ET
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as z:
+            xml_content = z.read("word/document.xml")
+            root = ET.fromstring(xml_content)
+            paragraphs = []
+            for p in root.iter():
+                if p.tag.endswith("}p"):
+                    p_text = "".join([e.text for e in p.iter() if e.tag.endswith("}t") and e.text])
+                    if p_text.strip():
+                        paragraphs.append(p_text.strip())
+
+            full_text = "\n\n".join(paragraphs)
+            full_text = sanitize_surrogates(full_text)
+            return extract_pages_from_text(full_text.encode("utf-8"))
+    except Exception as e:
+        return [(1, f"Error extrayendo texto docx: {str(e)}")]
+
+
 def extract_document_pages(content: bytes, filename: str) -> tuple[str, list[tuple[int, str]]]:
     """
     Detecta la extensión y extrae el texto del archivo página por página.
@@ -110,13 +133,16 @@ def extract_document_pages(content: bytes, filename: str) -> tuple[str, list[tup
     elif ext in ("pptx", "ppt"):
         file_type = "pptx"
         pages = extract_pages_from_pptx(content)
+    elif ext in ("docx", "doc"):
+        file_type = "docx"
+        pages = extract_pages_from_docx(content)
     elif ext in ("txt", "md", "csv", "json"):
         file_type = ext
         pages = extract_pages_from_text(content)
     else:
         raise ValueError(
             f"Formato de archivo '.{ext}' no soportado. "
-            f"Formatos permitidos: .pdf, .pptx, .txt, .md"
+            f"Formatos permitidos: .pdf, .pptx, .docx, .txt, .md, .json"
         )
 
     if not pages:

@@ -126,6 +126,17 @@ def retrieve_relevant_evidences(
         score = 0.0
         max_possible_score = 100.0
 
+        # 0. Coincidencia de Investigación / Proyecto NASA (peso prioritario)
+        if conditions.investigation and ev.investigation:
+            if conditions.investigation.lower() == ev.investigation.lower():
+                score += 65.0
+            elif conditions.investigation.lower() in ev.investigation.lower() or ev.investigation.lower() in conditions.investigation.lower():
+                score += 50.0
+        elif conditions.investigation_psi_id:
+            source_fn = ev.dataset_file.original_filename.lower() if ev.dataset_file else ""
+            if conditions.investigation_psi_id.lower() in source_fn:
+                score += 65.0
+
         # 1. Combustible / Material (peso 35%)
         if conditions.fuel and ev.fuel:
             if conditions.fuel.lower() == ev.fuel.lower():
@@ -195,6 +206,12 @@ def retrieve_relevant_evidences(
         if match_pct > 15:
             scored_candidates.append((score, match_pct, ev))
 
+    # Si se especificó una investigación y no se alcanzó el umbral por filtros específicos
+    if not scored_candidates and all_evidences and conditions.investigation:
+        matching_inv = [e for e in all_evidences if e.investigation and conditions.investigation.lower() in e.investigation.lower()]
+        for ev in matching_inv[:max_count]:
+            scored_candidates.append((70.0, 85, ev))
+
     # Si es una consulta general de orientación, carrera o catálogo y no hubo coincidencia estricta
     if not scored_candidates and all_evidences and any(w in question.lower() for w in ["experimento", "experimentos", "investigacion", "investigaciones", "carrera", "estudio", "aplicar", "aprender"]):
         for ev in all_evidences[:max_count]:
@@ -245,7 +262,17 @@ def retrieve_relevant_evidences(
 
     for chunk in all_chunks:
         doc = chunk.document
+        content_lower = chunk.content.lower()
         c_score = 0.0
+
+        # Prioridad absoluta a la investigación solicitada
+        if conditions.investigation:
+            if doc.investigation and doc.investigation.lower() == conditions.investigation.lower():
+                c_score += 50.0
+            if conditions.investigation_psi_id and conditions.investigation_psi_id.lower() in doc.original_filename.lower():
+                c_score += 60.0
+            if conditions.investigation.lower() in content_lower:
+                c_score += 25.0
 
         if doc.evidence_id and doc.evidence_id in candidate_ev_ids:
             c_score += 20.0
@@ -254,7 +281,6 @@ def retrieve_relevant_evidences(
         elif doc.investigation and doc.investigation.lower() in candidate_investigations:
             c_score += 12.0
 
-        content_lower = chunk.content.lower()
         term_matches = sum(1 for w in words if w in content_lower)
         c_score += term_matches * 3.0
 

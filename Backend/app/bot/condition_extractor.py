@@ -82,6 +82,75 @@ GRAVITY_MAP = {
     "1 g": "1 g"
 }
 
+# Mapeo oficial de proyectos e identificadores NASA Physical Science Informatics (PSI)
+NASA_PSI_PROJECTS = {
+    "159": ("CFI-G", "PSI-159", "ACME Cool Flames Investigation with Gases (CFI-G)"),
+    "psi-159": ("CFI-G", "PSI-159", "ACME Cool Flames Investigation with Gases (CFI-G)"),
+    "psi 159": ("CFI-G", "PSI-159", "ACME Cool Flames Investigation with Gases (CFI-G)"),
+    "cfi-g": ("CFI-G", "PSI-159", "ACME Cool Flames Investigation with Gases (CFI-G)"),
+    "cfig": ("CFI-G", "PSI-159", "ACME Cool Flames Investigation with Gases (CFI-G)"),
+    "cool flames": ("CFI-G", "PSI-159", "ACME Cool Flames Investigation with Gases (CFI-G)"),
+    "cool flame": ("CFI-G", "PSI-159", "ACME Cool Flames Investigation with Gases (CFI-G)"),
+    "llamas frias": ("CFI-G", "PSI-159", "ACME Cool Flames Investigation with Gases (CFI-G)"),
+    "llamas frías": ("CFI-G", "PSI-159", "ACME Cool Flames Investigation with Gases (CFI-G)"),
+
+    "20": ("BRE", "PSI-20", "ACME Burning Rate Emulator (BRE)"),
+    "psi-20": ("BRE", "PSI-20", "ACME Burning Rate Emulator (BRE)"),
+    "psi 20": ("BRE", "PSI-20", "ACME Burning Rate Emulator (BRE)"),
+    "bre": ("BRE", "PSI-20", "ACME Burning Rate Emulator (BRE)"),
+    "burning rate emulator": ("BRE", "PSI-20", "ACME Burning Rate Emulator (BRE)"),
+
+    "22": ("E-FIELD", "PSI-22", "Electric-Field Effects on Flames (E-FIELD)"),
+    "psi-22": ("E-FIELD", "PSI-22", "Electric-Field Effects on Flames (E-FIELD)"),
+    "psi 22": ("E-FIELD", "PSI-22", "Electric-Field Effects on Flames (E-FIELD)"),
+    "e-field": ("E-FIELD", "PSI-22", "Electric-Field Effects on Flames (E-FIELD)"),
+    "efield": ("E-FIELD", "PSI-22", "Electric-Field Effects on Flames (E-FIELD)"),
+
+    "25": ("BASS-II", "PSI-25", "Burning and Suppression of Solids - II (BASS-II)"),
+    "psi-25": ("BASS-II", "PSI-25", "Burning and Suppression of Solids - II (BASS-II)"),
+    "psi 25": ("BASS-II", "PSI-25", "Burning and Suppression of Solids - II (BASS-II)"),
+    "bass-ii": ("BASS-II", "PSI-25", "Burning and Suppression of Solids - II (BASS-II)"),
+    "bass ii": ("BASS-II", "PSI-25", "Burning and Suppression of Solids - II (BASS-II)"),
+    "bass-2": ("BASS-II", "PSI-25", "Burning and Suppression of Solids - II (BASS-II)"),
+    "bass 2": ("BASS-II", "PSI-25", "Burning and Suppression of Solids - II (BASS-II)"),
+
+    "26": ("BASS", "PSI-26", "Burning and Suppression of Solids (BASS-I)"),
+    "psi-26": ("BASS", "PSI-26", "Burning and Suppression of Solids (BASS-I)"),
+    "psi 26": ("BASS", "PSI-26", "Burning and Suppression of Solids (BASS-I)"),
+    "bass": ("BASS", "PSI-26", "Burning and Suppression of Solids (BASS-I)"),
+    "bass-i": ("BASS", "PSI-26", "Burning and Suppression of Solids (BASS-I)"),
+    "bass 1": ("BASS", "PSI-26", "Burning and Suppression of Solids (BASS-I)"),
+
+    "68": ("FLEX-2", "PSI-68", "Flame Extinguishment Experiment - 2 (FLEX-2)"),
+    "psi-68": ("FLEX-2", "PSI-68", "Flame Extinguishment Experiment - 2 (FLEX-2)"),
+    "psi 68": ("FLEX-2", "PSI-68", "Flame Extinguishment Experiment - 2 (FLEX-2)"),
+    "flex-2": ("FLEX-2", "PSI-68", "Flame Extinguishment Experiment - 2 (FLEX-2)"),
+    "flex 2": ("FLEX-2", "PSI-68", "Flame Extinguishment Experiment - 2 (FLEX-2)"),
+
+    "69": ("FLEX", "PSI-69", "Flame Extinguishment Experiment (FLEX-I)"),
+    "psi-69": ("FLEX", "PSI-69", "Flame Extinguishment Experiment (FLEX-I)"),
+    "psi 69": ("FLEX", "PSI-69", "Flame Extinguishment Experiment (FLEX-I)"),
+    "flex": ("FLEX", "PSI-69", "Flame Extinguishment Experiment (FLEX-I)"),
+
+    "99": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
+    "psi-99": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
+    "psi 99": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
+    "saffire": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety (SAFFIRE)"),
+    "saffire-ii": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
+    "saffire ii": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
+
+    "101": ("SAME-R", "PSI-101", "Smoke Aerosol Measurement Experiment - Reflight (SAME-R)"),
+    "psi-101": ("SAME-R", "PSI-101", "Smoke Aerosol Measurement Experiment - Reflight (SAME-R)"),
+    "psi 101": ("SAME-R", "PSI-101", "Smoke Aerosol Measurement Experiment - Reflight (SAME-R)"),
+    "same-r": ("SAME-R", "PSI-101", "Smoke Aerosol Measurement Experiment - Reflight (SAME-R)"),
+    "samer": ("SAME-R", "PSI-101", "Smoke Aerosol Measurement Experiment - Reflight (SAME-R)"),
+
+    "102": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)"),
+    "psi-102": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)"),
+    "psi 102": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)"),
+    "same": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)")
+}
+
 SAFETY_PILLAR_MAP = {
     "prevenir": "Prevention & Flammability",
     "prevencion": "Prevention & Flammability",
@@ -272,6 +341,7 @@ def is_fragment_or_noise(text: str) -> bool:
 def is_combustion_science_inquiry(text: str, conditions: DetectedConditions) -> bool:
     """Verifica si el mensaje contiene una consulta de combustión, física, seguridad o experimentos NASA."""
     if (
+        conditions.investigation or conditions.investigation_psi_id or
         conditions.fuel or conditions.oxygen_percentage is not None or
         conditions.gravity_level or conditions.flow_velocity is not None or
         conditions.pressure_kpa is not None or conditions.safety_pillar
@@ -283,9 +353,10 @@ def is_combustion_science_inquiry(text: str, conditions: DetectedConditions) -> 
         "apag", "extinc", "extinción", "oxigeno", "oxígeno", "microgravedad", "gravedad", "gravedad cero",
         "flujo", "viento", "presion", "presión", "temperatura", "humo", "radiacion", "radiación",
         "ignicion", "ignición", "pmma", "algodon", "algodón", "acrilico", "acrílico", "polimero", "polímero",
-        "propano", "metano", "etileno", "combustible", "quemador", "bass", "cir", "flex", "bre", "slice",
+        "propano", "metano", "etileno", "etano", "butano", "combustible", "quemador", "bass", "cir", "flex", "bre", "slice",
+        "cfi-g", "cfig", "saffire", "e-field", "efield", "same",
         "nasa", "psi", "espacio", "iss", "estacion", "estación", "nave", "modulo", "módulo", "astronauta",
-        "limite", "límite", "seguridad", "experimento", "ensayo", "compar", "grafic"
+        "limite", "límite", "seguridad", "experimento", "ensayo", "compar", "grafic", "investigacion", "investigación"
     ]
     for kw in science_keywords:
         if re.search(r"\b" + re.escape(kw) + r"\b", t):
@@ -307,6 +378,8 @@ def extract_conditions_from_text(
     normalized_text = re.sub(r"\bd\s+", "de ", text_lower)
     items: list[ConditionItem] = []
 
+    detected_investigation: Optional[str] = None
+    detected_psi_id: Optional[str] = None
     detected_fuel: Optional[str] = None
     detected_o2: Optional[float] = None
     detected_o2_level: Optional[str] = None
@@ -315,6 +388,34 @@ def extract_conditions_from_text(
     detected_flow_level: Optional[str] = None
     detected_pressure: Optional[float] = None
     detected_pillar: Optional[str] = None
+
+    # 0. Detección de Investigación Oficial NASA / Código PSI
+    psi_match = re.search(r"\b(?:investigaci[oó]n|proyecto|misi[oó]n|ensayo)?\s*(?:nasa\s+)?psi\s*[-_\s]?\s*(\d+)\b", normalized_text)
+    if psi_match:
+        num = psi_match.group(1)
+        if num in NASA_PSI_PROJECTS:
+            inv_name, psi_code, inv_desc = NASA_PSI_PROJECTS[num]
+            detected_investigation = inv_name
+            detected_psi_id = psi_code
+            items.append(ConditionItem(variable="investigation", value=f"{inv_name} ({psi_code})", source="user"))
+
+    if not detected_investigation:
+        for kw, (inv_name, psi_code, inv_desc) in NASA_PSI_PROJECTS.items():
+            if not kw.isdigit() and re.search(r"\b" + re.escape(kw) + r"\b", normalized_text):
+                detected_investigation = inv_name
+                detected_psi_id = psi_code
+                items.append(ConditionItem(variable="investigation", value=f"{inv_name} ({psi_code})", source="user"))
+                break
+
+    if not detected_investigation:
+        num_match = re.search(r"\b(?:investigaci[oó]n|proyecto|experimento|ensayo|psi)\s+(\d+)\b", normalized_text)
+        if num_match:
+            num = num_match.group(1)
+            if num in NASA_PSI_PROJECTS:
+                inv_name, psi_code, inv_desc = NASA_PSI_PROJECTS[num]
+                detected_investigation = inv_name
+                detected_psi_id = psi_code
+                items.append(ConditionItem(variable="investigation", value=f"{inv_name} ({psi_code})", source="user"))
 
     # 1. Detección de Combustible / Material
     for pattern, normalized_fuel in KNOWN_FUELS.items():
@@ -420,6 +521,12 @@ def extract_conditions_from_text(
 
     # 7. Aplicar Overrides del usuario si existen
     if overrides:
+        if "investigation" in overrides and overrides["investigation"]:
+            detected_investigation = str(overrides["investigation"])
+            items = [i for i in items if i.variable != "investigation"]
+            items.append(ConditionItem(variable="investigation", value=detected_investigation, source="user"))
+        if "investigation_psi_id" in overrides and overrides["investigation_psi_id"]:
+            detected_psi_id = str(overrides["investigation_psi_id"])
         if "fuel" in overrides and overrides["fuel"]:
             detected_fuel = str(overrides["fuel"])
             items = [i for i in items if i.variable != "fuel"]
@@ -447,6 +554,8 @@ def extract_conditions_from_text(
             items.append(ConditionItem(variable="safety_pillar", value=detected_pillar, source="user"))
 
     return DetectedConditions(
+        investigation=detected_investigation,
+        investigation_psi_id=detected_psi_id,
         fuel=detected_fuel,
         oxygen_percentage=detected_o2,
         oxygen_level=detected_o2_level,

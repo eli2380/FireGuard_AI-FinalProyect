@@ -281,7 +281,31 @@ def generate_heuristic_response(
         grav_name = conditions.gravity_level or (evidences[0].key_variables.get("gravity_level") or "microgravedad")
         o2_desc = f"{conditions.oxygen_percentage}% O2" if conditions.oxygen_percentage else (conditions.oxygen_level or "oxígeno evaluado")
 
-        if language == "es":
+        if conditions.investigation:
+            inv_code = conditions.investigation_psi_id or conditions.investigation
+            inv_name = conditions.investigation
+            if language == "es":
+                plain = (
+                    f"La investigación **{inv_code}** de la NASA corresponde al proyecto oficial **{inv_name}** "
+                    f"en el repositorio Physical Science Informatics (PSI). En nuestro catálogo disponemos de {len(evidences)} ensayos "
+                    f"y mediciones cuantitativas ({exp_citations}). Estos experimentos evaluaron el comportamiento de la llama en microgravedad "
+                    f"utilizando combustibles como {fuel_name}. Los datos demuestran que {tendency_text}."
+                )
+                voice = (
+                    f"La investigación {inv_code} de la NASA corresponde al proyecto oficial {inv_name}. "
+                    f"Disponemos de {len(evidences)} ensayos analizados en microgravedad con {fuel_name}. Los resultados demuestran que {tendency_text}."
+                )
+            else:
+                plain = (
+                    f"NASA investigation **{inv_code}** corresponds to the official **{inv_name}** project "
+                    f"in the Physical Science Informatics (PSI) repository. We have {len(evidences)} quantitative trials in our database ({exp_citations}). "
+                    f"These experiments evaluated microgravity flame behavior with fuels such as {fuel_name}. Results show that {tendency_text}."
+                )
+                voice = (
+                    f"NASA investigation {inv_code} corresponds to the official {inv_name} project. "
+                    f"We have {len(evidences)} experiments showing that {tendency_text}."
+                )
+        elif language == "es":
             plain = (
                 f"Encontré {len(evidences)} experimento(s) en nuestro catálogo de la NASA que coinciden en un "
                 f"{overall_match_percentage}% con las condiciones de tu ambiente ({exp_citations}). "
@@ -537,6 +561,7 @@ Idioma: {language}
 ¿El usuario solicitó explícitamente conexión con su carrera o ideas de investigación?: {'SÍ' if is_career_link else 'NO'}
 
 Condiciones detectadas:
+- Investigación NASA solicitada: {conditions.investigation or 'Cualquiera'} ({conditions.investigation_psi_id or 'N/A'})
 - Combustible: {conditions.fuel or 'No especificado'}
 - Oxígeno: {conditions.oxygen_percentage or conditions.oxygen_level or 'No especificado'}
 - Gravedad: {conditions.gravity_level or 'No especificado'}

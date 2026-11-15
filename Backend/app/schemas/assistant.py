@@ -9,6 +9,8 @@ class ConditionItem(BaseModel):
 
 
 class DetectedConditions(BaseModel):
+    investigation: Optional[str] = Field(None, description="Nombre de la investigación oficial (ej: 'CFI-G', 'BRE', 'BASS-II')")
+    investigation_psi_id: Optional[str] = Field(None, description="Identificador PSI de la NASA (ej: 'PSI-159', 'PSI-20')")
     fuel: Optional[str] = None
     oxygen_percentage: Optional[float] = None
     oxygen_level: Optional[str] = None

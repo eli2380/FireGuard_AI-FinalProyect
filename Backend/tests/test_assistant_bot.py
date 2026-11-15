@@ -39,6 +39,8 @@ def populated_dataset_for_bot(client):
         b"BRE,BRE-01,Methane,21.0,101.3,5.0,Microgravity,sustained\n"
         b"BRE,BRE-02,Methane,30.0,101.3,0.0,Microgravity,sustained\n"
         b"FLEX,FLEX-01,Heptane,18.0,95.0,2.5,Microgravity,extinguished\n"
+        b"CFI-G,21088 L1,Ethane,21.0,101.3,0.0,Microgravity,sustained\n"
+        b"CFI-G,21112 H1,Propane,21.0,101.3,0.0,Microgravity,sustained\n"
     )
     files = {"file": ("bot_test_data.csv", io.BytesIO(csv_content), "text/csv")}
     upload_res = client.post("/api/files/analyze", files=files)
@@ -204,4 +206,24 @@ def test_curie_finalize_and_pdf_download(client, populated_dataset_for_bot):
     # Comprobar que no es un chat plano sino un reporte científico
     content_str = pdf_res.content.decode("utf-8", errors="ignore")
     assert "FIREGUARD AI" in content_str or pdf_res.content.startswith(b"%PDF")
+
+
+def test_assistant_psi_investigation_query(client, populated_dataset_for_bot):
+    """Verifica que preguntar por 'la investigación psi 159' reconozca CFI-G y recupere experimentos del proyecto."""
+    payload = {
+        "question": "me gustaría que me hables un poco sobre la investigación psi 159",
+        "language": "es"
+    }
+    res = client.post("/api/assistant/ask", json=payload)
+    assert res.status_code == 200
+    data = res.json()
+
+    # Detección de la investigación
+    assert data["detected_conditions"]["investigation"] == "CFI-G"
+    assert data["detected_conditions"]["investigation_psi_id"] == "PSI-159"
+
+    # Suficiencia y recuperación de datos de la investigación
+    assert data["sufficiency_status"] == "SUFFICIENT"
+    assert "CFI-G" in data["plain_language_answer"] or "PSI-159" in data["plain_language_answer"]
+    assert "no poseo la información" not in data["plain_language_answer"].lower()
 

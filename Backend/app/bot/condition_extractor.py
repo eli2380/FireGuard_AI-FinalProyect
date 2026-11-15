@@ -151,6 +151,63 @@ NASA_PSI_PROJECTS = {
     "same": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)")
 }
 
+SPANISH_SPOKEN_NUMBERS = {
+    "ciento cincuenta y nueve": "159",
+    "ciento cincuenta y ocho": "158",
+    "ciento dos": "102",
+    "ciento uno": "101",
+    "noventa y nueve": "99",
+    "sesenta y nueve": "69",
+    "sesenta y ocho": "68",
+    "veintiséis": "26",
+    "veintiseis": "26",
+    "veinticinco": "25",
+    "veinticuatro": "24",
+    "veintitrés": "23",
+    "veintitres": "23",
+    "veintidós": "22",
+    "veintidos": "22",
+    "veintiuno": "21",
+    "veinte": "20",
+    "diez": "10",
+    "nueve": "9",
+    "ocho": "8",
+    "siete": "7",
+    "seis": "6",
+    "cinco": "5",
+    "cuatro": "4",
+    "tres": "3",
+    "dos": "2",
+    "uno": "1"
+}
+
+
+def normalize_speech_query(text: str) -> str:
+    """
+    Normaliza errores comunes de transcripción fonética del reconocimiento de voz (STT) en español
+    para términos de la NASA y números hablados (ej. 'psy', 'p si', 'p s i', 'ciento cincuenta y nueve').
+    """
+    if not text:
+        return ""
+    t = text.lower()
+
+    # 1. Normalizar variaciones fonéticas de 'PSI' producidas por navegadores
+    # 'psy 159', 'ps y 159', 'p si 159', 'p s i 159', 'pci 159', 'p.s.i.', 'pesey', 'pesei'
+    t = re.sub(r"\b(p\.s\.i\.|psy|ps\s*y|p\s*si|p\s*s\s*i|pci|pesei|pesey)\b", "psi", t)
+
+    # 2. Reemplazar números hablados en español por dígitos
+    for spoken, digit in SPANISH_SPOKEN_NUMBERS.items():
+        t = re.sub(r"\b" + re.escape(spoken) + r"\b", digit, t)
+
+    # 3. Normalizar proyectos comunes de la NASA pronunciados en español
+    t = re.sub(r"\b(cf\s*y\s*g|c\s*fi\s*g|cfig|sefeigi|sefi\s*g)\b", "cfi-g", t)
+    t = re.sub(r"\b(bass\s*dos|bass\s*2|bas\s*2|vas\s*2)\b", "bass-ii", t)
+    t = re.sub(r"\b(flex\s*dos|flex\s*2|flec\s*2)\b", "flex-2", t)
+    t = re.sub(r"\b(safir|safire|safire\s*dos|safire\s*2)\b", "saffire-ii", t)
+    t = re.sub(r"\b(same\s*r|samer|seim\s*r)\b", "same-r", t)
+
+    return t
+
 SAFETY_PILLAR_MAP = {
     "prevenir": "Prevention & Flammability",
     "prevencion": "Prevention & Flammability",
@@ -263,7 +320,8 @@ def is_career_or_discipline_connection_requested(question: str) -> bool:
 
 def extract_user_intents(question: str) -> dict[str, bool]:
     """Extrae las intenciones interactivas del usuario."""
-    q_lower = question.lower()
+    q_norm = normalize_speech_query(question)
+    q_lower = q_norm.lower()
     return {
         "is_chart_request": bool(re.search(r"\b(grafica|gráfica|grafico|gráfico|chart|plot|diagrama|visualiza|curva)\b", q_lower)),
         "is_career_link": is_career_or_discipline_connection_requested(question),
@@ -302,6 +360,15 @@ def is_area_or_onboarding_declaration(text: str) -> bool:
 
     t = text.lower().strip()
     t_clean = re.sub(r"[¿?¡!.,;:()\-_]", "", t).strip()
+
+    # Si contiene identificadores de proyectos NASA o códigos PSI/fonéticos, es una consulta científica
+    if re.search(r"\b(psi|psy|pci|nasa|cfi-g|cfig|bre|bass|flex|saffire|same|e-field|efield)\b", t_clean):
+        return False
+
+    # Si el usuario formula una petición de información ("cuéntame", "dime", "explica", "háblame", etc.)
+    if re.search(r"\b(cu[eé]ntame|dime|explica|expl[ií]came|h[aá]blame|quiero\s+saber|qu[eé]\s+es|qu[eé]\s+son|c[oó]mo\s+es)\b", t_clean):
+        return False
+
     patterns = [
         r"^(estoy\s+)?(especializad[oa]\s+(?:en\s+)?)",
         r"^(mi\s+)?(?:[aá]rea|especialidad|carrera|profesi[oó]n|campo)\s+(?:es\s+|de\s+|en\s+)",
@@ -347,7 +414,7 @@ def is_combustion_science_inquiry(text: str, conditions: DetectedConditions) -> 
         conditions.pressure_kpa is not None or conditions.safety_pillar
     ):
         return True
-    t = text.lower()
+    t = normalize_speech_query(text).lower()
     science_keywords = [
         "fuego", "llama", "flama", "incendio", "combustion", "combustión", "ard", "quem", "prend",
         "apag", "extinc", "extinción", "oxigeno", "oxígeno", "microgravedad", "gravedad", "gravedad cero",
@@ -373,7 +440,7 @@ def extract_conditions_from_text(
     preguntas vagas y términos cualitativos (ej: "oxigeno d bajo porcentaje al igual que el flujo").
     Extrae variables de combustión distinguiendo explícitas de inferidas.
     """
-    text_lower = question.lower()
+    text_lower = normalize_speech_query(question)
     # Normalizar contracciones coloquiales comunes ("d bajo" -> "de bajo")
     normalized_text = re.sub(r"\bd\s+", "de ", text_lower)
     items: list[ConditionItem] = []

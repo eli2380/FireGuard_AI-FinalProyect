@@ -11,7 +11,7 @@ Provides an interactive in-browser testing cockpit featuring:
 """
 
 def get_voice_test_ui_html() -> str:
-    return """<!DOCTYPE html>
+    return r"""<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -414,11 +414,55 @@ def get_voice_test_ui_html() -> str:
     window.speechSynthesis.speak(utter);
   }
 
+  // Normalizador acústico y fonético para STT en tiempo real
+  function normalizeSpeechClient(text) {
+    if (!text) return "";
+    let s = text;
+
+    // 1. Reemplazar variantes fonéticas comunes de "PSI" (psy, pci, p si, p s i, pesey, pe ese i, etc.)
+    s = s.replace(/\b(p\s*s\s*y|psy|p\s*c\s*i|pci|p\s+si|p\s+s\s+i|p\.s\.i\.|pesey|pe\s+ese\s+i)\b/gi, 'PSI');
+
+    // 2. Normalizar números hablados en español comunes en los IDs de proyectos NASA
+    const spokenNums = [
+      { pattern: /\bciento\s+cincuenta\s+y\s+nueve\b/gi, val: '159' },
+      { pattern: /\bciento\s+cincuenta\s+y\s+ocho\b/gi, val: '158' },
+      { pattern: /\bciento\s+dos\b/gi, val: '102' },
+      { pattern: /\bciento\s+uno\b/gi, val: '101' },
+      { pattern: /\bnoventa\s+y\s+nueve\b/gi, val: '99' },
+      { pattern: /\bsesenta\s+y\s+nueve\b/gi, val: '69' },
+      { pattern: /\bsesenta\s+y\s+ocho\b/gi, val: '68' },
+      { pattern: /\bveintis[eé]is\b/gi, val: '26' },
+      { pattern: /\bveinticinco\b/gi, val: '25' },
+      { pattern: /\bveinticuatro\b/gi, val: '24' },
+      { pattern: /\bveintitr[eé]s\b/gi, val: '23' },
+      { pattern: /\bveintid[oó]s\b/gi, val: '22' },
+      { pattern: /\bveintiuno\b/gi, val: '21' },
+      { pattern: /\bveinte\b/gi, val: '20' }
+    ];
+    for (const item of spokenNums) {
+      s = s.replace(item.pattern, item.val);
+    }
+
+    // 3. Formato estándar "PSI-159", "PSI-20", etc.
+    s = s.replace(/\bPSI\s*[-]?\s*(\d+)\b/gi, 'PSI-$1');
+
+    // 4. Nombres fonéticos de experimentos
+    s = s.replace(/\b(bass\s*dos|bass\s*segundo)\b/gi, 'BASS-II');
+    s = s.replace(/\b(bass\s*uno|bass\s*primero)\b/gi, 'BASS-I');
+    s = s.replace(/\b(flex\s*dos|flex\s*segundo)\b/gi, 'FLEX-2');
+    s = s.replace(/\b(flex\s*uno|flex\s*primero)\b/gi, 'FLEX-I');
+    s = s.replace(/\b(safire|safir)\b/gi, 'SAFFIRE');
+    s = s.replace(/\b(cfi\s*g|cfig)\b/gi, 'CFI-G');
+    s = s.replace(/\b(e\s*field|efield)\b/gi, 'E-FIELD');
+
+    return s;
+  }
+
   // Inicialización de Reconocimiento de Voz (STT) con prevención de duplicados
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SpeechRec) {
     recognition = new SpeechRec();
-    recognition.lang = 'es-ES';
+    recognition.lang = (navigator.language && navigator.language.startsWith('es')) ? navigator.language : 'es-419';
     recognition.continuous = false; // Detiene al pausar la voz
     recognition.interimResults = true; // Muestra transcripción en vivo
 
@@ -443,7 +487,8 @@ def get_voice_test_ui_html() -> str:
       if (final) {
         accumulatedSpeech += (accumulatedSpeech ? ' ' : '') + final;
       }
-      const display = (accumulatedSpeech + ' ' + interim).trim();
+      const rawDisplay = (accumulatedSpeech + ' ' + interim).trim();
+      const display = normalizeSpeechClient(rawDisplay);
       document.getElementById('userInput').value = display;
       setAudioStatus(`🎙️ Detectando: "${display}"`, '#38bdf8', true);
     };
@@ -459,8 +504,10 @@ def get_voice_test_ui_html() -> str:
       isListening = false;
       document.getElementById('micBtn').classList.remove('listening');
 
-      const textCandidate = (accumulatedSpeech || document.getElementById('userInput').value).trim();
+      const rawCandidate = (accumulatedSpeech || document.getElementById('userInput').value).trim();
+      const textCandidate = normalizeSpeechClient(rawCandidate);
       accumulatedSpeech = '';
+      document.getElementById('userInput').value = textCandidate;
 
       // Auto-enviar una sola vez al terminar la frase
       if (textCandidate && textCandidate.length >= 3 && !isSending && !isCurieSpeaking) {

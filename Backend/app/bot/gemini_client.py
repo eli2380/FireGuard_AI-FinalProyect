@@ -156,6 +156,230 @@ def extract_experiment_weaknesses(evidences: list[EvidenceSummaryItem], language
     return weaknesses
 
 
+# =====================================================================
+# DESCRIPCIONES PEDAGÓGICAS Y FLUIDAS DE INVESTIGACIONES NASA PSI
+# Para estudiantes, colegios y público universitario (tono claro y visual)
+# =====================================================================
+INVESTIGATION_PEDAGOGICAL_DESCRIPTIONS: dict[str, dict[str, str]] = {
+    "CFI-G": {
+        "title": "ACME CFI-G: Cool Flames Investigation with Gases (PSI-159)",
+        "summary_es": (
+            "La investigación **PSI-159 (ACME CFI-G)** es uno de los estudios más fascinantes de la NASA en la Estación Espacial Internacional. "
+            "En la Tierra, el fuego siempre forma una llama alargada y amarilla porque el aire caliente sube (convección). "
+            "Pero en el espacio, sin gravedad, el fuego no sube: flota como una suave burbuja esférica azulada. "
+            "El gran descubrimiento de CFI-G fueron las **'llamas frías' (cool flames)**: cuando la llama visible parece haberse apagado por completo, "
+            "en realidad continúa quemándose a temperaturas mucho más bajas (entre 300 °C y 600 °C en lugar de 1500 °C), "
+            "de forma casi invisible a simple vista. La NASA estudió esto con gases como etano y propano para proteger a los astronautas "
+            "de fuegos ocultos que podrían reactivarse sin previo aviso dentro de la cabina espacial."
+        ),
+        "voice_es": (
+            "La investigación PSI ciento cincuenta y nueve de la NASA, llamada CFI-G, estudió el fuego en la Estación Espacial Internacional. "
+            "Descubrió que en gravedad cero las llamas forman burbujas esféricas azules y pueden seguir ardiendo como llamas frías invisibles a baja temperatura, "
+            "un hallazgo crucial para la seguridad espacial."
+        ),
+        "tech_es": (
+            "Proyecto ACME CFI-G (PSI-159): Régimen puramente difusivo (Gr << 1) y cinética de oxidación a baja temperatura "
+            "con isomerización de radicales peroxi (RO2 -> QOOH) en hidrocarburos gaseosos (etano y propano). "
+            "Caracterización de límites de cuasi-equilibrio esférico y reignición secundaria."
+        ),
+        "summary_en": (
+            "NASA investigation **PSI-159 (ACME CFI-G)** explored microgravity flames aboard the International Space Station. "
+            "Unlike terrestrial flames that point upward due to hot air buoyancy, space flames form gentle, spherical blue bubbles. "
+            "Its groundbreaking discovery was **cool flames**: after the bright flame extinguishes, chemical reaction persists "
+            "at much lower temperatures (300 °C to 600 °C), invisibly to the human eye. This is essential for preventing silent reignitions inside spacecraft."
+        ),
+        "voice_en": "NASA investigation PSI-159 CFI-G revealed that zero-gravity flames form spherical blue bubbles and can burn invisibly as cool flames at low temperatures.",
+        "tech_en": "ACME CFI-G (PSI-159): Low-temperature oxidation kinetics and peroxy radical isomerization in pure diffusive regime (Gr << 1)."
+    },
+    "BRE": {
+        "title": "ACME BRE: Burning Rate Emulator (PSI-20)",
+        "summary_es": (
+            "La investigación **PSI-20 (ACME BRE)** estudió cómo arden los materiales sólidos en el espacio utilizando una ingeniosa técnica de laboratorio: "
+            "en lugar de encender plásticos sólidos directamente en la estación espacial, usaron un quemador poroso de cobre por donde inyectaban gas "
+            "(como etileno o metano), simulando con exactitud la tasa de derretimiento y evaporación de plásticos como acrílico o nylon. "
+            "Descubrieron que en microgravedad el fuego tiende a autoextinguirse porque sus propios productos de combustión (dióxido de carbono) "
+            "se acumulan a su alrededor y lo asfixian suavemente, a menos que una corriente de ventilación sople aire fresco."
+        ),
+        "voice_es": (
+            "El proyecto PSI veinte de la NASA, conocido como BRE o emulador de quema, simuló cómo arden los plásticos en microgravedad usando quemadores de gas. "
+            "Comprobó que sin ventilación forzada, el fuego en el espacio tiende a autoextinguirse por falta de oxígeno fresco."
+        ),
+        "tech_es": (
+            "Proyecto ACME BRE (PSI-20): Emulación de combustibles sólidos condensados (PMMA, nylon) mediante quemadores porosos planos y hemisféricos. "
+            "Determinación de límites de extinción radiativa en flujo difusivo controlado y balance de flujo térmico superficial."
+        ),
+        "summary_en": (
+            "NASA investigation **PSI-20 (ACME BRE)** emulated solid polymer combustion using porous flat and hemispherical burners fed with gaseous fuels. "
+            "It proved that without ventilation, microgravity flames self-extinguish due to radiative cooling and local oxygen starvation."
+        ),
+        "voice_en": "NASA project PSI-20 BRE emulated solid flammability using gas burners, showing that microgravity flames self-extinguish without airflow.",
+        "tech_en": "ACME BRE (PSI-20): Heat flux balance and radiative extinction limits of emulated solid fuels."
+    },
+    "E-FIELD": {
+        "title": "E-FIELD: Electric-Field Effects on Flames (PSI-22)",
+        "summary_es": (
+            "La investigación **PSI-22 (E-FIELD)** examinó una idea futurista: controlar y extinguir el fuego en el espacio usando campos eléctricos "
+            "en lugar de extintores convencionales de gas o agua. Dado que las llamas contienen iones y partículas con carga eléctrica, "
+            "los científicos aplicaron voltajes alrededor de la flama y comprobaron que la electricidad puede desviar, aplanar o incluso apagar el fuego "
+            "al retirar rápidamente el calor y los iones de la zona de reacción."
+        ),
+        "voice_es": (
+            "La investigación PSI veintidós, llamada E-FIELD, demostró que es posible controlar y apagar el fuego en gravedad cero usando campos eléctricos "
+            "sin gastar agua ni químicos, manipulando los iones de la llama."
+        ),
+        "tech_es": (
+            "Proyecto E-FIELD (PSI-22): Interacción hidrodinámica-iónica en llamas no premezcladas bajo campos electrostáticos en microgravedad. "
+            "Modulación de la formación de hollín y aceleración de disipación térmica por fuerza de Lorentz."
+        ),
+        "summary_en": (
+            "NASA investigation **PSI-22 (E-FIELD)** tested controlling and suppressing flames in microgravity using electrostatic fields, "
+            "manipulating charged ions within the reaction zone without consuming chemical suppressants."
+        ),
+        "voice_en": "PSI-22 E-FIELD demonstrated using electric fields to steer and extinguish space flames without water or chemical extinguishants.",
+        "tech_en": "E-FIELD (PSI-22): Electrostatic manipulation of ionic flame fronts and soot suppression in microgravity."
+    },
+    "BASS-II": {
+        "title": "BASS-II: Burning and Suppression of Solids - II (PSI-25)",
+        "summary_es": (
+            "La investigación **PSI-25 (BASS-II)** probó cómo se queman materiales sólidos reales (plásticos de acrílico PMMA, telas de algodón y esferas de cera) "
+            "dentro de un conducto de ventilación en la Estación Espacial Internacional. "
+            "Mostró que cuando el aire está inmóvil, los sólidos casi no pueden arder; pero si los ventiladores de la cabina producen una suave brisa, "
+            "el fuego puede propagarse de forma lenta, silenciosa y constante derretir el plástico sin generar grandes columnas de humo."
+        ),
+        "voice_es": (
+            "La investigación PSI veinticinco, BASS dos, quemó muestras reales de plásticos y telas en la estación espacial. "
+            "Demostró que una brisa suave de ventilación es suficiente para sostener una combustión lenta y continua en materiales sólidos."
+        ),
+        "tech_es": (
+            "Proyecto BASS-II (PSI-25): Propagación de llama en fase condensada sobre geometrías sólidas bajo flujo de aire forzado bajo (Pe laminar). "
+            "Curvas de inflamabilidad y límites de extinción de PMMA y algodón en microgravedad."
+        ),
+        "summary_en": (
+            "NASA investigation **PSI-25 (BASS-II)** burned real solid materials (acrylics, cotton fabrics, wax spheres) in the ISS flow duct. "
+            "It showed that slow convective drafts can sustain steady flame propagation along solids that would otherwise extinguish."
+        ),
+        "voice_en": "BASS-II tested real solid materials in orbit, showing gentle airflow can sustain quiet, slow burning along spacecraft solids.",
+        "tech_en": "BASS-II (PSI-25): Low-speed convective flammability boundaries and extinction thresholds for solids."
+    },
+    "BASS": {
+        "title": "BASS: Burning and Suppression of Solids - I (PSI-26)",
+        "summary_es": (
+            "La investigación **PSI-26 (BASS)** fue el estudio fundacional de la NASA a bordo de la ISS para entender cómo apagar fuegos "
+            "en materiales sólidos espaciales usando agentes extintores como nitrógeno y dióxido de carbono. Estableció las primeras curvas "
+            "científicas de inflamabilidad en gravedad cero para los materiales utilizados en la construcción de naves tripuladas."
+        ),
+        "voice_es": (
+            "La investigación PSI veintiséis, BASS uno, sentó las bases para evaluar la extinción de incendios en materiales sólidos a bordo de la Estación Espacial Internacional."
+        ),
+        "tech_es": (
+            "Proyecto BASS-I (PSI-26): Ensayos pioneros de extinción por flujo inerte y caracterización de flamas en tiras planas de polímeros."
+        ),
+        "summary_en": "NASA investigation **PSI-26 (BASS)** was the foundational flight study on solid material extinguishment in the ISS.",
+        "voice_en": "BASS-I provided the baseline flammability and extinguishment standards for solid materials on the space station.",
+        "tech_en": "BASS-I (PSI-26): Baseline extinction curves and inerting criteria for solid fuels in microgravity."
+    },
+    "FLEX-2": {
+        "title": "FLEX-2: Flame Extinguishment Experiment - 2 (PSI-68)",
+        "summary_es": (
+            "La investigación **PSI-68 (FLEX-2)** estudió la combustión de gotas flotantes de combustible líquido (como heptano y metanol) en microgravedad. "
+            "Al flotar libremente sin caer, las gotas arden formando diminutas esferas perfectas. Fue en este experimento donde los científicos observaron "
+            "por primera vez en la historia que las gotas continuaban evaporándose y consumiéndose en un régimen de 'llama fría' mucho después de apagarse la llama visible."
+        ),
+        "voice_es": (
+            "La investigación PSI sesenta y ocho, FLEX dos, estudió gotas flotantes de combustible y descubrió que siguen quemándose de manera invisible tras apagarse la llama brillante."
+        ),
+        "tech_es": (
+            "Proyecto FLEX-2 (PSI-68): Combustión de gotas esféricas aisladas en caída libre. Descubrimiento de combustión por etapas y llama fría secundaria en n-alcanos."
+        ),
+        "summary_en": "NASA investigation **PSI-68 (FLEX-2)** observed isolated burning droplets in microgravity and proved the existence of droplet cool flame persistence.",
+        "voice_en": "FLEX-2 studied floating fuel droplets and proved droplets continue burning in a hidden cool-flame state after visible flame extinction.",
+        "tech_en": "FLEX-2 (PSI-68): Spherical droplet combustion and cool-flame transition in microgravity."
+    },
+    "FLEX": {
+        "title": "FLEX: Flame Extinguishment Experiment (PSI-69)",
+        "summary_es": (
+            "La investigación **PSI-69 (FLEX)** evaluó la efectividad de diferentes mezclas de gases supresores (dióxido de carbono, nitrógeno y helio) "
+            "para extinguir la combustión de gotas líquidas en microgravedad, sentando las directrices de diseño de los extintores espaciales de la NASA."
+        ),
+        "voice_es": (
+            "La investigación PSI sesenta y nueve, FLEX uno, midió cómo apagar gotas de combustible en el espacio con distintos gases inertes."
+        ),
+        "tech_es": (
+            "Proyecto FLEX (PSI-69): Límites de inertización y extinción de gotas con supresores gaseosos en microgravedad."
+        ),
+        "summary_en": "NASA investigation **PSI-69 (FLEX)** evaluated gaseous suppressants on liquid fuel droplet combustion in microgravity.",
+        "voice_en": "FLEX-1 established the effectiveness of gaseous suppressants like nitrogen and CO2 on space flames.",
+        "tech_en": "FLEX (PSI-69): Inert gas suppression limits for droplet flames in microgravity."
+    },
+    "SAFFIRE-II": {
+        "title": "SAFFIRE-II: Spacecraft Fire Safety - II (PSI-99)",
+        "summary_es": (
+            "La investigación **PSI-99 (SAFFIRE-II)** es una de las hazañas de ingeniería más audaces de la NASA: para estudiar fuegos a gran escala "
+            "sin arriesgar a los astronautas, encendieron fuegos intencionales de gran tamaño dentro de la nave de carga Cygnus después de desacoplarse "
+            "de la Estación Espacial. Evaluaron telas de trajes espaciales, paneles acrílicos y siliconas bajo atmósferas enriquecidas con oxígeno, "
+            "mostrando cómo se comportaría un incendio real en una nave tripulada camino a la Luna o Marte."
+        ),
+        "voice_es": (
+            "SAFFIRE dos, investigación PSI noventa y nueve, quemó telas de trajes espaciales y materiales reales dentro de una nave de carga Cygnus no tripulada para medir la seguridad contra incendios a escala real."
+        ),
+        "tech_es": (
+            "Proyecto SAFFIRE-II (PSI-99): Combustión a gran escala en naves de transporte no tripuladas en órbita baja. Ensayos con O2 elevado y velocidad de propagación en materiales compuestos."
+        ),
+        "summary_en": "NASA investigation **PSI-99 (SAFFIRE-II)** conducted large-scale fire experiments inside an uncrewed Cygnus spacecraft post-ISS departure, evaluating spacesuit fabrics and polymers.",
+        "voice_en": "SAFFIRE-2 tested large fires inside an unmanned Cygnus cargo ship to see how spacecraft materials burn at full scale.",
+        "tech_en": "SAFFIRE-II (PSI-99): Large-scale flammability and oxygen index testing in spacecraft cabin environments."
+    },
+    "SAME-R": {
+        "title": "SAME-R: Smoke Aerosol Measurement Experiment - Reflight (PSI-101)",
+        "summary_es": (
+            "La investigación **PSI-101 (SAME-R)** estudió las partículas de humo producidas por diferentes materiales en microgravedad. "
+            "Como en el espacio el humo no asciende hacia el techo, las partículas se aglomeran formando racimos más grandes y flotan por toda la cabina. "
+            "SAME-R midió el tamaño exacto de estas partículas para que la NASA pudiera calibrar detectores de humo que alerten a tiempo a la tripulación sin falsas alarmas."
+        ),
+        "voice_es": (
+            "La investigación PSI ciento uno, SAME-R, midió el tamaño de las partículas de humo en gravedad cero para perfeccionar los detectores de incendio de las naves espaciales."
+        ),
+        "tech_es": (
+            "Proyecto SAME-R (PSI-101): Distribución de tamaño de aerosoles de humo y cinética de coagulación en ausencia de sedimentación gravimétrica."
+        ),
+        "summary_en": "NASA investigation **PSI-101 (SAME-R)** measured smoke aerosol particle size distributions in microgravity to optimize spacecraft smoke detectors.",
+        "voice_en": "SAME-R measured how smoke particles clump together in microgravity to improve fire alarms in space habitats.",
+        "tech_en": "SAME-R (PSI-101): Aerosol size distribution and agglomeration kinetics in microgravity."
+    },
+    "SAME": {
+        "title": "SAME: Smoke Aerosol Measurement Experiment (PSI-102)",
+        "summary_es": (
+            "La investigación **PSI-102 (SAME)** fue el primer vuelo de prueba para caracterizar cómo el humo de sobrecalentamiento eléctrico "
+            "y combustión latente se dispersa en microgravedad, demostrando que los detectores ópticos terrestres convencionales son ineficientes en el espacio."
+        ),
+        "voice_es": (
+            "La investigación PSI ciento dos, SAME, demostró que el humo se comporta de manera distinta en el espacio y ayudó a rediseñar los detectores de humo de la NASA."
+        ),
+        "tech_es": (
+            "Proyecto SAME (PSI-102): Caracterización de aerosoles de pirólisis y combustión latente en microgravedad."
+        ),
+        "summary_en": "NASA investigation **PSI-102 (SAME)** established baseline smoke particulate characteristics in microgravity for spacecraft fire detection.",
+        "voice_en": "SAME showed smoke acts differently in microgravity and helped NASA design better space smoke alarms.",
+        "tech_en": "SAME (PSI-102): Baseline particulate characteristics of space smoke."
+    }
+}
+
+
+def get_investigation_pedagogical_info(investigation: Optional[str], psi_id: Optional[str]) -> Optional[dict[str, str]]:
+    """Busca la descripción pedagógica correspondiente a la investigación o código PSI de la NASA."""
+    if not investigation and not psi_id:
+        return None
+    inv_upper = (investigation or "").upper().strip()
+    psi_upper = (psi_id or "").upper().strip()
+
+    for key, val in INVESTIGATION_PEDAGOGICAL_DESCRIPTIONS.items():
+        if key == inv_upper or key in inv_upper or inv_upper in key:
+            return val
+        if psi_upper and (psi_upper in val["title"].upper() or key in psi_upper):
+            return val
+    return None
+
+
 def generate_heuristic_response(
     question: str,
     conditions: DetectedConditions,
@@ -175,7 +399,8 @@ def generate_heuristic_response(
 ) -> AssistantAskResponse:
     """
     Generador heurístico determinista de respaldo interactivo para Curie.
-    Responde de forma natural y directa en conversación continua (sin repetir saludos como 'Hola, soy Curie').
+    Responde de forma natural, fluida y pedagógica (apta para estudiantes y público general).
+    Explica intuitivamente el comportamiento esférico difusivo de las llamas espaciales.
     Solo conecta con la carrera/docencia o aporta ideas de investigación si el usuario lo solicita explícitamente.
     """
     persona = resolve_persona_from_area(user_area=user_area, user_role=user_role, question_text=question)
@@ -183,14 +408,110 @@ def generate_heuristic_response(
     citations_list = document_citations or []
     research_ideas = generate_research_ideas_for_area(user_area, evidences, conditions, language) if is_career_link else []
     weaknesses = extract_experiment_weaknesses(evidences, language)
+    exp_names = [e.experiment_name for e in evidences]
+    exp_citations = ", ".join(exp_names[:3])
 
-    # 1. Caso sin información / datos insuficientes
-    if sufficiency == "NO_DATA" or not evidences:
+    # 1. ¿Es una consulta sobre una investigación específica de la NASA?
+    inv_info = get_investigation_pedagogical_info(conditions.investigation, conditions.investigation_psi_id)
+
+    if inv_info:
+        inv_code = conditions.investigation_psi_id or conditions.investigation or "NASA PSI"
+        ped_summary = inv_info["summary_es"] if language == "es" else inv_info["summary_en"]
+        ped_voice = inv_info["voice_es"] if language == "es" else inv_info["voice_en"]
+        ped_tech = inv_info["tech_es"] if language == "es" else inv_info["tech_en"]
+
+        if evidences:
+            outcomes_list = [
+                str(e.key_variables.get("outcome")).lower()
+                for e in evidences
+                if e.key_variables.get("outcome")
+            ]
+            exp_names = [e.experiment_name for e in evidences]
+            exp_citations = ", ".join(exp_names[:3])
+
+            if outcomes_list.count("sustained") > len(outcomes_list) / 2:
+                outcome = "sustained"
+                tendency_text = "la llama tiende a sostenerse de forma estable en la zona de reacción"
+            elif outcomes_list.count("extinguished") > len(outcomes_list) / 2:
+                outcome = "extinguished"
+                tendency_text = "la llama tiende a extinguirse por asfixia radiativa y falta de renovación de oxidante"
+            elif outcomes_list.count("unstable") > 0:
+                outcome = "unstable"
+                tendency_text = "la llama muestra un comportamiento inestable y oscilatorio"
+            else:
+                outcome = "unstable"
+                tendency_text = "muestra una combustión difusiva lenta con riesgo de acumulación de gases calientes"
+
+            fuel_name = conditions.fuel or (evidences[0].key_variables.get("fuel") or "hidrocarburos y polímeros")
+            grav_name = conditions.gravity_level or (evidences[0].key_variables.get("gravity_level") or "microgravedad")
+
+            if language == "es":
+                plain = (
+                    f"{ped_summary}\n\n"
+                    f"En nuestro catálogo de la NASA disponemos de **{len(evidences)} ensayos analizados** de esta investigación "
+                    f"({exp_citations}). En estos experimentos bajo condiciones de {grav_name} con {fuel_name}, "
+                    f"los datos cuantitativos demuestran que {tendency_text}."
+                )
+                voice = (
+                    f"{ped_voice} Disponemos de {len(evidences)} ensayos analizados de esta investigación en el catálogo de la NASA, "
+                    f"donde se confirmó que {tendency_text}."
+                )
+            else:
+                plain = (
+                    f"{ped_summary}\n\n"
+                    f"In our NASA database we have **{len(evidences)} analyzed trials** for this investigation "
+                    f"({exp_citations}). Under {grav_name} with {fuel_name}, quantitative measurements show that {tendency_text}."
+                )
+                voice = (
+                    f"{ped_voice} We have {len(evidences)} analyzed NASA flight trials confirming that {tendency_text}."
+                )
+            tech = f"{ped_tech} [Correlación cuantitativa con {len(evidences)} ensayos de vuelo: {exp_citations}]."
+        else:
+            outcome = "insufficient_data"
+            if language == "es":
+                plain = (
+                    f"{ped_summary}\n\n"
+                    f"Actualmente en el catálogo digital estamos integrando las tablas numéricas específicas de este proyecto; "
+                    f"no obstante, disponemos de los reportes técnicos y documentos oficiales de la NASA que sustentan estos principios."
+                )
+                voice = ped_voice
+            else:
+                plain = (
+                    f"{ped_summary}\n\n"
+                    f"We are currently expanding the tabular metrics for this project in the digital catalog; "
+                    f"meanwhile, official NASA technical documents confirm these core findings."
+                )
+                voice = ped_voice
+            tech = ped_tech
+
+        if citations_list:
+            top_c = citations_list[0]
+            if language == "es":
+                plain += (
+                    f"\n\nEn el reporte oficial de la NASA '{top_c.document_name}' (Página {top_c.page_number}) se documenta: "
+                    f"\"{top_c.snippet[:180]}...\"."
+                )
+            else:
+                plain += (
+                    f"\n\nIn official NASA report '{top_c.document_name}' (Page {top_c.page_number}) it is documented: "
+                    f"\"{top_c.snippet[:180]}...\"."
+                )
+
+        claims.append(
+            Claim(
+                statement=f"La investigación {inv_code} de la NASA fue caracterizada pedagógicamente con base en sus objetivos de seguridad en vuelo.",
+                epistemic_status="OBSERVED" if evidences else "INFERRED",
+                evidence_citations=[e.experiment_name for e in evidences[:3]] if evidences else []
+            )
+        )
+
+    # 2. Caso sin información / datos insuficientes (y no es consulta de proyecto)
+    elif sufficiency == "NO_DATA" or not evidences:
         if citations_list:
             top_c = citations_list[0]
             if language == "es":
                 plain = (
-                    f"No encontré ensayos tabulares cuantitativos para esas condiciones exactas en el catálogo de la NASA, "
+                    f"No encontré ensayos cuantitativos para esas condiciones exactas en el catálogo de la NASA, "
                     f"pero recuperé información del documento oficial '{top_c.document_name}' (Página {top_c.page_number}): "
                     f"\"{top_c.snippet[:180]}...\". "
                     f"Por honestidad científica, no puedo darte una conclusión definitiva sin datos directos. ¿Deseas explorar otro material o parámetro?"
@@ -229,23 +550,6 @@ def generate_heuristic_response(
             tech = "Búsqueda finalizada por honestidad epistémica. Vacío experimental en el catálogo de NASA."
             outcome = "insufficient_data"
 
-        # Inyección adaptativa de perfil solo si el usuario pidió conectar a su carrera/estudios
-        if is_career_link:
-            fuel_name = conditions.fuel or "el material evaluado"
-            grav_name = conditions.gravity_level or "microgravedad"
-            tendency_text = "se carece de datos directos tabulares para certificar la estabilidad"
-            adaptive = get_persona_adaptive_text(
-                persona=persona,
-                fuel_name=fuel_name,
-                grav_name=grav_name,
-                tendency_text=tendency_text,
-                overall_match_percentage=overall_match_percentage,
-                language=language
-            )
-            plain += adaptive["pedagogical_intro"]
-            voice += adaptive["voice_summary"]
-            tech += f" [{adaptive['technical_focus']}]"
-
         claims.append(
             Claim(
                 statement="No existen ensayos científicos registrados en el catálogo para esta combinación de parámetros.",
@@ -254,7 +558,7 @@ def generate_heuristic_response(
             )
         )
 
-    # 2. Caso con evidencia recuperada
+    # 3. Caso general con evidencia recuperada (estilo pedagógico para estudiantes)
     else:
         outcomes_list = [
             str(e.key_variables.get("outcome")).lower()
@@ -269,64 +573,39 @@ def generate_heuristic_response(
             tendency_text = "la llama tiende a sostenerse de forma estable"
         elif outcomes_list.count("extinguished") > len(outcomes_list) / 2:
             outcome = "extinguished"
-            tendency_text = "la llama tiende a extinguirse por asfixia radiativa y falta de renovación de oxidante"
+            tendency_text = "la llama tiende a autoextinguirse suavemente por asfixia y falta de aire fresco"
         elif outcomes_list.count("unstable") > 0:
             outcome = "unstable"
             tendency_text = "la llama muestra un comportamiento inestable y oscilatorio"
         else:
             outcome = "unstable"
-            tendency_text = "muestra una combustión difusiva lenta con riesgo de acumulación de gases calientes"
+            tendency_text = "muestra una combustión lenta donde los gases calientes envuelven la zona activa"
 
         fuel_name = conditions.fuel or (evidences[0].key_variables.get("fuel") or "el material evaluado")
         grav_name = conditions.gravity_level or (evidences[0].key_variables.get("gravity_level") or "microgravedad")
         o2_desc = f"{conditions.oxygen_percentage}% O2" if conditions.oxygen_percentage else (conditions.oxygen_level or "oxígeno evaluado")
 
-        if conditions.investigation:
-            inv_code = conditions.investigation_psi_id or conditions.investigation
-            inv_name = conditions.investigation
-            if language == "es":
-                plain = (
-                    f"La investigación **{inv_code}** de la NASA corresponde al proyecto oficial **{inv_name}** "
-                    f"en el repositorio Physical Science Informatics (PSI). En nuestro catálogo disponemos de {len(evidences)} ensayos "
-                    f"y mediciones cuantitativas ({exp_citations}). Estos experimentos evaluaron el comportamiento de la llama en microgravedad "
-                    f"utilizando combustibles como {fuel_name}. Los datos demuestran que {tendency_text}."
-                )
-                voice = (
-                    f"La investigación {inv_code} de la NASA corresponde al proyecto oficial {inv_name}. "
-                    f"Disponemos de {len(evidences)} ensayos analizados en microgravedad con {fuel_name}. Los resultados demuestran que {tendency_text}."
-                )
-            else:
-                plain = (
-                    f"NASA investigation **{inv_code}** corresponds to the official **{inv_name}** project "
-                    f"in the Physical Science Informatics (PSI) repository. We have {len(evidences)} quantitative trials in our database ({exp_citations}). "
-                    f"These experiments evaluated microgravity flame behavior with fuels such as {fuel_name}. Results show that {tendency_text}."
-                )
-                voice = (
-                    f"NASA investigation {inv_code} corresponds to the official {inv_name} project. "
-                    f"We have {len(evidences)} experiments showing that {tendency_text}."
-                )
-        elif language == "es":
+        if language == "es":
             plain = (
-                f"Encontré {len(evidences)} experimento(s) en nuestro catálogo de la NASA que coinciden en un "
-                f"{overall_match_percentage}% con las condiciones de tu ambiente ({exp_citations}). "
-                f"En estos ensayos con {fuel_name} bajo {grav_name} y {o2_desc}, se comprobó que {tendency_text}. "
-                f"Al no existir convección natural por gravedad, el oxígeno se transporta únicamente por difusión molecular lenta, "
-                f"haciendo que el dióxido de carbono y el hollín envuelvan la zona activa."
+                f"En la Tierra, el fuego siempre busca subir formando una llama en punta amarilla porque el aire caliente es más ligero que el frío (convección). "
+                f"En el espacio y en microgravedad, el fuego no sube: flota como una suave burbuja esférica azulada que 'respira' oxígeno muy lentamente por difusión molecular. "
+                f"\n\nAnalizando tu consulta, encontré **{len(evidences)} experimentos en nuestro catálogo de la NASA** ({overall_match_percentage}% de coincidencia: {exp_citations}). "
+                f"En estos ensayos con **{fuel_name}** bajo **{grav_name}** y **{o2_desc}**, se comprobó que **{tendency_text}**."
             )
             voice = (
-                f"Encontré {len(evidences)} experimentos en el catálogo de la NASA con un {overall_match_percentage} por ciento "
-                f"de coincidencia. Con {fuel_name} en {grav_name}, {tendency_text}. "
-                f"La falta de flotabilidad hace que la llama dependa exclusivamente de difusión lenta."
+                f"En microgravedad el fuego no sube: flota como una burbuja azulada que respira oxígeno muy despacio. "
+                f"Con {fuel_name} en {grav_name}, los experimentos de la NASA muestran que {tendency_text}."
             )
         else:
             plain = (
-                f"I found {len(evidences)} NASA experiment(s) with an overall {overall_match_percentage}% match "
-                f"to your target environment ({exp_citations}). For {fuel_name} in {grav_name} at {o2_desc}, results demonstrate that {tendency_text}. "
-                f"Without buoyant flow, heat and mass transfer rely entirely on molecular diffusion."
+                f"On Earth, flames stretch upward into tall yellow teardrops because warm air is lighter and rises (buoyancy). "
+                f"In zero gravity, fire does not rise: it floats as a gentle, spherical blue bubble breathing oxygen slowly by diffusion. "
+                f"\n\nLooking at your query, I matched **{len(evidences)} NASA flight experiment(s)** ({overall_match_percentage}% match: {exp_citations}). "
+                f"For **{fuel_name}** in **{grav_name}** at **{o2_desc}**, experimental measurements prove that **{tendency_text}**."
             )
             voice = (
-                f"I matched {len(evidences)} NASA experiments with {overall_match_percentage} percent relevance. "
-                f"Under these conditions, {tendency_text} due to diffusion dominance."
+                f"In microgravity flames float like blue spheres breathing oxygen slowly. "
+                f"With {fuel_name} in {grav_name}, NASA trials show that {tendency_text}."
             )
 
         if citations_list:
@@ -341,31 +620,6 @@ def generate_heuristic_response(
             f"Régimen difusivo caracterizado por número de Grashof Gr << 1 y Péclet Pe dependiente de la ventilación forzada. "
             f"En ausencia de convección natural, el enfriamiento radiativo por esferas de hollín domina sobre la disipación convectiva."
         )
-
-        # Inyección adaptativa según el perfil/persona resuelto (docencia, estudiantil, carrera, investigación, etc.)
-        # SOLO si el usuario solicitó explícitamente vincular su carrera o disciplina
-        if is_career_link:
-            adaptive = get_persona_adaptive_text(
-                persona=persona,
-                fuel_name=fuel_name,
-                grav_name=grav_name,
-                tendency_text=tendency_text,
-                overall_match_percentage=overall_match_percentage,
-                language=language
-            )
-            plain += adaptive["pedagogical_intro"]
-            voice += adaptive["voice_summary"]
-            tech += f" [{adaptive['technical_focus']}]"
-
-            # Si el usuario preguntó por su carrera o ideas de investigación
-            if research_ideas:
-                idea_top = research_ideas[0]
-                plain += (
-                    f"\n\nRespecto a tu campo ({idea_top.target_area}), una aplicación directa muy prometedora es: "
-                    f"**{idea_top.title}**. {idea_top.problem_statement} "
-                    f"Enfoque sugerido: {idea_top.methodology} (apoyado en datos de {idea_top.nasa_connection})."
-                )
-                voice += f" Para tu área en {idea_top.target_area}, puedes investigar {idea_top.title}."
 
         for ev in evidences[:3]:
             obs_out = ev.key_variables.get("outcome") or "ensayo registrado"
@@ -386,6 +640,33 @@ def generate_heuristic_response(
                 evidence_citations=exp_names[:3]
             )
         )
+
+    # Inyección adaptativa según el perfil/persona resuelto (docencia, estudiantil, carrera, investigación, etc.)
+    # SOLO si el usuario solicitó explícitamente vincular su carrera o disciplina
+    if is_career_link:
+        fuel_name = conditions.fuel or (evidences[0].key_variables.get("fuel") if evidences else "el material evaluado")
+        grav_name = conditions.gravity_level or "microgravedad"
+        tendency_text = "se observa un régimen difusivo controlado" if outcome != "insufficient_data" else "se carece de datos directos tabulares para certificar la estabilidad"
+        adaptive = get_persona_adaptive_text(
+            persona=persona,
+            fuel_name=fuel_name,
+            grav_name=grav_name,
+            tendency_text=tendency_text,
+            overall_match_percentage=overall_match_percentage,
+            language=language
+        )
+        plain += adaptive["pedagogical_intro"]
+        voice += adaptive["voice_summary"]
+        tech += f" [{adaptive['technical_focus']}]"
+
+        if research_ideas:
+            idea_top = research_ideas[0]
+            plain += (
+                f"\n\nRespecto a tu campo ({idea_top.target_area}), una aplicación directa muy prometedora es: "
+                f"**{idea_top.title}**. {idea_top.problem_statement} "
+                f"Enfoque sugerido: {idea_top.methodology} (apoyado en datos de {idea_top.nasa_connection})."
+            )
+            voice += f" Para tu área en {idea_top.target_area}, puedes investigar {idea_top.title}."
 
     matched_ids = [e.evidence_id for e in evidences]
     active_filters = {
@@ -541,17 +822,22 @@ def synthesize_with_gemini_fallback(
 Eres Curie, la asistente científica con inteligencia artificial de FIREGUARD AI (NASA Space Apps Challenge 2026 - Flame in Freefall).
 {lang_instruction}
 
-DIRECTRICES DE CONVERSACIÓN NATURAL Y PERSONALIZACIÓN:
-1. TONO FLUIDO Y NATURAL: NO inicies tus respuestas saludando ("Hola, soy Curie...", "¡Hola! Soy Curie...") ni te presentes en cada turno. La conversación ya está en marcha. Responde de forma directa, empática, fluida y conversacional.
-2. CONEXIÓN CON EL ÁREA DEL USUARIO ({persona.value}):
+DIRECTRICES DE CONVERSACIÓN NATURAL, PEDAGÓGICA Y PERSONALIZACIÓN:
+1. TONO FLUIDO, NATURAL Y ACCESIBLE: NO inicies tus respuestas saludando ("Hola, soy Curie...", "¡Hola! Soy Curie...") ni te presentes en cada turno. La conversación ya está en marcha. Responde de forma directa, empática, fluida y conversacional.
+2. PEDAGOGÍA Y CLARIDAD PARA ESTUDIANTES:
+   - En 'plain_language_answer' y 'voice_text', explica los conceptos de combustión en microgravedad de forma clara, didáctica e intuitiva (usando analogías visuales, como la diferencia entre la llama en Tierra que sube en punta amarilla por convección vs en el espacio donde flota como una suave burbuja esférica azulada que respira oxígeno por difusión molecular lenta).
+   - Mantén un tono explicativo, inspirador y riguroso.
+   - Reserva los términos físicos densos, números adimensionales (Grashof, Péclet) y ecuaciones avanzadas estrictamente para 'technical_view'.
+   - Si el usuario pregunta por una investigación de la NASA (como PSI-159, PSI-20, PSI-22, BASS, CFI-G, etc.), explica de qué trata el proyecto con un enfoque educativo fascinante, su propósito en la ISS y qué descubrieron los científicos.
+3. CONEXIÓN CON EL ÁREA DEL USUARIO ({persona.value}):
    - El usuario tiene registrado el perfil/área: '{user_area or persona.value}'.
    - REGLA CRÍTICA: Responde a preguntas técnicas o generales con normalidad y rigor. SOLO relaciona la respuesta con su campo, carrera, docencia o ideas de investigación si el usuario lo solicita explícitamente en su mensaje (ejemplos: "¿cómo conecto esto a mi carrera?", "¿cómo lo explico en clase?", "¿qué ideas de investigación sugieres?").
    - Si no lo pide, NO fuerces analogías de su profesión ni generes secciones de carrera innecesarias.
-3. HONESTIDAD EPISTÉMICA ABSOLUTA: Si no hay información o experimentos suficientes en la base de datos para responder a la duda del usuario, debes decir explícitamente que no se cuenta con datos experimentales directos para certificar ese comportamiento. NUNCA inventes experimentos ni datos que no estén en el contexto.
-4. Identifica las debilidades de los experimentos analizados y vacíos (e.g. falta de datos en Luna 1/6 g).
-5. Si citas reportes o papers, CITA SIEMPRE el nombre exacto del documento y la página/slide.
-6. Genera 'voice_text': una versión sintetizada, natural y concisa, optimizada para locución por voz (sin markdown complejo, tablas ni saludos repetitivos).
-7. Devuelve ÚNICAMENTE un objeto JSON válido con el esquema indicado.
+4. HONESTIDAD EPISTÉMICA ABSOLUTA: Si no hay información o experimentos suficientes en la base de datos para responder a la duda del usuario, debes decir explícitamente que no se cuenta con datos experimentales directos para certificar ese comportamiento. NUNCA inventes experimentos ni datos que no estén en el contexto.
+5. Identifica las debilidades de los experimentos analizados y vacíos (e.g. falta de datos en Luna 1/6 g).
+6. Si citas reportes o papers, CITA SIEMPRE el nombre exacto del documento y la página/slide.
+7. Genera 'voice_text': una versión sintetizada, natural y concisa, optimizada para locución por voz (sin markdown complejo, tablas ni saludos repetitivos).
+8. Devuelve ÚNICAMENTE un objeto JSON válido con el esquema indicado.
 """
 
     user_prompt = f"""

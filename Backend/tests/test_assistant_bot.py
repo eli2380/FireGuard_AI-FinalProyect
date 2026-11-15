@@ -226,4 +226,23 @@ def test_assistant_psi_investigation_query(client, populated_dataset_for_bot):
     assert data["sufficiency_status"] == "SUFFICIENT"
     assert "CFI-G" in data["plain_language_answer"] or "PSI-159" in data["plain_language_answer"]
     assert "no poseo la información" not in data["plain_language_answer"].lower()
+    # Comprobar tono pedagógico fluido
+    assert "burbuja" in data["plain_language_answer"].lower() or "llamas frías" in data["plain_language_answer"].lower()
+
+
+def test_assistant_psy_phonetic_normalization(client, populated_dataset_for_bot):
+    """Verifica robustez acústica ante transcripciones fonéticas del navegador como 'psy veintidós' o 'psy 20'."""
+    payload = {
+        "question": "cuéntame de la investigación psy veintidós",
+        "language": "es"
+    }
+    res = client.post("/api/assistant/ask", json=payload)
+    assert res.status_code == 200
+    data = res.json()
+
+    # Detección fonética normalizada a E-FIELD / PSI-22
+    assert data["detected_conditions"]["investigation"] == "E-FIELD"
+    assert data["detected_conditions"]["investigation_psi_id"] == "PSI-22"
+    assert "E-FIELD" in data["plain_language_answer"] or "PSI-22" in data["plain_language_answer"]
+    assert "campos eléctricos" in data["plain_language_answer"].lower() or "electricidad" in data["plain_language_answer"].lower()
 

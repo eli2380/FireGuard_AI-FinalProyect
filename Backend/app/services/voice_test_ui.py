@@ -122,7 +122,32 @@ def get_voice_test_ui_html() -> str:
   .bubble {
     background: #1e293b; padding: 14px 18px; border-radius: 12px; font-size: 14px;
     line-height: 1.6; border: 1px solid #334155; position: relative;
+    word-break: break-word;
   }
+  .bubble h3 { font-size: 15px; font-weight: 700; color: #38bdf8; margin: 6px 0 8px 0; letter-spacing: -0.3px; }
+  .bubble h4 { font-size: 13.5px; font-weight: 600; color: #f1f5f9; margin: 10px 0 4px 0; }
+  .bubble p { margin-bottom: 8px; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .bubble ul { margin: 6px 0 10px 18px; padding-left: 0; }
+  .bubble li { margin-bottom: 4px; color: #cbd5e1; }
+  .bubble strong { color: #f8fafc; font-weight: 700; }
+  .bubble blockquote { border-left: 3px solid #0284c7; padding-left: 10px; margin: 8px 0; color: #94a3b8; font-style: italic; }
+  .bubble a { color: #38bdf8; text-decoration: underline; font-weight: 600; }
+  .chat-pdf-card {
+    background: linear-gradient(135deg, rgba(2, 132, 199, 0.25) 0%, rgba(14, 165, 233, 0.12) 100%);
+    border: 1px solid #0284c7; border-radius: 10px; padding: 12px 16px; margin-top: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
+  }
+  .chat-pdf-card .pdf-title { font-weight: 700; font-size: 13.5px; color: #fff; }
+  .chat-pdf-card .pdf-sub { font-size: 11.5px; color: #94a3b8; }
+  .chat-pdf-card .pdf-btn {
+    background: #0284c7; color: #fff !important; text-decoration: none !important;
+    padding: 8px 14px; border-radius: 6px; font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;
+    white-space: nowrap; box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
+  }
+  .chat-pdf-card .pdf-btn:hover { background: #38bdf8; color: #000 !important; }
   .message.user .bubble {
     background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
     border-color: #0284c7; color: #fff;
@@ -624,7 +649,64 @@ def get_voice_test_ui_html() -> str:
     });
   });
 
-  function appendMessage(sender, text, voiceText = null) {
+  function formatMarkdown(raw) {
+    if (!raw) return '';
+    let html = raw
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    // Encabezados
+    html = html.replace(/^#### (.*?)$/gm, '<h4>$1</h4>');
+    html = html.replace(/^### (.*?)$/gm, '<h3>$1</h3>');
+    html = html.replace(/^## (.*?)$/gm, '<h2>$1</h2>');
+
+    // Citas / Blockquotes
+    html = html.replace(/^> (.*?)$/gm, '<blockquote>$1</blockquote>');
+
+    // Negritas
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+    // Enlaces Markdown: [texto](url)
+    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+
+    // Listas con viñetas: líneas que empiezan con * o -
+    const lines = html.split('\n');
+    let inList = false;
+    let outLines = [];
+
+    for (let line of lines) {
+      const trimmed = line.trim();
+      if (/^[*-]\s+(.*)$/.test(trimmed)) {
+        const itemContent = trimmed.replace(/^[*-]\s+/, '');
+        if (!inList) {
+          outLines.push('<ul>');
+          inList = true;
+        }
+        outLines.push(`<li>${itemContent}</li>`);
+      } else {
+        if (inList) {
+          outLines.push('</ul>');
+          inList = false;
+        }
+        outLines.push(line);
+      }
+    }
+    if (inList) {
+      outLines.push('</ul>');
+    }
+
+    html = outLines.join('\n');
+
+    // Convertir saltos de línea a <br>
+    html = html.replace(/\n\n+/g, '<br><br>');
+    html = html.replace(/(<\/(?:h2|h3|h4|ul|blockquote)>)\s*<br>/gi, '$1');
+    html = html.replace(/<br>\s*(<(?:h2|h3|h4|ul|blockquote)>)/gi, '$1');
+    html = html.replace(/\n/g, '<br>');
+    return html;
+  }
+
+  function appendMessage(sender, text, voiceText = null, uiAction = null) {
     const feed = document.getElementById('chatFeed');
     const msgDiv = document.createElement('div');
     msgDiv.className = `message ${sender}`;
@@ -635,7 +717,29 @@ def get_voice_test_ui_html() -> str:
 
     const bubble = document.createElement('div');
     bubble.className = 'bubble';
-    bubble.innerHTML = text.replace(/\\n/g, '<br>');
+    bubble.innerHTML = sender === 'bot' ? formatMarkdown(text) : text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+
+    // Si hay una acción de descarga o enlace de reporte PDF, incrustar la tarjeta de descarga directamente en la burbuja
+    let pdfUrl = null;
+    if (uiAction && uiAction.action_type === 'DOWNLOAD_REPORT') {
+      pdfUrl = uiAction.description || `/api/v1/assistant/session/${sessionId}/report-pdf`;
+    } else if (text && text.includes('/report-pdf')) {
+      const match = text.match(/\/api\/v1\/assistant\/session\/[^\/ \n\)]+\/report-pdf/);
+      if (match) pdfUrl = match[0];
+    }
+
+    if (pdfUrl) {
+      const pdfCard = document.createElement('div');
+      pdfCard.className = 'chat-pdf-card';
+      pdfCard.innerHTML = `
+        <div class="chat-pdf-title">📄 Reporte Científico Oficial Curie-X (PDF)</div>
+        <div class="chat-pdf-desc">Compilación técnica con materiales, experimentos de NASA PSI analizados, parámetros y recomendaciones de investigación.</div>
+        <a href="${pdfUrl}" target="_blank" download="Reporte_Curie_NASA.pdf" class="chat-pdf-btn">
+          ⬇️ Descargar Reporte en PDF
+        </a>
+      `;
+      bubble.appendChild(pdfCard);
+    }
 
     if (sender === 'bot' && voiceText) {
       const replayBtn = document.createElement('button');
@@ -714,7 +818,7 @@ def get_voice_test_ui_html() -> str:
       });
       const data = await res.json();
 
-      appendMessage('bot', data.plain_language_answer, data.voice_text);
+      appendMessage('bot', data.plain_language_answer, data.voice_text, data.ui_action);
       speakCurie(data.voice_text);
 
       // Actualizar métricas del panel lateral
@@ -736,6 +840,12 @@ def get_voice_test_ui_html() -> str:
       if (data.ui_action) {
         if (data.ui_action.action_type === 'DOWNLOAD_REPORT') {
           showDownloadLink();
+          const targetUrl = data.ui_action.description || `/api/v1/assistant/session/${sessionId}/report-pdf`;
+          try {
+            window.open(targetUrl, '_blank');
+          } catch(e) {
+            console.log("Auto-open blocked, user can click chat card:", e);
+          }
         } else if (data.ui_action.action_type === 'RESET_CHAT') {
           setTimeout(startSession, 2000);
         }
@@ -753,8 +863,10 @@ def get_voice_test_ui_html() -> str:
   function showDownloadLink() {
     const area = document.getElementById('pdfDownloadArea');
     const link = document.getElementById('pdfDownloadLink');
-    link.href = `/api/v1/assistant/session/${sessionId}/report-pdf`;
-    area.style.display = 'block';
+    if (area && link && sessionId) {
+      link.href = `/api/v1/assistant/session/${sessionId}/report-pdf`;
+      area.style.display = 'block';
+    }
   }
 
   // Manejo de finalización
@@ -779,9 +891,15 @@ def get_voice_test_ui_html() -> str:
       body: JSON.stringify({ wants_report: true })
     });
     const data = await res.json();
-    appendMessage('bot', data.message, data.voice_text);
+    const pdfUrl = data.pdf_download_url || `/api/v1/assistant/session/${sessionId}/report-pdf`;
+    appendMessage('bot', data.message, data.voice_text, { action_type: 'DOWNLOAD_REPORT', description: pdfUrl });
     speakCurie(data.voice_text);
     showDownloadLink();
+    try {
+      window.open(pdfUrl, '_blank');
+    } catch(e) {
+      console.log("Auto-open blocked:", e);
+    }
   });
 
   document.getElementById('modalNoBtn').addEventListener('click', async () => {

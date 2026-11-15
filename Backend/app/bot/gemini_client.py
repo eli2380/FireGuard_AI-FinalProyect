@@ -505,8 +505,8 @@ def generate_heuristic_response(
             )
         )
 
-    # 2. Caso sin información / datos insuficientes (y no es consulta de proyecto)
-    elif sufficiency == "NO_DATA" or not evidences:
+    # 2. Caso sin información / datos insuficientes (y no es consulta de proyecto ni de carrera)
+    elif (sufficiency == "NO_DATA" or not evidences) and not is_career_link:
         if citations_list:
             top_c = citations_list[0]
             if language == "es":
@@ -581,45 +581,126 @@ def generate_heuristic_response(
             outcome = "unstable"
             tendency_text = "muestra una combustión lenta donde los gases calientes envuelven la zona activa"
 
-        fuel_name = conditions.fuel or (evidences[0].key_variables.get("fuel") or "el material evaluado")
-        grav_name = conditions.gravity_level or (evidences[0].key_variables.get("gravity_level") or "microgravedad")
+        fuel_name = conditions.fuel or ((evidences[0].key_variables.get("fuel") or "el material evaluado") if evidences else "materiales y combustibles de la NASA")
+        grav_name = conditions.gravity_level or ((evidences[0].key_variables.get("gravity_level") or "microgravedad") if evidences else "microgravedad")
         o2_desc = f"{conditions.oxygen_percentage}% O2" if conditions.oxygen_percentage else (conditions.oxygen_level or "oxígeno evaluado")
 
-        if language == "es":
+        if is_career_link:
+            adaptive = get_persona_adaptive_text(
+                persona=persona,
+                fuel_name=fuel_name,
+                grav_name=grav_name,
+                tendency_text=tendency_text,
+                overall_match_percentage=overall_match_percentage,
+                language=language
+            )
+            area_title = user_area if (user_area and any(c.isupper() for c in user_area)) else (user_area or persona.value).title()
+            if language == "es":
+                plain = (
+                    f"### 🎯 Conexión con tu Especialidad: {area_title}\n\n"
+                    f"Los experimentos y modelos de combustión en microgravedad de la NASA ({exp_citations or 'ensayos analizados'}) "
+                    f"se conectan directamente con tu disciplina a través de los siguientes enfoques:\n"
+                    f"{adaptive['pedagogical_intro']}\n\n"
+                )
+            else:
+                plain = (
+                    f"### 🎯 Connection to Your Field: {area_title}\n\n"
+                    f"NASA microgravity combustion experiments ({exp_citations or 'analyzed trials'}) "
+                    f"directly interface with your field through these structured approaches:\n"
+                    f"{adaptive['pedagogical_intro']}\n\n"
+                )
+
+            if research_ideas:
+                idea_top = research_ideas[0]
+                if language == "es":
+                    plain += (
+                        f"#### 💡 Propuesta de Investigación Aplicada\n"
+                        f"* **Proyecto:** **{idea_top.title}**\n"
+                        f"* **Desafío técnico:** {idea_top.problem_statement}\n"
+                        f"* **Metodología sugerida:** {idea_top.methodology}\n"
+                        f"* **Evidencia NASA de respaldo:** {idea_top.nasa_connection}\n\n"
+                    )
+                    voice = f"Para tu área en {area_title}, puedes aplicar estos experimentos mediante {idea_top.title}. Tienes el desglose metodológico en pantalla."
+                else:
+                    plain += (
+                        f"#### 💡 Applied Research Proposal\n"
+                        f"* **Project:** **{idea_top.title}**\n"
+                        f"* **Technical Challenge:** {idea_top.problem_statement}\n"
+                        f"* **Methodology:** {idea_top.methodology}\n"
+                        f"* **NASA Grounding:** {idea_top.nasa_connection}\n\n"
+                    )
+                    voice = f"For your field in {area_title}, NASA data directly applies via {idea_top.title}."
+            else:
+                if persona == UserPersona.TEACHER:
+                    voice = f"Para tus clases y labor en docencia, los experimentos de la NASA ofrecen demostraciones claras para tus alumnos sobre flotabilidad y fuego en gravedad cero."
+                elif persona == UserPersona.RESEARCHER:
+                    voice = f"Para el área de investigación, las pruebas de la NASA revelan vacíos de datos empíricos en gravedad lunar y marciana ideales para nuevas propuestas."
+                else:
+                    voice = f"Para tu área en {area_title}, los experimentos de la NASA se conectan a través de los principios que tienes estructurados en pantalla."
+
+            if citations_list:
+                top_c = citations_list[0]
+                plain += (
+                    f"#### 📄 Documento Oficial de Referencia\n"
+                    f"* **Reporte oficial:** '{top_c.document_name}' (Página {top_c.page_number})\n"
+                    f"* **Cita:** \"{top_c.snippet[:160]}...\"\n\n"
+                )
+
+            tech = f"Conexión interdisciplinaria orientada a {area_title}. {adaptive['technical_focus']}."
+
+        elif language == "es":
             plain = (
+                f"### 🔥 Dinámica de la Flama en Microgravedad\n\n"
                 f"En la Tierra, el fuego siempre busca subir formando una llama en punta amarilla porque el aire caliente es más ligero que el frío (convección). "
-                f"En el espacio y en microgravedad, el fuego no sube: flota como una suave burbuja esférica azulada que 'respira' oxígeno muy lentamente por difusión molecular. "
-                f"\n\nAnalizando tu consulta, encontré **{len(evidences)} experimentos en nuestro catálogo de la NASA** ({overall_match_percentage}% de coincidencia: {exp_citations}). "
-                f"En estos ensayos con **{fuel_name}** bajo **{grav_name}** y **{o2_desc}**, se comprobó que **{tendency_text}**."
+                f"En el espacio y en microgravedad, el fuego no sube: flota como una suave burbuja esférica azulada que 'respira' oxígeno muy lentamente por difusión molecular.\n\n"
+                f"#### 📊 Evidencia Experimental de la NASA ({overall_match_percentage}% de coincidencia)\n"
+                f"* **Ensayos coincidentes:** {exp_citations}\n"
+                f"* **Condiciones probadas:** Combustible **{fuel_name}** bajo **{grav_name}** con **{o2_desc}**.\n"
+                f"* **Comportamiento observado:** **{tendency_text}**."
             )
             voice = (
                 f"En microgravedad el fuego no sube: flota como una burbuja azulada que respira oxígeno muy despacio. "
                 f"Con {fuel_name} en {grav_name}, los experimentos de la NASA muestran que {tendency_text}."
             )
+            if citations_list:
+                top_c = citations_list[0]
+                plain += (
+                    f"\n\n#### 📄 Reporte Oficial de la NASA\n"
+                    f"En el reporte técnico '{top_c.document_name}' (Página {top_c.page_number}) se destaca:\n"
+                    f"> \"{top_c.snippet[:160]}...\""
+                )
+
+            tech = (
+                f"Análisis termofísico comparativo (coincidencia global: {overall_match_percentage}%). "
+                f"Régimen difusivo caracterizado por número de Grashof Gr << 1 y Péclet Pe dependiente de la ventilación forzada. "
+                f"En ausencia de convección natural, el enfriamiento radiativo por esferas de hollín domina sobre la disipación convectiva."
+            )
         else:
             plain = (
+                f"### 🔥 Microgravity Flame Dynamics\n\n"
                 f"On Earth, flames stretch upward into tall yellow teardrops because warm air is lighter and rises (buoyancy). "
-                f"In zero gravity, fire does not rise: it floats as a gentle, spherical blue bubble breathing oxygen slowly by diffusion. "
-                f"\n\nLooking at your query, I matched **{len(evidences)} NASA flight experiment(s)** ({overall_match_percentage}% match: {exp_citations}). "
-                f"For **{fuel_name}** in **{grav_name}** at **{o2_desc}**, experimental measurements prove that **{tendency_text}**."
+                f"In zero gravity, fire does not rise: it floats as a gentle, spherical blue bubble breathing oxygen slowly by diffusion.\n\n"
+                f"#### 📊 NASA Flight Evidence ({overall_match_percentage}% match)\n"
+                f"* **Matched trials:** {exp_citations}\n"
+                f"* **Tested parameters:** Fuel **{fuel_name}** in **{grav_name}** at **{o2_desc}**.\n"
+                f"* **Observed outcome:** **{tendency_text}**."
             )
             voice = (
                 f"In microgravity flames float like blue spheres breathing oxygen slowly. "
                 f"With {fuel_name} in {grav_name}, NASA trials show that {tendency_text}."
             )
+            if citations_list:
+                top_c = citations_list[0]
+                plain += (
+                    f"\n\n#### 📄 Official NASA Technical Report\n"
+                    f"In official report '{top_c.document_name}' (Page {top_c.page_number}) it is documented:\n"
+                    f"> \"{top_c.snippet[:160]}...\""
+                )
 
-        if citations_list:
-            top_c = citations_list[0]
-            plain += (
-                f" Además, en el reporte oficial '{top_c.document_name}' (Página {top_c.page_number}) se destaca: "
-                f"\"{top_c.snippet[:160]}...\"."
+            tech = (
+                f"Comparative thermophysical analysis (overall match: {overall_match_percentage}%). "
+                f"Diffusive regime characterized by Grashof Gr << 1 and Péclet Pe dependent on forced flow."
             )
-
-        tech = (
-            f"Análisis termofísico comparativo (coincidencia global: {overall_match_percentage}%). "
-            f"Régimen difusivo caracterizado por número de Grashof Gr << 1 y Péclet Pe dependiente de la ventilación forzada. "
-            f"En ausencia de convección natural, el enfriamiento radiativo por esferas de hollín domina sobre la disipación convectiva."
-        )
 
         for ev in evidences[:3]:
             obs_out = ev.key_variables.get("outcome") or "ensayo registrado"
@@ -641,33 +722,6 @@ def generate_heuristic_response(
             )
         )
 
-    # Inyección adaptativa según el perfil/persona resuelto (docencia, estudiantil, carrera, investigación, etc.)
-    # SOLO si el usuario solicitó explícitamente vincular su carrera o disciplina
-    if is_career_link:
-        fuel_name = conditions.fuel or (evidences[0].key_variables.get("fuel") if evidences else "el material evaluado")
-        grav_name = conditions.gravity_level or "microgravedad"
-        tendency_text = "se observa un régimen difusivo controlado" if outcome != "insufficient_data" else "se carece de datos directos tabulares para certificar la estabilidad"
-        adaptive = get_persona_adaptive_text(
-            persona=persona,
-            fuel_name=fuel_name,
-            grav_name=grav_name,
-            tendency_text=tendency_text,
-            overall_match_percentage=overall_match_percentage,
-            language=language
-        )
-        plain += adaptive["pedagogical_intro"]
-        voice += adaptive["voice_summary"]
-        tech += f" [{adaptive['technical_focus']}]"
-
-        if research_ideas:
-            idea_top = research_ideas[0]
-            plain += (
-                f"\n\nRespecto a tu campo ({idea_top.target_area}), una aplicación directa muy prometedora es: "
-                f"**{idea_top.title}**. {idea_top.problem_statement} "
-                f"Enfoque sugerido: {idea_top.methodology} (apoyado en datos de {idea_top.nasa_connection})."
-            )
-            voice += f" Para tu área en {idea_top.target_area}, puedes investigar {idea_top.title}."
-
     matched_ids = [e.evidence_id for e in evidences]
     active_filters = {
         "fuel": conditions.fuel,
@@ -687,13 +741,13 @@ def generate_heuristic_response(
         question=question,
         detected_conditions=conditions,
         active_filters=active_filters,
-        sufficiency_status=sufficiency,
-        confidence=confidence,
-        overall_match_percentage=overall_match_percentage,
+        sufficiency_status="SUFFICIENT" if is_career_link else sufficiency,
+        confidence="HIGH" if is_career_link else confidence,
+        overall_match_percentage=100 if (is_career_link and not evidences) else overall_match_percentage,
         plain_language_answer=plain,
         voice_text=voice,
         technical_view=tech,
-        outcome_tendency=outcome,
+        outcome_tendency="career_grounded" if is_career_link else outcome,
         matched_evidence_ids=matched_ids,
         ui_action=ui_action,
         research_ideas=research_ideas,
@@ -829,15 +883,20 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, PEDAGÓGICA Y PERSONALIZACIÓN:
    - Mantén un tono explicativo, inspirador y riguroso.
    - Reserva los términos físicos densos, números adimensionales (Grashof, Péclet) y ecuaciones avanzadas estrictamente para 'technical_view'.
    - Si el usuario pregunta por una investigación de la NASA (como PSI-159, PSI-20, PSI-22, BASS, CFI-G, etc.), explica de qué trata el proyecto con un enfoque educativo fascinante, su propósito en la ISS y qué descubrieron los científicos.
-3. CONEXIÓN CON EL ÁREA DEL USUARIO ({persona.value}):
+3. ESTRUCTURACIÓN MODULAR CON MARKDOWN:
+   - NUNCA generes un único bloque continuo o párrafo masivo de texto pegado.
+   - Usa encabezados Markdown claros (### y ####) para separar secciones.
+   - Usa viñetas con asterisco (* ) y negritas (**término:**) para desglosar datos clave, ensayos y propuestas.
+   - Si el usuario pregunta cómo aplicar la ciencia a su carrera o disciplina (is_career_link = True), NO repitas la introducción elemental de cómo sube el fuego en la Tierra ni repitas la lista genérica de experimentos. Ve DIRECTO a la aplicación práctica, formulación matemática/metodológica y propuestas de investigación para su área.
+4. CONEXIÓN CON EL ÁREA DEL USUARIO ({persona.value}):
    - El usuario tiene registrado el perfil/área: '{user_area or persona.value}'.
    - REGLA CRÍTICA: Responde a preguntas técnicas o generales con normalidad y rigor. SOLO relaciona la respuesta con su campo, carrera, docencia o ideas de investigación si el usuario lo solicita explícitamente en su mensaje (ejemplos: "¿cómo conecto esto a mi carrera?", "¿cómo lo explico en clase?", "¿qué ideas de investigación sugieres?").
    - Si no lo pide, NO fuerces analogías de su profesión ni generes secciones de carrera innecesarias.
-4. HONESTIDAD EPISTÉMICA ABSOLUTA: Si no hay información o experimentos suficientes en la base de datos para responder a la duda del usuario, debes decir explícitamente que no se cuenta con datos experimentales directos para certificar ese comportamiento. NUNCA inventes experimentos ni datos que no estén en el contexto.
-5. Identifica las debilidades de los experimentos analizados y vacíos (e.g. falta de datos en Luna 1/6 g).
-6. Si citas reportes o papers, CITA SIEMPRE el nombre exacto del documento y la página/slide.
-7. Genera 'voice_text': una versión sintetizada, natural y concisa, optimizada para locución por voz (sin markdown complejo, tablas ni saludos repetitivos).
-8. Devuelve ÚNICAMENTE un objeto JSON válido con el esquema indicado.
+5. HONESTIDAD EPISTÉMICA ABSOLUTA: Si no hay información o experimentos suficientes en la base de datos para responder a la duda del usuario, debes decir explícitamente que no se cuenta con datos experimentales directos para certificar ese comportamiento. NUNCA inventes experimentos ni datos que no estén en el contexto.
+6. Identifica las debilidades de los experimentos analizados y vacíos (e.g. falta de datos en Luna 1/6 g).
+7. Si citas reportes o papers, CITA SIEMPRE el nombre exacto del documento y la página/slide.
+8. Genera 'voice_text': una versión sintetizada, natural y concisa, optimizada para locución por voz (sin markdown complejo, tablas ni saludos repetitivos).
+9. Devuelve ÚNICAMENTE un objeto JSON válido con el esquema indicado.
 """
 
     user_prompt = f"""

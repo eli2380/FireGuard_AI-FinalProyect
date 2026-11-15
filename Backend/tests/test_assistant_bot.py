@@ -246,3 +246,64 @@ def test_assistant_psy_phonetic_normalization(client, populated_dataset_for_bot)
     assert "E-FIELD" in data["plain_language_answer"] or "PSI-22" in data["plain_language_answer"]
     assert "campos eléctricos" in data["plain_language_answer"].lower() or "electricidad" in data["plain_language_answer"].lower()
 
+
+def test_assistant_direct_pdf_request_in_chat(client, populated_dataset_for_bot):
+    """Verifica que solicitar el PDF directamente en el chat genere y entregue el reporte de inmediato."""
+    # 1. Iniciar sesión y realizar una consulta de combustible
+    init_res = client.post("/api/assistant/session/start", json={"language": "es", "user_area": "Química"})
+    session_id = init_res.json()["session_id"]
+
+    client.post("/api/assistant/ask", json={
+        "session_id": session_id,
+        "question": "¿Cómo se comporta el metano a 21% de oxígeno en microgravedad?"
+    })
+
+    # 2. Solicitar el PDF directamente por chat en cualquier momento
+    pdf_ask_res = client.post("/api/assistant/ask", json={
+        "session_id": session_id,
+        "question": "por favor me puedes dar el reporte en pdf con los datos discutidos?"
+    })
+    assert pdf_ask_res.status_code == 200
+    pdf_data = pdf_ask_res.json()
+
+    # Comprobar acción de descarga UI en el chat
+    assert pdf_data["ui_action"] is not None
+    assert pdf_data["ui_action"]["action_type"] == "DOWNLOAD_REPORT"
+    assert f"/api/v1/assistant/session/{session_id}/report-pdf" in pdf_data["ui_action"]["description"]
+    assert "### 📄 Tu Reporte Ejecutivo de la NASA está listo" in pdf_data["plain_language_answer"]
+    assert "report-pdf" in pdf_data["plain_language_answer"]
+
+    # 3. Comprobar que el endpoint del reporte responde con el archivo
+    report_res = client.get(f"/api/assistant/session/{session_id}/report-pdf")
+    assert report_res.status_code == 200
+    assert len(report_res.content) > 100
+
+
+def test_assistant_career_followup_no_intro_repetition(client, populated_dataset_for_bot):
+    """Verifica que una pregunta de seguimiento de carrera vaya al grano sin repetir la analogía elemental del fuego."""
+    init_res = client.post("/api/assistant/session/start", json={"language": "es", "user_area": "Ingeniería en Computación"})
+    session_id = init_res.json()["session_id"]
+
+    # Consulta inicial sobre etileno
+    client.post("/api/assistant/ask", json={
+        "session_id": session_id,
+        "question": "¿Cómo se comporta el etileno en microgravedad?"
+    })
+
+    # Pregunta de seguimiento a la carrera
+    career_res = client.post("/api/assistant/ask", json={
+        "session_id": session_id,
+        "question": "y cómo puedo aplicar esto a mi carrera",
+        "user_area": "Ingeniería en Computación"
+    })
+    assert career_res.status_code == 200
+    career_data = career_res.json()
+
+    answer = career_data["plain_language_answer"]
+    # Debe tener la sección estructurada directa
+    assert "### 🎯 Conexión con tu Especialidad" in answer
+    assert "#### 💡 Propuesta de Investigación Aplicada" in answer
+    # NO debe repetir la analogía elemental introductoria de 1g vs 0g
+    assert "En la Tierra, el fuego siempre busca subir" not in answer
+
+

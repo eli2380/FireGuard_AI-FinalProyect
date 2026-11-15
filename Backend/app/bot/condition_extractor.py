@@ -328,6 +328,7 @@ def extract_user_intents(question: str) -> dict[str, bool]:
         "is_comparison": bool(re.search(r"\b(compara|comparar|comparacion|comparación|diferencia|diferencias|versus|vs|frente a)\b", q_lower)),
         "is_weakness_query": bool(re.search(r"\b(debilidad|debilidades|limitacion|limitaciones|fortalecer|mejorar|carencia|fallas)\b", q_lower)),
         "is_finalize_request": bool(re.search(r"\b(finalizar|terminar|cerrar|acabar|adios|adiós|bye)\s*(?:el\s*)?(?:chat|sesion|sesión)?\b", q_lower)),
+        "is_pdf_report_request": bool(re.search(r"\b(pdf|reporte|informe|descarga|descargar|generar\s+pdf|dame\s+el\s+pdf|quiero\s+el\s+pdf|pasa\s+el\s+pdf|manda\s+el\s+pdf|documento\s+pdf|descargar\s+reporte)\b", q_lower)),
         "is_report_affirmation": bool(re.search(r"\b(si|sí|claro|por favor|genera|generar|descargar|quiero|confirmo|crea el pdf|dame el pdf|dale|ok|de acuerdo)\b", q_lower)),
         "is_report_declined": bool(re.search(r"\b(no|no gracias|paso|as[ií] est[aá] bien|cerrar|cancelar|adi[oó]s|bye|para nada|ninguno)\b", q_lower)),
         "is_greeting": is_greeting_only(question),

@@ -261,16 +261,42 @@ def ask_fireguard_assistant(
     # Extraer intenciones interactivas
     intents = extract_user_intents(request.question)
 
-    # Si la sesión estaba esperando decisión de generar reporte PDF
-    if session.get("awaiting_finalize_decision"):
-        wants_pdf = intents["is_report_affirmation"] and not intents["is_report_declined"]
+    # Manejo: Petición de reporte PDF (por decisión de finalización o petición directa en el chat)
+    is_direct_pdf = intents.get("is_pdf_report_request", False)
+    is_awaiting_decision = session.get("awaiting_finalize_decision", False)
+
+    if is_direct_pdf or is_awaiting_decision:
+        wants_pdf = (is_direct_pdf or intents["is_report_affirmation"]) and not intents["is_report_declined"]
         dec = decide_curie_session_report(session_id, wants_report=wants_pdf)
-        act = (
-            UIAction(action_type="DOWNLOAD_REPORT", title="Descargar Reporte Ejecutivo PDF", description=dec.pdf_download_url)
-            if wants_pdf else
-            UIAction(action_type="RESET_CHAT", title="Chat Restaurado", description="El chat ha sido restaurado para tu próxima consulta.")
-        )
-        return AssistantAskResponse(
+
+        if wants_pdf:
+            download_url = dec.pdf_download_url
+            act = UIAction(
+                action_type="DOWNLOAD_REPORT",
+                title="Descargar Reporte Ejecutivo PDF",
+                description=download_url
+            )
+            last_resp = session.get("last_response")
+            ev_count = len(last_resp.evidence_used) if last_resp and hasattr(last_resp, "evidence_used") and last_resp.evidence_used else 0
+            ev_note = f" ({ev_count} ensayos analizados)" if ev_count > 0 else ""
+
+            msg = (
+                "### 📄 Tu Reporte Ejecutivo de la NASA está listo\n\n"
+                "He compilado el informe científico con los materiales, experimentos y análisis abordados en nuestra conversación:\n\n"
+                f"* **Experimentos y Proyectos de la NASA:** Mediciones cuantitativas y referencias de catálogo{ev_note}.\n"
+                "* **Comportamiento en Microgravedad:** Registro empírico de estabilidad, radiación y límites de inflamabilidad.\n"
+                f"* **Conexión con tu Especialidad ({user_area or 'General'}):** Enfoques metodológicos y propuestas de investigación aplicadas.\n"
+                "* **Vacíos de Datos y Debilidades:** Advertencias sobre gravedad lunar (1/6 g) y recomendaciones para futuras pruebas.\n\n"
+                f"[📥 Haz clic aquí para Descargar tu Reporte en PDF]({download_url})"
+            )
+            voice = "¡Con gusto! He preparado tu reporte ejecutivo en PDF con los materiales y experimentos analizados. Puedes descargarlo directamente en tu pantalla."
+        else:
+            download_url = None
+            act = UIAction(action_type="RESET_CHAT", title="Chat Restaurado", description="El chat ha sido restaurado para tu próxima consulta.")
+            msg = dec.message
+            voice = dec.voice_text
+
+        resp = AssistantAskResponse(
             session_id=session_id,
             language=language,
             user_area=user_area,
@@ -280,15 +306,15 @@ def ask_fireguard_assistant(
             sufficiency_status="SUFFICIENT",
             confidence="HIGH",
             overall_match_percentage=100,
-            plain_language_answer=dec.message,
-            voice_text=dec.voice_text,
-            technical_view="Sesión finalizada por decisión del usuario.",
+            plain_language_answer=msg,
+            voice_text=voice,
+            technical_view="Reporte ejecutivo compilado con datos de sesión e historial de experimentos de NASA PSI.",
             outcome_tendency="report_generated" if wants_pdf else "session_closed",
             matched_evidence_ids=[],
             ui_action=act,
             research_ideas=[],
             claims=[],
-            evidence_used=[],
+            evidence_used=session.get("last_response").evidence_used if session.get("last_response") and hasattr(session.get("last_response"), "evidence_used") else [],
             document_citations=[],
             knowledge_gaps=[],
             weaknesses_and_strengthening=[],
@@ -297,6 +323,15 @@ def ask_fireguard_assistant(
             fallback_occurred=False,
             models_attempted=[]
         )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
 
     # Si el usuario solicitó finalizar la conversación por texto
     if intents["is_finalize_request"]:

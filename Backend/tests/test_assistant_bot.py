@@ -344,4 +344,53 @@ def test_assistant_structured_multicondition_experiment_search(client, populated
     assert "Oxígeno" in data["ui_action"]["y_label"] or "O2" in data["ui_action"]["y_label"]
 
 
+def test_assistant_followup_mini_summary_of_shown_experiments(client, populated_dataset_for_bot):
+    """Verifica que una pregunta de seguimiento pidiendo mini resumen y explicación de coincidencia:
+    1. Reutilice los experimentos previamente presentados en la sesión.
+    2. Explique de qué trata la investigación pedagógicamente sin repetir la plantilla de 4 fases de búsqueda.
+    3. Justifique punto por punto por qué coinciden con el oxígeno alto, microgravedad, presión media y autoextinción.
+    4. Concluya con el principio físico clave y no duplique gráficos reactivos innecesarios.
+    """
+    # 1. Iniciar sesión y realizar búsqueda paramétrica
+    init_res = client.post("/api/assistant/session/start", json={"language": "es"})
+    assert init_res.status_code == 200
+    session_id = init_res.json()["session_id"]
+
+    search_res = client.post("/api/assistant/ask", json={
+        "session_id": session_id,
+        "question": "me gustaría centrarme en proyectos que tengan un oxígeno alto pero una combustión baja y una presión media que sean experimentos que se hayan realizado fuera de la tierra",
+        "language": "es"
+    })
+    assert search_res.status_code == 200
+    search_data = search_res.json()
+    assert len(search_data["evidence_used"]) >= 1
+
+    # 2. Enviar pregunta de seguimiento conversacional
+    followup_res = client.post("/api/assistant/ask", json={
+        "session_id": session_id,
+        "question": "quiero que un mini resumen si de qué tratan estos experimentos que me mostraste por qué coinciden con mi búsqueda",
+        "language": "es"
+    })
+    assert followup_res.status_code == 200
+    followup_data = followup_res.json()
+
+    ans = followup_data["plain_language_answer"]
+    # Debe contener la estructura de mini resumen
+    assert "### 💡 Mini Resumen: ¿De qué tratan y por qué coinciden con tu búsqueda?" in ans
+    assert "#### 1. ¿De qué tratan en esencia estos ensayos" in ans
+    assert "#### 2. ¿Por qué coinciden exactamente con tus criterios de búsqueda?" in ans
+    assert "Entorno fuera de la Tierra (Microgravedad)" in ans
+    assert "Oxígeno Alto" in ans
+    assert "Presión Media de Cabina" in ans
+    assert "Baja Combustión y Autoextinción" in ans
+    assert "Conclusión clave:" in ans
+
+    # NO debe repetir la plantilla de búsqueda paramétrica ni redibujar gráfica
+    assert "### 🎯 Experimentos de la NASA Encontrados" not in ans
+    assert "cumple con una coincidencia del" not in ans
+    assert followup_data["ui_action"] is None
+    assert followup_data["outcome_tendency"] == "summary_provided"
+
+
+
 

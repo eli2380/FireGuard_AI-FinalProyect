@@ -365,7 +365,7 @@ INVESTIGATION_PEDAGOGICAL_DESCRIPTIONS: dict[str, dict[str, str]] = {
 }
 
 
-def get_investigation_pedagogical_info(investigation: Optional[str], psi_id: Optional[str]) -> Optional[dict[str, str]]:
+def get_investigation_pedagogical_info(investigation: Optional[str] = None, psi_id: Optional[str] = None) -> Optional[dict[str, str]]:
     """Busca la descripción pedagógica correspondiente a la investigación o código PSI de la NASA."""
     if not investigation and not psi_id:
         return None

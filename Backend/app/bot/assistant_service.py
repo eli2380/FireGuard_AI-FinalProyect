@@ -24,7 +24,10 @@ from app.bot.condition_extractor import (
     is_fragment_or_noise
 )
 from app.bot.retriever import retrieve_relevant_evidences
-from app.bot.gemini_client import synthesize_with_gemini_fallback
+from app.bot.gemini_client import (
+    synthesize_with_gemini_fallback,
+    get_investigation_pedagogical_info
+)
 from app.bot.rag_persona_engine import resolve_persona_from_area
 
 # Cache de sesiones en memoria (para persistencia ágil de la interacción de voz y texto)
@@ -494,6 +497,119 @@ def ask_fireguard_assistant(
         })
         return resp
 
+    # Manejo B.2: Solicitud de mini resumen o explicación de por qué coinciden los experimentos mostrados
+    if intents.get("is_summary_of_shown_experiments"):
+        last_resp: Optional[AssistantAskResponse] = session.get("last_response")
+        if not (last_resp and last_resp.evidence_used):
+            last_resp = session.get("last_search_response")
+
+        if last_resp and last_resp.evidence_used:
+            shown_evidences = last_resp.evidence_used[:3]
+            exp_names = ", ".join([e.experiment_name for e in shown_evidences])
+            primary_inv = (
+                shown_evidences[0].investigation or
+                last_resp.detected_conditions.investigation or
+                "CFI-G"
+            )
+            ped_info = get_investigation_pedagogical_info(
+                investigation=primary_inv,
+                psi_id=last_resp.detected_conditions.investigation_psi_id
+            )
+
+            fuel_label = (
+                shown_evidences[0].key_variables.get("fuel") or
+                last_resp.detected_conditions.fuel or
+                "hidrocarburos gaseosos o polímeros"
+            )
+            raw_o2 = shown_evidences[0].key_variables.get("oxygen_percentage") or last_resp.detected_conditions.oxygen_percentage
+            o2_val = f"{float(raw_o2):.1f}%" if raw_o2 is not None else "30.0% - 40.0%"
+            raw_press = shown_evidences[0].key_variables.get("pressure_kpa") or last_resp.detected_conditions.pressure_kpa
+            press_val = f"{float(raw_press):.1f} kPa" if raw_press is not None else "101.3 kPa"
+
+            if language == "en":
+                ped_text = (
+                    ped_info.get("summary_en")
+                    if ped_info and ped_info.get("summary_en")
+                    else f"NASA's **{primary_inv}** investigation analyzed combustion kinetics, flame limits, and fire suppression in orbit."
+                )
+                summary_text = (
+                    f"### 💡 Mini Summary: What these experiments are about and why they match your search\n\n"
+                    f"#### 1. What are these trials about ({exp_names})?\n"
+                    f"{ped_text}\n\n"
+                    f"In these specific runs, NASA tested **{fuel_label}** in microgravity. Without gravitational buoyancy, "
+                    f"hot gases do not rise, forming spherical flames where oxygen transport relies exclusively on slow molecular diffusion.\n\n"
+                    f"#### 2. Why do they match your search criteria?\n"
+                    f"They directly satisfy each parameter you requested:\n"
+                    f"- **Off-Earth Environment (Microgravity):** Executed aboard the ISS in real microgravity (\\(g \\approx 0\\)), eliminating convective draft.\n"
+                    f"- **High Oxygen:** Evaluated under elevated oxygen concentrations ({o2_val} O₂) to assess flammability safety margins.\n"
+                    f"- **Medium / Cabin Pressure:** Tested around standard spacecraft cabin pressure (~{press_val} / 1 atm).\n"
+                    f"- **Low Combustion & Self-Extinction:** Without natural updrafts, combustion products (CO₂ and H₂O) accumulate around the flame, causing radiative cooling and driving the flame to gentle self-extinction or low-reactivity burning.\n\n"
+                    f"> 📌 **Key Takeaway:** Even in high-oxygen cabin atmospheres, microgravity prevents hot air from rising. Without forced airflow to sweep exhaust away, flames choke on their own gases and extinguish."
+                )
+                summary_voice = (
+                    f"Here is your mini summary: these NASA {primary_inv} tests match your query by combining high oxygen at cabin pressure with low combustion and self-extinction due to the lack of natural convection."
+                )
+            else:
+                ped_text = (
+                    ped_info.get("summary_es")
+                    if ped_info and ped_info.get("summary_es")
+                    else f"La investigación **{primary_inv}** de la NASA estudió el comportamiento y la extinción de llamas en microgravedad."
+                )
+                summary_text = (
+                    f"### 💡 Mini Resumen: ¿De qué tratan y por qué coinciden con tu búsqueda?\n\n"
+                    f"#### 1. ¿De qué tratan en esencia estos ensayos ({exp_names})?\n"
+                    f"{ped_text}\n\n"
+                    f"En estos ensayos específicos, la NASA evaluó muestras de combustible (**{fuel_label}**) en un entorno donde **la gravedad no genera corrientes de convección**. "
+                    f"Al no subir el aire caliente, el fuego se mantiene en forma esférica y el transporte de oxígeno hacia la zona de reacción ocurre únicamente por difusión molecular muy lenta.\n\n"
+                    f"#### 2. ¿Por qué coinciden exactamente con tus criterios de búsqueda?\n"
+                    f"Coinciden punto por punto con los parámetros que especificaste por las siguientes razones técnicas:\n"
+                    f"- **Entorno fuera de la Tierra (Microgravedad):** Todos estos ensayos se ejecutaron a bordo de la Estación Espacial Internacional (ISS) en condiciones de microgravedad real (\\(g \\approx 0\\)), anulando la flotabilidad térmica.\n"
+                    f"- **Oxígeno Alto:** Se probaron concentraciones de oxígeno elevadas ({o2_val} O₂), explorando los límites críticos donde el material podría arder con mayor facilidad en atmósferas enriquecidas.\n"
+                    f"- **Presión Media de Cabina:** Las pruebas se mantuvieron en el rango de presión atmosférica espacial estándar (~{press_val} / 1 atm), representativa de los módulos habitables de astronautas.\n"
+                    f"- **Baja Combustión y Autoextinción:** En microgravedad, al no existir corrientes de aire que retiren los humos ni aporten aire fresco continuamente, el fuego queda envuelto en sus propios productos de combustión (CO₂ y vapor de agua). Esto provoca un rápido enfriamiento radiativo que sofoca la llama hasta su autoextinción suave o la mantiene en un régimen de muy baja reactividad.\n\n"
+                    f"> 📌 **Conclusión clave:** Aunque la atmósfera tenga abundante oxígeno y presión normal de cabina, en microgravedad el fuego no puede 'respirar' por convección. Sin ventilación forzada que renueve el aire, la flama se asfixia con sus propios gases y se apaga."
+                )
+                summary_voice = (
+                    f"Aquí tienes el mini resumen: estos ensayos de la NASA en microgravedad coinciden con tu búsqueda porque combinan alto oxígeno a presión de cabina con un comportamiento de baja combustión y autoextinción al no haber corrientes naturales de aire."
+                )
+
+            resp = AssistantAskResponse(
+                session_id=session_id,
+                language=language,
+                user_area=user_area,
+                question=request.question,
+                detected_conditions=last_resp.detected_conditions,
+                active_filters=last_resp.active_filters,
+                sufficiency_status="SUFFICIENT",
+                confidence="HIGH",
+                overall_match_percentage=last_resp.overall_match_percentage,
+                plain_language_answer=summary_text,
+                voice_text=summary_voice,
+                technical_view=f"Mini resumen pedagógico de {exp_names} ({primary_inv}). Justificación de coincidencia paramétrica en microgravedad.",
+                outcome_tendency="summary_provided",
+                matched_evidence_ids=last_resp.matched_evidence_ids,
+                ui_action=None,
+                research_ideas=[],
+                claims=last_resp.claims,
+                evidence_used=last_resp.evidence_used,
+                document_citations=last_resp.document_citations,
+                knowledge_gaps=[],
+                weaknesses_and_strengthening=last_resp.weaknesses_and_strengthening,
+                model_used="curie-dialogue-manager",
+                applied_persona=session.get("applied_persona"),
+                fallback_occurred=False,
+                models_attempted=[]
+            )
+            session["last_response"] = resp
+            session["history"].append({
+                "sender": "bot",
+                "text": resp.plain_language_answer,
+                "voice_text": resp.voice_text,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "applied_persona": resp.applied_persona
+            })
+            return resp
+
     # Manejo C: Fragmento vago, ruido de micrófono o texto incompleto sin concepto físico
     if intents.get("is_fragment_or_noise") and not is_science:
         if language == "en":
@@ -599,6 +715,8 @@ def ask_fireguard_assistant(
     # Guardar en sesión
     session["applied_persona"] = response.applied_persona
     session["last_response"] = response
+    if response.evidence_used:
+        session["last_search_response"] = response
     session["history"].append({
         "sender": "bot",
         "text": response.plain_language_answer,

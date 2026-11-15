@@ -331,6 +331,13 @@ def extract_user_intents(question: str) -> dict[str, bool]:
     return {
         "is_chart_request": bool(re.search(r"\b(grafica|gráfica|grafico|gráfico|chart|plot|diagrama|visualiza|curva)\b", q_lower)),
         "is_experiment_search": bool(re.search(r"\b(proyectos?|experimentos?|ensayos?)\s+que\s+(?:tengan|cumplan|sean|arman|posean)\b", q_lower)) or bool(re.search(r"\b(centrarme|buscar|encontrar|filtrar)\s+(?:en\s+)?(?:proyectos?|experimentos?|ensayos?)\b", q_lower)),
+        "is_summary_of_shown_experiments": bool(
+            re.search(r"\b(?:mini\s+)?resumen\b.*?\b(?:tratan|experimentos|ensayos|coinciden|muestras|mostraste)\b", q_lower) or
+            re.search(r"\b(?:de\s+qu[eé]\s+tratan|qu[eé]\s+significan|para\s+qu[eé]\s+sirven|qu[eé]\s+son)\b.*?\b(?:estos|los)\s+(?:experimentos|ensayos|proyectos)\b", q_lower) or
+            re.search(r"\bpor\s+qu[eé]\s+(?:coinciden|salieron)\b", q_lower) or
+            re.search(r"\b(?:estos|los)\s+experimentos\s+que\s+me\s+mostraste\b", q_lower) or
+            re.search(r"\b(?:expl[ií]came|cu[eé]ntame)\b.*?\b(?:de\s+qu[eé]\s+tratan|por\s+qu[eé]\s+coinciden)\b", q_lower)
+        ),
         "is_career_link": is_career_or_discipline_connection_requested(question),
         "is_comparison": bool(re.search(r"\b(compara|comparar|comparacion|comparación|diferencia|diferencias|versus|vs|frente a)\b", q_lower)),
         "is_weakness_query": bool(re.search(r"\b(debilidad|debilidades|limitacion|limitaciones|fortalecer|mejorar|carencia|fallas)\b", q_lower)),

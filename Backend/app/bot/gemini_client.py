@@ -1,3 +1,4 @@
+import re
 import json
 import logging
 from typing import Optional, Any
@@ -800,24 +801,69 @@ def generate_heuristic_response(
                 tech = inv_info.get("tech_es", f"Estudio de combustión orbital en proyecto {title}.")
 
             else:
-                # Respuesta concisa para búsqueda de experimentos o duda general
-                exp_items = []
-                for ev in evidences[:3]:
-                    ev_fuel = ev.key_variables.get("fuel") or fuel_name
-                    ev_o2 = f"{ev.key_variables.get('oxygen_percentage')}% O₂" if ev.key_variables.get("oxygen_percentage") is not None else "O₂ estándar"
-                    ev_p = f"{ev.key_variables.get('pressure_kpa')} kPa" if ev.key_variables.get("pressure_kpa") is not None else "101.3 kPa"
-                    ev_out = str(ev.key_variables.get("outcome") or "observado").lower()
-                    ev_out_clean = "Autoextinguida" if "extinguish" in ev_out else ("Sostenida" if "sustain" in ev_out else "Inestable")
-                    exp_items.append(f"* **{ev.experiment_name}** ({ev_fuel} | {ev_o2} | {ev_p}): Desenlace **{ev_out_clean}**.")
-                exp_list_str = "\n".join(exp_items)
+                q_lower = question.lower()
+                is_search_intent = bool(re.search(r"\b(mu[eé]strame|b[uú]scame|dame\s+(?:la\s+)?lista|qu[eé]\s+(?:ensayos|experimentos)|cu[aá]les\s+(?:ensayos|experimentos)|filtrar|listar|lista\s+de)\b", q_lower))
+                is_o2_q = any(w in q_lower for w in ["oxigeno", "oxígeno", "o2"])
+                is_flow_q = any(w in q_lower for w in ["flujo", "ventilacion", "ventilación", "viento", "corriente", "aire"])
+                is_shape_q = any(w in q_lower for w in ["esfera", "esférica", "esferica", "azul", "forma", "aspecto", "color"])
+                is_behavior_q = any(w in q_lower for w in ["comportamiento", "microgravedad", "espacio", "gravedad", "fuego", "llama", "apaga", "extingue", "arde"])
 
-                plain = (
-                    f"Encontré **{len(evidences)} ensayos de la NASA** que coinciden con tus parámetros:\n\n"
-                    f"{exp_list_str}\n\n"
-                    f"> **Comportamiento general:** En microgravedad {tendency_text} al no existir corrientes de convección térmica."
-                )
-                voice = f"Encontré {len(evidences)} ensayos en el catálogo. En pantalla tienes el resumen de cada uno y su desenlace observado."
-                tech = f"Recuperación focalizada de {len(evidences)} ensayos de NASA PSI. Tendencia física: {outcome}."
+                if not is_search_intent and is_o2_q and (is_behavior_q or "afecta" in q_lower or "influye" in q_lower):
+                    plain = (
+                        "En el espacio, el porcentaje de oxígeno determina directamente si la llama puede sobrevivir o si se autoextingue por asfixia:\n\n"
+                        "* **A niveles estándar de oxígeno (~21% O₂ o menor):** Como en microgravedad no existe flotabilidad térmica (el aire caliente no sube), no se generan corrientes naturales de convección. La llama queda envuelta en sus propios gases de combustión (CO₂ y vapor de agua). Al no recibir oxígeno fresco, sufre **enfriamiento radiativo y se autoextingue** en pocos segundos si no hay ventilación forzada.\n"
+                        "* **A niveles enriquecidos de oxígeno (≥26% a 40% O₂):** La reactividad química se acelera lo suficiente para que la difusión molecular de oxígeno compense la disipación térmica. En estas condiciones, el fuego sostiene una **combustión esférica estable de color azul tenue**, manteniéndose encendido incluso sin corrientes de aire.\n\n"
+                        "> 📌 **Conclusión clave:** A mayor concentración de oxígeno, el fuego espacial se vuelve más resistente a la autoextinción, aumentando el riesgo de incendios sostenidos en cabinas espaciales."
+                    )
+                    voice = "En el espacio, con 21% de oxígeno la llama se apaga rápidamente por falta de corrientes de aire; pero por encima del 26%, la reacción es tan reactiva que sostiene una combustión esférica estable."
+                    tech = "Cinética de combustión difusiva en microgravedad (Gr = 0): límites de inflamabilidad y extinción radiativa en función de la fracción molar de O2."
+
+                elif not is_search_intent and is_flow_q:
+                    plain = (
+                        "En microgravedad, el flujo de aire o ventilación es el factor crítico que alimenta o apaga el fuego:\n\n"
+                        "* **Sin ventilación (0 cm/s):** Al no haber convección natural, el fuego consume el oxígeno a su alrededor y se ahoga con su propio dióxido de carbono, extinguiéndose suavemente.\n"
+                        "* **Con ventilación forzada (incluso brisas suaves de 5 a 10 cm/s):** El flujo retira el dióxido de carbono y aporta oxígeno nuevo de forma continua, lo que puede acelerar y mantener la propagación del fuego sobre materiales plásticos o telas de trajes espaciales."
+                    )
+                    voice = "Sin ventilación el fuego en el espacio se asfixia con sus propios gases; pero con una brisa suave de los ventiladores, recibe oxígeno continuo y puede propagarse."
+                    tech = "Propagación de llama en flujo forzado de baja velocidad (régimen laminar con número de Péclet bajo)."
+
+                elif not is_search_intent and is_shape_q:
+                    plain = (
+                        "En el espacio, la llama cambia drásticamente respecto a la Tierra debido a la ausencia de flotabilidad térmica:\n\n"
+                        "* **Forma esférica:** Al no haber peso ni aire caliente que suba, el fuego no se estira en la punta clásica terrestre, sino que se expande simétricamente como una **esfera perfecta**.\n"
+                        "* **Color azul y bajo hollín:** Como el oxígeno solo llega por difusión molecular lenta, la combustión es más limpia y genera muy poco hollín incandescente, produciendo una llama de color azul tenue, casi invisible y muy silenciosa."
+                    )
+                    voice = "En el espacio el fuego no es alargado ni amarillo; forma una suave esfera azul tenue porque el aire caliente no sube."
+                    tech = "Topología esférica de llama de difusión en microgravedad (isotropía espacial por ausencia de empuje boyante)."
+
+                elif not is_search_intent and is_behavior_q:
+                    plain = (
+                        "En el espacio, el fuego se comporta de forma totalmente distinta a la Tierra por la ausencia de gravedad y flotabilidad térmica:\n\n"
+                        "* **Sin corrientes ascendentes:** El aire caliente no sube. Por ello, la llama adquiere forma de **esfera azul flotante** en lugar de la llama puntiaguda amarilla típica de la Tierra.\n"
+                        "* **Dependencia de la difusión:** El oxígeno llega únicamente por difusión molecular muy lenta. Si el aire de la cabina está quieto, los humos (CO₂) sofocan la llama y provocan su **autoextinción suave**.\n"
+                        "* **Peligro con la ventilación:** Si los sistemas de aire de la nave generan corrientes, la llama recibe oxidante continuo y puede propagarse silenciosamente a lo largo de materiales sólidos."
+                    )
+                    voice = "En el espacio el fuego flota como una esfera azul tenue; sin ventilación forzada tiende a apagarse solo porque sus propios humos lo asfixian."
+                    tech = "Régimen difusivo puro en microgravedad (Grashof Gr = 0): balance térmico y transferencia molecular de oxidante."
+
+                else:
+                    exp_items = []
+                    for ev in evidences[:3]:
+                        ev_fuel = ev.key_variables.get("fuel") or fuel_name
+                        ev_o2 = f"{ev.key_variables.get('oxygen_percentage')}% O₂" if ev.key_variables.get("oxygen_percentage") is not None else "O₂ estándar"
+                        ev_p = f"{ev.key_variables.get('pressure_kpa')} kPa" if ev.key_variables.get("pressure_kpa") is not None else "101.3 kPa"
+                        ev_out = str(ev.key_variables.get("outcome") or "observado").lower()
+                        ev_out_clean = "Autoextinguida" if "extinguish" in ev_out else ("Sostenida" if "sustain" in ev_out else "Inestable")
+                        exp_items.append(f"* **{ev.experiment_name}** ({ev_fuel} | {ev_o2} | {ev_p}): Desenlace **{ev_out_clean}**.")
+                    exp_list_str = "\n".join(exp_items)
+
+                    plain = (
+                        f"Encontré **{len(evidences)} ensayos de la NASA** que coinciden con tus parámetros:\n\n"
+                        f"{exp_list_str}\n\n"
+                        f"> **Comportamiento general:** En microgravedad {tendency_text} al no existir corrientes de convección térmica."
+                    )
+                    voice = f"Encontré {len(evidences)} ensayos en el catálogo. En pantalla tienes el resumen de cada uno y su desenlace observado."
+                    tech = f"Recuperación focalizada de {len(evidences)} ensayos de NASA PSI. Tendencia física: {outcome}."
         else:
             is_comp_q = any(w in question.lower() for w in ["compare", "comparison", "difference", "versus", "vs"])
             is_inv_q = bool(conditions.investigation or conditions.investigation_psi_id)
@@ -861,23 +907,39 @@ def generate_heuristic_response(
                 tech = inv_info.get("tech_en", f"Flight combustion analysis for {title}.")
 
             else:
-                exp_items = []
-                for ev in evidences[:3]:
-                    ev_fuel = ev.key_variables.get("fuel") or fuel_name
-                    ev_o2 = f"{ev.key_variables.get('oxygen_percentage')}% O₂" if ev.key_variables.get("oxygen_percentage") is not None else "Standard O₂"
-                    ev_p = f"{ev.key_variables.get('pressure_kpa')} kPa" if ev.key_variables.get("pressure_kpa") is not None else "101.3 kPa"
-                    ev_out = str(ev.key_variables.get("outcome") or "observed").lower()
-                    ev_out_clean = "Extinguished" if "extinguish" in ev_out else ("Sustained" if "sustain" in ev_out else "Unstable")
-                    exp_items.append(f"* **{ev.experiment_name}** ({ev_fuel} | {ev_o2} | {ev_p}): Outcome **{ev_out_clean}**.")
-                exp_list_str = "\n".join(exp_items)
+                q_lower = question.lower()
+                is_search_intent = bool(re.search(r"\b(show|find|list|which\s+trials|which\s+experiments|filter)\b", q_lower))
+                is_o2_q = any(w in q_lower for w in ["oxygen", "o2"])
+                is_flow_q = any(w in q_lower for w in ["flow", "ventilation", "draft", "air", "breeze"])
+                is_behavior_q = any(w in q_lower for w in ["behavior", "behave", "space", "microgravity", "zero g", "flame", "extinguish"])
 
-                plain = (
-                    f"Found **{len(evidences)} NASA flight trials** matching your criteria:\n\n"
-                    f"{exp_list_str}\n\n"
-                    f"> **Physical trend:** In microgravity {tendency_text} due to the lack of buoyant convection."
-                )
-                voice = f"Found {len(evidences)} matching flight trials in NASA's repository."
-                tech = f"Focused retrieval of {len(evidences)} NASA PSI trials. Physical outcome: {outcome}."
+                if not is_search_intent and is_o2_q and is_behavior_q:
+                    plain = (
+                        "In space, the oxygen percentage directly dictates whether a flame can survive or self-extinguish:\n\n"
+                        "* **Standard oxygen levels (~21% O₂ or lower):** Without gravity, there is no natural buoyant convection (hot air does not rise). The flame is smothered by its own combustion products (CO₂ and H₂O), resulting in **radiative cooling and gentle self-extinction** within seconds unless forced ventilation is present.\n"
+                        "* **Enriched oxygen levels (≥26% to 40% O₂):** Chemical reactivity accelerates enough for molecular diffusion of oxidizer to overcome heat losses. Under these conditions, the flame establishes **steady, sustained spherical blue combustion** even without artificial airflow.\n\n"
+                        "> 📌 **Key takeaway:** Elevated oxygen margins significantly increase the risk of persistent sustained spacecraft fires."
+                    )
+                    voice = "In space, flames at 21% oxygen self-extinguish quickly without airflow, but above 26% oxygen they maintain stable spherical burning."
+                    tech = "Microgravity diffusion kinetics (Gr = 0): flammability boundaries and radiative extinction thresholds as a function of O2 mole fraction."
+                else:
+                    exp_items = []
+                    for ev in evidences[:3]:
+                        ev_fuel = ev.key_variables.get("fuel") or fuel_name
+                        ev_o2 = f"{ev.key_variables.get('oxygen_percentage')}% O₂" if ev.key_variables.get("oxygen_percentage") is not None else "Standard O₂"
+                        ev_p = f"{ev.key_variables.get('pressure_kpa')} kPa" if ev.key_variables.get("pressure_kpa") is not None else "101.3 kPa"
+                        ev_out = str(ev.key_variables.get("outcome") or "observed").lower()
+                        ev_out_clean = "Extinguished" if "extinguish" in ev_out else ("Sustained" if "sustain" in ev_out else "Unstable")
+                        exp_items.append(f"* **{ev.experiment_name}** ({ev_fuel} | {ev_o2} | {ev_p}): Outcome **{ev_out_clean}**.")
+                    exp_list_str = "\n".join(exp_items)
+
+                    plain = (
+                        f"Found **{len(evidences)} NASA flight trials** matching your criteria:\n\n"
+                        f"{exp_list_str}\n\n"
+                        f"> **Physical trend:** In microgravity {tendency_text} due to the lack of buoyant convection."
+                    )
+                    voice = f"Found {len(evidences)} matching flight trials in NASA's repository."
+                    tech = f"Focused retrieval of {len(evidences)} NASA PSI trials. Physical outcome: {outcome}."
 
 
         for ev in evidences[:3]:
@@ -1055,8 +1117,12 @@ Eres Curie, la asistente científica con inteligencia artificial de FIREGUARD AI
 {lang_instruction}
 
 DIRECTRICES DE CONVERSACIÓN NATURAL, BREVE Y RESPUESTA PRECISA:
-1. BREVEDAD Y ENFOQUE ESTRICTO: Responde ÚNICAMENTE a lo que pregunta el usuario. No digas cosas innecesarias que no tienen que ver con la consulta ni agregues textos largos genéricos. Si te piden comparar, compara. Si te piden información sobre una investigación o experimento, dásela directamente sin rodeos.
-2. TONO CONVERSACIONAL Y DIRECTO: NO inicies tus respuestas saludando ("Hola, soy Curie...", "¡Hola! Soy Curie...") ni te presentes en cada turno. Responde de forma directa, empática y sin preámbulos.
+1. RESPONDE PRIMERO Y DIRECTAMENTE AL FENÓMENO O DUDA FÍSICA:
+   - Si el usuario pregunta por un concepto o comportamiento físico (ejemplo: "¿Cómo afecta el porcentaje de oxígeno al comportamiento del fuego en el espacio?"), EXPLICA DIRECTAMENTE EL COMPORTAMIENTO FÍSICO en los primeros párrafos.
+   - NUNCA comiences diciendo "Encontré X ensayos..." ni listando fichas de experimentos a menos que el usuario haya pedido explícitamente "búscame ensayos" o "dame una lista de experimentos".
+   - Da de primero la respuesta que el usuario quiere escuchar.
+2. BREVEDAD Y ENFOQUE ESTRICTO: Responde ÚNICAMENTE a lo que pregunta el usuario. No digas cosas innecesarias que no tienen que ver con la consulta ni agregues textos largos genéricos. Si te piden comparar, compara. Si te piden información sobre una investigación o experimento, dásela directamente sin rodeos.
+3. TONO CONVERSACIONAL Y DIRECTO: NO inicies tus respuestas saludando ("Hola, soy Curie...", "¡Hola! Soy Curie...") ni te presentes en cada turno. Responde de forma directa, empática y sin preámbulos.
 3. PREGUNTAS SOBRE EXPERIMENTOS O INVESTIGACIONES ESPECÍFICAS:
    - Céntrate exclusivamente en esa investigación o experimento (propósito, condiciones evaluadas y desenlace observado).
    - NO agregues lecciones genéricas no pedidas ni menciones de otros temas.

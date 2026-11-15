@@ -1,4 +1,5 @@
 /* FIREGUARD AI - estilos */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&family=Oxanium:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
 @font-face{font-family:'Oxanium';font-style:normal;font-weight:300;font-display:swap;src:url(/assets/fonts/oxanium-latin-300-normal.woff2) format('woff2')}
 @font-face{font-family:'Oxanium';font-style:normal;font-weight:400;font-display:swap;src:url(/assets/fonts/oxanium-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Oxanium';font-style:normal;font-weight:500;font-display:swap;src:url(/assets/fonts/oxanium-latin-500-normal.woff2) format('woff2')}
@@ -81,7 +82,24 @@ nav{grid-template-columns:auto 1fr auto;gap:14px}.tabs{justify-content:center}.t
 .tg{width:44px;height:24px;border-radius:14px;background:#334;position:relative;cursor:pointer;flex:none}.tg.on{background:var(--cool)}.tg:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}.tg.on:after{left:23px}
 .set{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid #ffffff10}.dot{width:26px;height:26px;border-radius:50%;display:inline-block;margin-right:10px;cursor:pointer;border:2px solid transparent}.dot.on{border-color:#fff}
 .lst div{display:flex;justify-content:space-between;gap:12px;padding:14px;border-radius:16px;background:#ffffff0a;margin-bottom:10px;font-size:14px;cursor:pointer}
-*,*::before,*::after{font-family:'Oxanium','Exo 2',system-ui,sans-serif!important}
+/* Tipografía Nítida y Jerárquica Profesional NASA */
+html, body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+h1, h2, h3, h4, h5, h6, .logo, .hd-brand, .tbr button, .state, .tabs, .pill {
+  font-family: 'Oxanium', 'Space Grotesk', -apple-system, sans-serif;
+  letter-spacing: -0.01em;
+}
+p, span, li, label, input, textarea, select, button, .fgn, .mut, .desc {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+.mono, code, pre, .code, .vb, .cap, .tag, .cr .vb, [data-mono] {
+  font-family: 'IBM Plex Mono', 'JetBrains Mono', monospace !important;
+  font-variant-numeric: tabular-nums;
+}
 .bg{inset:70px auto auto 0;width:800px;height:433px;background-image:url(/assets/unused/bg-globe-v2.jpg);background-size:100% 100%;background-position:0 0;background-repeat:no-repeat;opacity:1;-webkit-mask-image:none;mask-image:none}
 .bg:after{background:linear-gradient(0deg,#080D19 0,transparent 22%),linear-gradient(270deg,#080D19 0,transparent 10%)}
 .app.nh .bg{opacity:.2}
@@ -261,83 +279,74 @@ html,body{background:#1b1c3a}
 .tb2 .hd-brand{color:#ebf2fd}
 .tb2 .hd-st{color:#dde4ef}
 
-/* ---- Fondo general de las pantallas internas (crema sobre la imagen tenue) ---- */
-.app.nh{background:#e8e8f1}
-.app.nh .bg{opacity:.12}
+/* ---- Fondo general de pantallas internas (Aeroespacial NASA) ---- */
+.app.nh{background:#080d19}
+.app.nh .bg{opacity:.22}
 
-/* ---- Variables para el Ã¡rea clara ---- */
+/* ---- Estética y Contraste Profesional NASA Mission Control ---- */
 main.view:not(#home){
-  color:#131426;color-scheme:light;
-  --txt:#131426;--mut:#8c8e9b;--unk:#8a8f98;--ok:#2fbf8d;
-  --cool:#665fad;--cold:#8a5cf0;
-  --glass:#ffffff;--line:#e4e5f0;
+  color:#e2e8f0;color-scheme:dark;
+  --txt:#f8fafc;--mut:#94a3b8;--unk:#64748b;--ok:#10b981;
+  --cool:#38bdf8;--cold:#a855f7;
+  --glass:rgba(13,22,41,0.85);--line:rgba(56,189,248,0.2);
 }
-main.view:not(#home) ::placeholder{color:#9a9cab;opacity:1}
+main.view:not(#home) ::placeholder{color:#64748b;opacity:1}
 
 /* Etiquetas */
-main.view:not(#home) .tag{background:#fff;color:#6b6d85}
-main.view:not(#home) .t-o{background:#dff5ea;color:#17895f}
-main.view:not(#home) .t-i{background:#dedcf0;color:#665fad}
-main.view:not(#home) .t-p{background:#ece4fb;color:#7a4fd6}
-main.view:not(#home) .t-u{background:#fff;color:#6b6d85}
+main.view:not(#home) .tag{background:rgba(15,23,42,0.8);color:#94a3b8;border:1px solid rgba(56,189,248,0.18)}
+main.view:not(#home) .t-o{background:rgba(16,185,129,0.15);color:#34d399;border-color:rgba(16,185,129,0.35)}
+main.view:not(#home) .t-i{background:rgba(56,189,248,0.15);color:#38bdf8;border-color:rgba(56,189,248,0.35)}
+main.view:not(#home) .t-p{background:rgba(168,85,247,0.15);color:#c084fc;border-color:rgba(168,85,247,0.35)}
+main.view:not(#home) .t-u{background:rgba(100,116,139,0.15);color:#94a3b8;border-color:rgba(100,116,139,0.35)}
 
-/* Tarjetas genÃ©ricas (vistas secundarias) */
-main.view:not(#home) .card{background:#ffffff;border-color:#e6e7f1}
-main.view:not(#home) .hud{background:#ffffff;border-color:#c9c7ec;box-shadow:inset 0 0 30px #a29fd81a,0 0 24px #a29fd81a}
-main.view:not(#home) .log div{color:#34354d}
-main.view:not(#home) .log i{color:#5a52a8}
-main.view:not(#home) .code{color:#5a52a8}
-main.view:not(#home) .code b{color:#d6453b}
-main.view:not(#home) .code u{color:#1f9a6f}
-main.view:not(#home) .chip,main.view:not(#home) .sel{background:#e9eaf5;border-color:#e2e3ef;color:#34354d}
-main.view:not(#home) .chip.w{border-color:#e0b265;color:#a4691a}
-main.view:not(#home) .btn{border-color:var(--flame);color:#c4541a;box-shadow:0 0 18px #ff762e2e}
-main.view:not(#home) .tb button{color:#6b6d85}
-main.view:not(#home) .tb .on{background:#dedcf0;color:#131426}
-main.view:not(#home) .tg{background:#cfd0e0}
-main.view:not(#home) .tg.on{background:#665fad}
-main.view:not(#home) .set,main.view:not(#home) .rw{border-bottom-color:#e4e5f0}
-main.view:not(#home) .lst div{background:#f1f1f8}
-main.view:not(#home) .dot.on{border-color:#1b1c3a}
-main.view:not(#home) .sw button{border-color:#e2e3ef}
-main.view:not(#home) .sw .on{background:#dedcf0;border-color:#a29fd8}
-main.view:not(#home) .bar i{background:#e4e5f0}
-main.view:not(#home) .ex{background:#ffffff}
-main.view:not(#home) .ex:hover,main.view:not(#home) .ex.on{border-color:#a29fd8;box-shadow:0 0 22px #a29fd844}
-main.view:not(#home) [style*="background:#0d1730"]{background:#e9eaf5!important}
-main.view:not(#home) [style*="color:#a8b4c8"]{color:#8c8e9b!important}
-main.view:not(#home) [style*="border-top:1px solid #ffffff14"]{border-top-color:#e4e5f0!important}
-main.view:not(#home) [style*="color:#9fb4d8"]{color:#8481b8!important}
-main.view:not(#home) [style*="color:#e8eef8"]{color:#131426!important}
-main.view:not(#home) [style*="color:#6fa8ff"]{color:#5a52a8!important}
+/* Tarjetas y Controles del Simulador */
+main.view:not(#home) .card{background:rgba(13,22,41,0.85);border:1px solid rgba(56,189,248,0.2);backdrop-filter:blur(14px)}
+main.view:not(#home) .hud{background:rgba(7,14,28,0.92);border-color:rgba(56,189,248,0.4);box-shadow:inset 0 0 30px rgba(56,189,248,0.08),0 0 24px rgba(56,189,248,0.12)}
+main.view:not(#home) .log div{color:#e2e8f0}
+main.view:not(#home) .log i{color:#38bdf8}
+main.view:not(#home) .code{color:#38bdf8}
+main.view:not(#home) .code b{color:#f87171}
+main.view:not(#home) .code u{color:#34d399}
+main.view:not(#home) .chip,main.view:not(#home) .sel{background:rgba(15,23,42,0.85);border-color:rgba(56,189,248,0.22);color:#cbd5e1}
+main.view:not(#home) .chip.w{border-color:#eab308;color:#fde047}
+main.view:not(#home) .btn{border-color:var(--flame);color:#ff762e;box-shadow:0 0 18px rgba(255,118,46,0.3)}
+main.view:not(#home) .tb button{color:#94a3b8}
+main.view:not(#home) .tb .on{background:rgba(56,189,248,0.18);color:#f8fafc}
+main.view:not(#home) .tg{background:#1e293b}
+main.view:not(#home) .tg.on{background:#00f0ff}
+main.view:not(#home) .set,main.view:not(#home) .rw{border-bottom-color:rgba(56,189,248,0.12)}
+main.view:not(#home) .lst div{background:rgba(15,23,42,0.65)}
+main.view:not(#home) .dot.on{border-color:#38bdf8}
+main.view:not(#home) .sw button{border-color:rgba(56,189,248,0.2)}
+main.view:not(#home) .sw .on{background:rgba(56,189,248,0.18);border-color:#38bdf8}
+main.view:not(#home) .bar i{background:rgba(255,255,255,0.1)}
+main.view:not(#home) .ex{background:rgba(13,22,41,0.85)}
+main.view:not(#home) .ex:hover,main.view:not(#home) .ex.on{border-color:#38bdf8;box-shadow:0 0 22px rgba(56,189,248,0.3)}
 
 /* ================= SIMULADOR ================= */
-.bn{border-color:#15163a}
-.tbr button{background:#e9eaf5;border-color:#e9eaf5;color:#34354d}
-.tbr button.on{background:#dedcf0;border-color:#a29fd8;color:#34354d}
-.tbr svg{stroke:#7a74c4}
-.tbr .on svg{stroke:#7a74c4}
-.cc2{background:#ffffff;border-color:#e6e7f1;color:#131426}
-.cc2 h3{color:#1f2036}
-.cc2 h3 svg{stroke:#8481a8}
-.cr{color:#6b6d85}
-.cr svg{stroke:#8481a8}
-.cr input[type=range]{accent-color:#665fad}
-.cr .vb{background:#e9eaf5;border-color:#e9eaf5;color:#6b6d85}
-.fm button{background:#e9eaf5;border-color:#e9eaf5;color:#7b7d92}
-.fm button.on{background:#dedcf0;border-color:#a29fd8;box-shadow:0 0 14px #a29fd855;color:#34354d}
-.bt3 small{color:#a3a5b4}
-.bt3 b{color:#34354d}
-#st{color:#e75203!important}
-#why{color:#9a9cab}
-.bar2{background:#e4e5f0}
-.bar2 i{background:#39c794}
+.bn{border-color:rgba(56,189,248,0.25)}
+.tbr button{background:rgba(15,23,42,0.88);border:1px solid rgba(56,189,248,0.22);color:#cbd5e1;font-weight:600}
+.tbr button.on{background:linear-gradient(180deg,rgba(0,240,255,0.16),rgba(15,23,42,0.95));border-color:#00f0ff;color:#ffffff;box-shadow:0 0 18px rgba(0,240,255,0.32)}
+.tbr svg{stroke:#38bdf8}
+.tbr .on svg{stroke:#00f0ff}
+.cc2{background:rgba(10,18,34,0.92);border:1px solid rgba(56,189,248,0.22);color:#f8fafc;backdrop-filter:blur(14px)}
+.cc2 h3{color:#f8fafc;font-weight:600}
+.cc2 h3 svg{stroke:#38bdf8}
+.cr{color:#cbd5e1}
+.cr svg{stroke:#38bdf8}
+.cr input[type=range]{accent-color:#00f0ff}
+.cr .vb{background:rgba(6,12,24,0.9);border:1px solid rgba(56,189,248,0.25);color:#38bdf8;font-weight:600}
+.fm button{background:rgba(15,23,42,0.85);border:1px solid rgba(56,189,248,0.2);color:#94a3b8}
+.fm button.on{background:rgba(255,118,46,0.2);border-color:#ff762e;box-shadow:0 0 14px rgba(255,118,46,0.4);color:#ffffff}
+.bt3 small{color:#94a3b8}
+.bt3 b{color:#f8fafc}
+#st{color:#ff762e!important}
+#why{color:#94a3b8}
+.bar2{background:rgba(255,255,255,0.12)}
+.bar2 i{background:#10b981}
 .thm{border-color:#ff7a2e}
-.sm2 .tag{background:#fff;color:#6b6d85}
-.sm2 [style*="color:#a8b4c8"]{color:#9a9cab!important}
-.sm2 [style*="color:#e8eef8"]{color:#6b6d85!important}
-.sm2 a[style*="color:#6fa8ff"]{color:#5a52a8!important}
-.sm2 [stroke="#6fa8ff"]{stroke:#8481cc}
+.sm2 .tag{background:rgba(15,23,42,0.8);color:#94a3b8;border:1px solid rgba(56,189,248,0.18)}
+.sm2 [stroke="#6fa8ff"]{stroke:#38bdf8}
 .sm2 .ov{color:#fff}
 
 /* ================= ANÃLISIS ================= */

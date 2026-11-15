@@ -13,6 +13,7 @@ export default function AppShell({ children }) {
   const { missionMode } = useSettings();
 
   const isNotHome = activeView !== 'home';
+  const isChat = activeView === 'chat';
 
   return (
     <div className={`app ${isNotHome ? 'nh' : ''} ${missionMode ? 'mm' : ''}`}>
@@ -23,8 +24,8 @@ export default function AppShell({ children }) {
         {children}
       </div>
       <LanguageMenu />
-      {/* Marie Curie Astronaut Assistant: always visible in bottom-right corner across all pages */}
-      <MarieCurieAgent onOpenDrawer={openDrawer} activeDrawer={activeDrawer} />
+      {/* Marie Curie Astronaut Assistant: always visible in bottom-right corner across all pages except on dedicated /chat */}
+      {!isChat && <MarieCurieAgent onOpenDrawer={openDrawer} activeDrawer={activeDrawer} />}
     </div>
   );
 }

@@ -5,6 +5,8 @@ import { useNavigation } from '@/context/NavigationContext';
 import { useI18n } from '@/context/I18nContext';
 import { fetchCatalogInvestigaciones } from '@/lib/api';
 import { rankedInvestigations } from '@/lib/data/investigationsData';
+import { getExperimentsForInvestigation } from '@/lib/data/investigationExperiments';
+import { getActiveCurieFilter, clearCurieFilter } from '@/lib/curieSearchService';
 
 export default function InvestigationsView() {
   const { go } = useNavigation();
@@ -16,6 +18,73 @@ export default function InvestigationsView() {
   const [selectedPillar, setSelectedPillar] = useState('ALL');
   const [selectedGravity, setSelectedGravity] = useState('ALL');
   const [sortOrder, setSortOrder] = useState('priority_asc'); // 'priority_asc' (1 to 24) | 'priority_desc' (24 to 1)
+
+  // Estado para desplegar experimentos y ver ficha técnica detallada
+  const [expandedInvs, setExpandedInvs] = useState({});
+  const [selectedExpModal, setSelectedExpModal] = useState(null);
+  const [expDisplayLimit, setExpDisplayLimit] = useState({});
+  const [expSearchMap, setExpSearchMap] = useState({});
+  const [curieFilter, setCurieFilter] = useState(null);
+
+  // Escuchar y aplicar filtros activos enviados por Curie
+  useEffect(() => {
+    const expandMatchingInvs = (filterObj) => {
+      if (!filterObj) return;
+      const nextExp = {};
+
+      // Expandir por investigaciones listadas
+      if (Array.isArray(filterObj.investigations)) {
+        filterObj.investigations.forEach((item) => {
+          const invKey = typeof item === 'string' ? item : (item?.id || item?.name);
+          if (invKey) nextExp[invKey] = true;
+        });
+      }
+
+      // Expandir por experimentos contenidos
+      if (Array.isArray(filterObj.experiments)) {
+        filterObj.experiments.forEach((exp) => {
+          const invId = exp.investigation_id || exp.investigation_code || exp.investigation;
+          if (invId) nextExp[invId] = true;
+        });
+      }
+
+      // Expandir si hay experimentIds que incluyan el código de investigación
+      if (Array.isArray(filterObj.experimentIds)) {
+        filterObj.experimentIds.forEach((expId) => {
+          const prefix = String(expId).split('-')[0];
+          if (prefix) nextExp[prefix] = true;
+        });
+      }
+
+      setExpandedInvs((prev) => ({ ...prev, ...nextExp }));
+    };
+
+    const active = getActiveCurieFilter();
+    if (active) {
+      setCurieFilter(active);
+      expandMatchingInvs(active);
+    }
+
+    const handleCurieFilterEvent = (e) => {
+      const data = e.detail;
+      if (data) {
+        setCurieFilter(data);
+        expandMatchingInvs(data);
+      }
+    };
+
+    const handleClearFilterEvent = () => {
+      setCurieFilter(null);
+    };
+
+    window.addEventListener('curie:filter-experiments', handleCurieFilterEvent);
+    window.addEventListener('curie:clear-filter', handleClearFilterEvent);
+
+    return () => {
+      window.removeEventListener('curie:filter-experiments', handleCurieFilterEvent);
+      window.removeEventListener('curie:clear-filter', handleClearFilterEvent);
+    };
+  }, []);
 
   // Cargar del backend si está disponible para sincronización en vivo
   useEffect(() => {
@@ -70,6 +139,42 @@ export default function InvestigationsView() {
           if (selectedGravity === 'Ground' && !inv.gravity_condition?.includes('Ground')) return false;
         }
 
+        // Filtro activo de Marie Curie por variables / investigaciones
+        if (curieFilter) {
+          const invList = curieFilter.investigations || [];
+          const expList = curieFilter.experiments || [];
+          const expIds = curieFilter.experimentIds || [];
+
+          if (invList.length > 0 || expList.length > 0 || expIds.length > 0) {
+            const matchesInv = invList.some((curieInv) => {
+              const cStr = typeof curieInv === 'string' ? curieInv.toLowerCase().trim() : (curieInv?.id || curieInv?.name || '').toLowerCase().trim();
+              if (!cStr) return false;
+              return (
+                inv.id.toLowerCase().includes(cStr) ||
+                inv.name.toLowerCase().includes(cStr) ||
+                cStr.includes(inv.id.toLowerCase()) ||
+                cStr.includes(inv.name.toLowerCase())
+              );
+            });
+
+            const matchesExp = expList.some((exp) => {
+              const eInvId = (exp.investigation_id || exp.investigation_code || exp.investigation || '').toLowerCase();
+              const eInvName = (exp.investigation_name || exp.investigation || '').toLowerCase();
+              return (
+                (eInvId && (inv.id.toLowerCase().includes(eInvId) || eInvId.includes(inv.id.toLowerCase()))) ||
+                (eInvName && (inv.name.toLowerCase().includes(eInvName) || eInvName.includes(inv.name.toLowerCase())))
+              );
+            });
+
+            const matchesExpId = expIds.some((expId) => {
+              const eStr = String(expId).toLowerCase();
+              return eStr.includes(inv.id.toLowerCase()) || eStr.includes(inv.name.toLowerCase());
+            });
+
+            if (!matchesInv && !matchesExp && !matchesExpId) return false;
+          }
+        }
+
         return true;
       })
       .sort((a, b) => {
@@ -77,7 +182,7 @@ export default function InvestigationsView() {
         const rankB = b.priority_rank ?? 99;
         return sortOrder === 'priority_asc' ? rankA - rankB : rankB - rankA;
       });
-  }, [investigations, searchQuery, selectedTier, selectedPillar, selectedGravity, sortOrder]);
+  }, [investigations, searchQuery, selectedTier, selectedPillar, selectedGravity, sortOrder, curieFilter]);
 
   const coreCount = investigations.filter((x) => x.priority_tier?.toLowerCase().includes('core')).length;
   const secondaryCount = investigations.length - coreCount;
@@ -93,8 +198,55 @@ export default function InvestigationsView() {
 
   const handleAskCurie = (inv) => {
     const prompt = `Cuéntame sobre la investigación ${inv.id} (${inv.name}) de la NASA y cuáles son sus hallazgos clave para la seguridad aeroespacial.`;
-    sessionStorage.setItem('fg_initial_scenario', prompt);
-    go('chat');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt } }));
+    }
+  };
+
+  const toggleExperiments = (invId) => {
+    setExpandedInvs((prev) => ({
+      ...prev,
+      [invId]: !prev[invId],
+    }));
+  };
+
+  const handleExpSearch = (invId, val) => {
+    setExpSearchMap((prev) => ({
+      ...prev,
+      [invId]: val,
+    }));
+  };
+
+  const toggleExpDisplayLimit = (invId, total) => {
+    setExpDisplayLimit((prev) => ({
+      ...prev,
+      [invId]: (prev[invId] || 5) >= total ? 5 : total,
+    }));
+  };
+
+  const handleOpenExpDetail = (exp, inv) => {
+    setSelectedExpModal({
+      ...exp,
+      invName: inv?.name || exp.investigation,
+      invPillar: inv?.safety_pillar,
+    });
+  };
+
+  const handleSimulateExp = (exp) => {
+    try {
+      sessionStorage.setItem('fg_sim_experiment', JSON.stringify(exp));
+    } catch (e) {
+      console.warn('Error saving experiment to sessionStorage:', e);
+    }
+    go('sim3d');
+  };
+
+  const handleAskCurieExp = (exp, inv) => {
+    const prompt = `Analicemos el experimento ${exp.id} (${exp.title || exp.name}) de la investigación NASA ${exp.investigation || inv?.name || 'NASA PSI'}. Combustible: ${exp.fuel}, O2: ${exp.o2 != null ? exp.o2 + '%' : '21%'}, Presión: ${exp.pressure_kpa || 101.3} kPa, Flujo: ${exp.flow_cm_s || 0} cm/s. Explícame su fenomenología de combustión, el mecanismo de extinción observado y su relevancia para la seguridad contra incendios en misiones espaciales.`;
+    if (selectedExpModal) setSelectedExpModal(null);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt } }));
+    }
   };
 
   return (
@@ -192,6 +344,95 @@ export default function InvestigationsView() {
           <span style={{ fontSize: '12px', color: '#fcd34d' }}>Prevención · Supresión · Detección</span>
         </div>
       </div>
+
+      {/* ==============================================================
+          BANNER DE FILTRO ACTIVO DE MARIE CURIE
+         ============================================================== */}
+      {curieFilter && (
+        <div
+          style={{
+            padding: '16px 20px',
+            borderRadius: '14px',
+            background: 'linear-gradient(135deg, rgba(0, 229, 255, 0.16) 0%, rgba(10, 25, 50, 0.95) 100%)',
+            border: '1.5px solid #00e5ff',
+            boxShadow: '0 8px 30px rgba(0, 229, 255, 0.18)',
+            marginBottom: '20px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '14px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            <div
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '50%',
+                background: 'rgba(0, 229, 255, 0.2)',
+                border: '1px solid #00e5ff',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '22px',
+                flexShrink: 0,
+              }}
+            >
+              🔬
+            </div>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <b style={{ color: '#00e5ff', fontSize: '15.5px', letterSpacing: '-0.2px' }}>
+                  Filtro activo de Marie Curie: "{curieFilter.query || 'Variables experimentales'}"
+                </b>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 800,
+                    padding: '2px 9px',
+                    borderRadius: '12px',
+                    background: '#00e5ff',
+                    color: '#050c18',
+                    letterSpacing: '0.4px',
+                  }}
+                >
+                  {curieFilter.experimentIds?.length || curieFilter.experiments?.length || 0} EXPERIMENTOS COINCIDENTES
+                </span>
+              </div>
+              <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: '#cbd5e1', lineHeight: 1.4 }}>
+                Curie filtró el catálogo según las variables que consultaste en el chat. Las investigaciones correspondientes se desplegaron automáticamente y los ensayos coincidentes están destacados con borde cian resplandeciente.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              clearCurieFilter();
+              setCurieFilter(null);
+            }}
+            style={{
+              padding: '8px 16px',
+              borderRadius: '8px',
+              background: 'rgba(255, 255, 255, 0.1)',
+              border: '1px solid rgba(255, 255, 255, 0.25)',
+              color: '#ffffff',
+              fontSize: '12.5px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              transition: 'background 0.2s',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(244, 63, 94, 0.25)')}
+            onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)')}
+          >
+            ✕ Quitar Filtro de Curie
+          </button>
+        </div>
+      )}
 
       {/* ==============================================================
           BARRA DE BÚSQUEDA Y CONTROLES DE FILTRADO
@@ -384,6 +625,62 @@ export default function InvestigationsView() {
               .replace(/.*(https:\/\/psi\.nasa\.gov[^\s]+).*/, '$1') ||
               `https://psi.nasa.gov/physci/repo/data/investigations/${inv.id}`;
 
+            // Ensayos experimentales vinculados a esta investigación (mínimo 5 garantizados)
+            const invExperiments = getExperimentsForInvestigation(inv.id, inv.name);
+            const isExpExpanded = !!expandedInvs[inv.id];
+            const searchVal = (expSearchMap[inv.id] || '').toLowerCase().trim();
+
+            // Función auxiliar para saber si un ensayo coincide con el filtro de Curie
+            const checkExpCurieMatch = (exp) => {
+              if (!curieFilter) return false;
+              if (curieFilter.experimentIds && (
+                curieFilter.experimentIds.includes(exp.id) ||
+                curieFilter.experimentIds.includes(exp.name) ||
+                curieFilter.experimentIds.includes(exp.experiment_name)
+              )) {
+                return true;
+              }
+              if (curieFilter.experiments && curieFilter.experiments.some((e) => {
+                const targetId = e.id || e.experiment_name || e.name;
+                return targetId === exp.id || targetId === exp.name || targetId === exp.experiment_name;
+              })) {
+                return true;
+              }
+              return false;
+            };
+
+            let filteredExpList = invExperiments.filter((exp) => {
+              if (!searchVal) return true;
+              const matchStr = (
+                (exp.id || '') + ' ' +
+                (exp.name || '') + ' ' +
+                (exp.title || '') + ' ' +
+                (exp.fuel || '') + ' ' +
+                (exp.result || '') + ' ' +
+                (exp.facility || '')
+              ).toLowerCase();
+              return matchStr.includes(searchVal);
+            });
+
+            // Si hay filtro de Curie activo, priorizar los ensayos coincidentes al inicio de la lista
+            if (curieFilter) {
+              const matched = [];
+              const others = [];
+              for (const e of filteredExpList) {
+                if (checkExpCurieMatch(e)) {
+                  matched.push(e);
+                } else {
+                  others.push(e);
+                }
+              }
+              filteredExpList = [...matched, ...others];
+            }
+
+            const matchedInThisInvCount = curieFilter ? filteredExpList.filter(checkExpCurieMatch).length : 0;
+            const currentLimit = expDisplayLimit[inv.id] || (matchedInThisInvCount > 0 ? Math.max(5, matchedInThisInvCount) : 5);
+            const visibleExperiments = filteredExpList.slice(0, currentLimit);
+            const isShowingAll = currentLimit >= filteredExpList.length;
+
             return (
               <div
                 key={inv.id}
@@ -530,6 +827,31 @@ export default function InvestigationsView() {
 
                     {/* Botones de acción */}
                     <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                      {/* BOTÓN EXPERIMENTOS (Mínimo 5 por investigación) */}
+                      <button
+                        type="button"
+                        className="curie-chip"
+                        onClick={() => toggleExperiments(inv.id)}
+                        style={{
+                          padding: '6px 14px',
+                          fontSize: '12px',
+                          background: isExpExpanded ? 'rgba(0, 229, 255, 0.25)' : 'rgba(0, 229, 255, 0.1)',
+                          borderColor: '#00e5ff',
+                          color: '#38bdf8',
+                          fontWeight: 700,
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          boxShadow: isExpExpanded ? '0 0 12px rgba(0, 229, 255, 0.35)' : 'none',
+                          transition: 'all 0.2s ease',
+                        }}
+                      >
+                        <span>🧪 {t('Experimentos')} ({invExperiments.length})</span>
+                        <span style={{ fontSize: '9px', opacity: 0.9 }}>{isExpExpanded ? '▲ ' + t('Ocultar') : '▼ ' + t('Desplegar')}</span>
+                      </button>
+
                       <a
                         href={cleanUrl}
                         target="_blank"
@@ -539,8 +861,8 @@ export default function InvestigationsView() {
                           textDecoration: 'none',
                           padding: '5px 12px',
                           fontSize: '11.5px',
-                          background: 'rgba(0, 229, 255, 0.1)',
-                          borderColor: '#00e5ff',
+                          background: 'rgba(0, 229, 255, 0.08)',
+                          borderColor: 'rgba(0, 229, 255, 0.6)',
                           color: '#7dd3fc',
                           fontWeight: 600,
                           borderRadius: '6px',
@@ -587,6 +909,289 @@ export default function InvestigationsView() {
                         </button>
                       )}
                     </div>
+
+                    {/* SECCIÓN DESPLEGADA DE EXPERIMENTOS DE ESTA INVESTIGACIÓN */}
+                    {isExpExpanded && (
+                      <div
+                        style={{
+                          marginTop: '16px',
+                          padding: '16px 18px',
+                          borderRadius: '12px',
+                          background: 'rgba(4, 10, 22, 0.96)',
+                          border: '1px solid rgba(0, 229, 255, 0.3)',
+                          boxShadow: 'inset 0 2px 14px rgba(0, 0, 0, 0.6)',
+                        }}
+                      >
+                        {/* Cabecera del panel de experimentos */}
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: '10px',
+                            marginBottom: '14px',
+                            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                            paddingBottom: '10px',
+                          }}
+                        >
+                          <div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <span style={{ fontSize: '15px' }}>🔬</span>
+                              <h4 style={{ margin: 0, fontSize: '14px', color: '#ffffff', fontWeight: 700 }}>
+                                {t('Ensayos Experimentales de')} {inv.id} ({invExperiments.length} {t('disponibles')})
+                              </h4>
+                              <span
+                                style={{
+                                  fontSize: '10.5px',
+                                  padding: '1px 6px',
+                                  borderRadius: '4px',
+                                  background: 'rgba(37, 240, 138, 0.15)',
+                                  color: '#25f08a',
+                                  border: '1px solid rgba(37, 240, 138, 0.3)',
+                                  fontWeight: 600,
+                                }}
+                              >
+                                ✓ {t('Mínimo 5 Ensayos Validados')}
+                              </span>
+                            </div>
+                            <p style={{ margin: '3px 0 0 0', fontSize: '11.5px', color: '#8fa0b8' }}>
+                              {t('Condiciones reales de combustión en microgravedad: concentraciones de O₂, presiones, regímenes de flujo y fenómenos de extinción.')}
+                            </p>
+                          </div>
+
+                          {invExperiments.length > 5 && (
+                            <input
+                              type="text"
+                              placeholder={t('Filtrar ensayo por ID o combustible...')}
+                              value={expSearchMap[inv.id] || ''}
+                              onChange={(e) => handleExpSearch(inv.id, e.target.value)}
+                              style={{
+                                background: 'rgba(255, 255, 255, 0.06)',
+                                border: '1px solid rgba(255, 255, 255, 0.15)',
+                                color: '#fff',
+                                fontSize: '11.5px',
+                                borderRadius: '6px',
+                                padding: '5px 10px',
+                                outline: 'none',
+                                minWidth: '220px',
+                              }}
+                            />
+                          )}
+                        </div>
+
+                        {/* Listado de tarjetas de experimentos */}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          {visibleExperiments.length === 0 ? (
+                            <div style={{ padding: '16px', textAlign: 'center', color: '#64748b', fontSize: '12px' }}>
+                              {t('No se encontraron ensayos que coincidan con la búsqueda.')}
+                            </div>
+                          ) : (
+                            visibleExperiments.map((exp) => {
+                              const isSustained = exp.outcome === 'sustained' || exp.obs_state === 'sust';
+                              const isCool = exp.outcome === 'cool_flame' || exp.obs_state === 'cool';
+                              const outcomeColor = isSustained ? '#25f08a' : (isCool ? '#38bdf8' : '#f43f5e');
+                              const outcomeBg = isSustained ? 'rgba(37, 240, 138, 0.12)' : (isCool ? 'rgba(56, 189, 248, 0.15)' : 'rgba(244, 63, 94, 0.12)');
+                              const outcomeBorder = isSustained ? 'rgba(37, 240, 138, 0.35)' : (isCool ? 'rgba(56, 189, 248, 0.35)' : 'rgba(244, 63, 94, 0.35)');
+                              const outcomeLabel = isSustained
+                                ? '🔥 ' + t('Combustión Sostenida')
+                                : isCool
+                                ? '❄️ ' + t('Llama Fría (Cool Flame)')
+                                : '🛑 ' + t('Autoextinción');
+
+                              const isCurieMatched = checkExpCurieMatch(exp);
+
+                              return (
+                                <div
+                                  key={exp.id}
+                                  style={{
+                                    padding: '12px 14px',
+                                    borderRadius: '8px',
+                                    background: isCurieMatched ? 'rgba(0, 30, 60, 0.95)' : 'rgba(12, 20, 36, 0.85)',
+                                    border: isCurieMatched ? '1.5px solid #00e5ff' : '1px solid rgba(255, 255, 255, 0.08)',
+                                    boxShadow: isCurieMatched ? '0 0 18px rgba(0, 229, 255, 0.35)' : 'none',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '7px',
+                                    transition: 'all 0.25s',
+                                  }}
+                                >
+                                  {/* Encabezado del ensayo: ID, Título, Estado */}
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                      {isCurieMatched && (
+                                        <span
+                                          style={{
+                                            fontSize: '10.5px',
+                                            fontWeight: 800,
+                                            padding: '2px 8px',
+                                            borderRadius: '4px',
+                                            background: 'rgba(0, 229, 255, 0.25)',
+                                            color: '#00e5ff',
+                                            border: '1px solid #00e5ff',
+                                            letterSpacing: '0.3px',
+                                          }}
+                                        >
+                                          ✨ Coincide con Curie
+                                        </span>
+                                      )}
+                                      <span
+                                        style={{
+                                          fontWeight: 800,
+                                          fontSize: '11.5px',
+                                          color: '#00e5ff',
+                                          background: 'rgba(0, 229, 255, 0.12)',
+                                          padding: '2px 7px',
+                                          borderRadius: '4px',
+                                          letterSpacing: '0.4px',
+                                        }}
+                                      >
+                                        {exp.id}
+                                      </span>
+                                      <span style={{ fontWeight: 600, fontSize: '12.5px', color: '#ffffff' }}>
+                                        {exp.title || exp.name}
+                                      </span>
+                                      {exp.fuel && (
+                                        <span
+                                          style={{
+                                            fontSize: '11px',
+                                            color: '#cbd5e1',
+                                            background: 'rgba(255, 255, 255, 0.05)',
+                                            padding: '1px 6px',
+                                            borderRadius: '4px',
+                                          }}
+                                        >
+                                          🔥 {exp.fuel}
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    <span
+                                      style={{
+                                        fontSize: '10.5px',
+                                        fontWeight: 700,
+                                        padding: '2px 8px',
+                                        borderRadius: '5px',
+                                        background: outcomeBg,
+                                        color: outcomeColor,
+                                        border: `1px solid ${outcomeBorder}`,
+                                      }}
+                                    >
+                                      {outcomeLabel}
+                                    </span>
+                                  </div>
+
+                                  {/* Fila de Parámetros Físicos Clave */}
+                                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                                    <span style={{ fontSize: '11px', color: '#94a3b8', background: 'rgba(255, 255, 255, 0.04)', padding: '2px 6px', borderRadius: '4px' }}>
+                                      💨 <strong>O₂:</strong> {exp.o2 != null ? `${exp.o2}%` : '21.0%'}
+                                    </span>
+                                    <span style={{ fontSize: '11px', color: '#94a3b8', background: 'rgba(255, 255, 255, 0.04)', padding: '2px 6px', borderRadius: '4px' }}>
+                                      ⚖️ <strong>Presión:</strong> {exp.pressure_kpa != null ? `${exp.pressure_kpa} kPa` : (exp.pressure_atm != null ? `${exp.pressure_atm} atm` : '101.3 kPa')}
+                                    </span>
+                                    <span style={{ fontSize: '11px', color: '#94a3b8', background: 'rgba(255, 255, 255, 0.04)', padding: '2px 6px', borderRadius: '4px' }}>
+                                      🌪️ <strong>Flujo:</strong> {exp.flow_cm_s != null ? `${exp.flow_cm_s} cm/s` : '0.0 cm/s'}
+                                    </span>
+                                    <span style={{ fontSize: '11px', color: '#94a3b8', background: 'rgba(255, 255, 255, 0.04)', padding: '2px 6px', borderRadius: '4px' }}>
+                                      🌡️ <strong>Temp:</strong> {exp.temp_c != null ? `${exp.temp_c}°C` : '22.0°C'}
+                                    </span>
+                                    <span style={{ fontSize: '11px', color: '#94a3b8', background: 'rgba(255, 255, 255, 0.04)', padding: '2px 6px', borderRadius: '4px' }}>
+                                      🛰️ <strong>Hardware:</strong> {exp.facility || 'ISS Microgravity'}
+                                    </span>
+                                  </div>
+
+                                  {/* Resumen de Observación de la Llama */}
+                                  <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8', lineHeight: 1.45 }}>
+                                    {exp.result || exp.objective}
+                                  </p>
+
+                                  {/* Botones de Acción del Experimento */}
+                                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '4px', alignItems: 'center' }}>
+                                    <button
+                                      type="button"
+                                      className="curie-chip"
+                                      onClick={() => handleOpenExpDetail(exp, inv)}
+                                      style={{
+                                        padding: '4px 10px',
+                                        fontSize: '11px',
+                                        background: 'rgba(0, 229, 255, 0.15)',
+                                        borderColor: '#00e5ff',
+                                        color: '#38bdf8',
+                                        fontWeight: 700,
+                                        borderRadius: '5px',
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      🔍 {t('Ver Información Detallada')}
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      className="curie-chip"
+                                      onClick={() => handleSimulateExp(exp)}
+                                      style={{
+                                        padding: '4px 10px',
+                                        fontSize: '11px',
+                                        background: 'rgba(255, 122, 20, 0.15)',
+                                        borderColor: '#ff7a14',
+                                        color: '#ff9a4a',
+                                        fontWeight: 600,
+                                        borderRadius: '5px',
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      🔥 {t('Simular Llama 3D')}
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      className="curie-chip"
+                                      onClick={() => handleAskCurieExp(exp, inv)}
+                                      style={{
+                                        padding: '4px 10px',
+                                        fontSize: '11px',
+                                        background: 'rgba(167, 139, 250, 0.12)',
+                                        borderColor: '#a78bfa',
+                                        color: '#c4b5fd',
+                                        fontWeight: 600,
+                                        borderRadius: '5px',
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      💬 {t('Consultar a Curie')}
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+
+                        {/* Control de paginación/ver más ensayos */}
+                        {filteredExpList.length > 5 && (
+                          <div style={{ textAlign: 'center', marginTop: '12px', borderTop: '1px solid rgba(255, 255, 255, 0.05)', paddingTop: '10px' }}>
+                            <button
+                              type="button"
+                              onClick={() => toggleExpDisplayLimit(inv.id, filteredExpList.length)}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                color: '#00e5ff',
+                                fontSize: '11.5px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                padding: '4px 12px',
+                                textDecoration: 'underline',
+                              }}
+                            >
+                              {isShowingAll
+                                ? `▲ ${t('Mostrar solo los primeros 5 experimentos')}`
+                                : `▼ ${t('Ver todos los')} ${filteredExpList.length} ${t('experimentos de')} ${inv.id} (+${filteredExpList.length - 5})`}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -594,6 +1199,315 @@ export default function InvestigationsView() {
           })
         )}
       </div>
+
+      {/* ==============================================================
+          MODAL DE INFORMACIÓN DETALLADA DEL EXPERIMENTO (FICHA TÉCNICA)
+         ============================================================== */}
+      {selectedExpModal && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(2, 6, 16, 0.85)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+          }}
+          onClick={() => setSelectedExpModal(null)}
+        >
+          <div
+            style={{
+              background: '#091122',
+              border: '1px solid rgba(0, 229, 255, 0.45)',
+              borderRadius: '16px',
+              width: '100%',
+              maxWidth: '820px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              boxShadow: '0 24px 60px rgba(0, 0, 0, 0.85), 0 0 35px rgba(0, 229, 255, 0.2)',
+              padding: '28px 30px',
+              color: '#ffffff',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header del Modal */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '16px', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '16px', marginBottom: '20px' }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 800,
+                      padding: '2px 8px',
+                      borderRadius: '4px',
+                      background: 'rgba(0, 229, 255, 0.15)',
+                      color: '#00e5ff',
+                      border: '1px solid rgba(0, 229, 255, 0.35)',
+                    }}
+                  >
+                    NASA PSI EVIDENCE
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: '4px',
+                      background: 'rgba(37, 240, 138, 0.15)',
+                      color: '#25f08a',
+                      border: '1px solid rgba(37, 240, 138, 0.3)',
+                    }}
+                  >
+                    EPISTEMIC: {selectedExpModal.epistemic_status || 'OBSERVED'}
+                  </span>
+                  <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+                    {selectedExpModal.invName || selectedExpModal.investigation}
+                  </span>
+                </div>
+
+                <h2 style={{ margin: 0, fontSize: '20px', color: '#ffffff', lineHeight: 1.3 }}>
+                  {selectedExpModal.id}: {selectedExpModal.title || selectedExpModal.name}
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedExpModal(null)}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  color: '#ffffff',
+                  fontSize: '16px',
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* SECCIÓN 1: TELEMETRÍA Y VARIABLES FÍSICO-QUÍMICAS */}
+            <h4 style={{ margin: '0 0 10px 0', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.8px', color: '#00e5ff', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span>⚙️</span> {t('Condiciones Termodinámicas y Ambientales del Ensayo')}
+            </h4>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                gap: '10px',
+                marginBottom: '20px',
+              }}
+            >
+              <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                <div style={{ fontSize: '11px', color: '#8fa0b8', marginBottom: '2px' }}>{t('Combustible')}</div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff' }}>{selectedExpModal.fuel || 'No reportado'}</div>
+                <div style={{ fontSize: '10.5px', color: '#38bdf8' }}>{selectedExpModal.fuel_type || 'Fase pura'}</div>
+              </div>
+
+              <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                <div style={{ fontSize: '11px', color: '#8fa0b8', marginBottom: '2px' }}>{t('Concentración de Oxígeno (O₂)')}</div>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: '#25f08a' }}>
+                  {selectedExpModal.o2 != null ? `${selectedExpModal.o2}% O₂` : '21.0% O₂'}
+                </div>
+                <div style={{ fontSize: '10.5px', color: '#8fa0b8' }}>Fracción volumétrica</div>
+              </div>
+
+              <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                <div style={{ fontSize: '11px', color: '#8fa0b8', marginBottom: '2px' }}>{t('Presión de Cámara')}</div>
+                <div style={{ fontSize: '14px', fontWeight: 700, color: '#ffffff' }}>
+                  {selectedExpModal.pressure_kpa != null ? `${selectedExpModal.pressure_kpa} kPa` : (selectedExpModal.pressure_atm != null ? `${selectedExpModal.pressure_atm} atm` : '101.3 kPa')}
+                </div>
+                <div style={{ fontSize: '10.5px', color: '#8fa0b8' }}>
+                  {selectedExpModal.pressure_atm != null ? `~${selectedExpModal.pressure_atm} atm` : 'Presión estándar'}
+                </div>
+              </div>
+
+              <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                <div style={{ fontSize: '11px', color: '#8fa0b8', marginBottom: '2px' }}>{t('Velocidad de Flujo')}</div>
+                <div style={{ fontSize: '14px', fontWeight: 700, color: '#ffffff' }}>
+                  {selectedExpModal.flow_cm_s != null ? `${selectedExpModal.flow_cm_s} cm/s` : '0.0 cm/s'}
+                </div>
+                <div style={{ fontSize: '10.5px', color: '#8fa0b8' }}>
+                  {selectedExpModal.flow_cm_s === 0 ? 'Régimen Quiescente (Sin viento)' : 'Flujo Concurrente Forzado'}
+                </div>
+              </div>
+
+              <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                <div style={{ fontSize: '11px', color: '#8fa0b8', marginBottom: '2px' }}>{t('Temperatura Inicial')}</div>
+                <div style={{ fontSize: '14px', fontWeight: 700, color: '#ffffff' }}>
+                  {selectedExpModal.temp_c != null ? `${selectedExpModal.temp_c} °C` : '22.0 °C'}
+                </div>
+                <div style={{ fontSize: '10.5px', color: '#8fa0b8' }}>Temperatura de cámara</div>
+              </div>
+
+              <div style={{ background: 'rgba(255, 255, 255, 0.04)', padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
+                <div style={{ fontSize: '11px', color: '#8fa0b8', marginBottom: '2px' }}>{t('Entorno Gravitatorio')}</div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: '#c4b5fd' }}>
+                  {selectedExpModal.gravity || (selectedExpModal.gravity_g != null ? `${selectedExpModal.gravity_g} g` : '0 g (Microgravedad)')}
+                </div>
+                <div style={{ fontSize: '10.5px', color: '#8fa0b8' }}>{selectedExpModal.facility || 'ISS Orbit'}</div>
+              </div>
+            </div>
+
+            {/* SECCIÓN 2: DIAGNÓSTICO ÓPTICO Y FENOMENOLOGÍA DE LA LLAMA */}
+            <h4 style={{ margin: '0 0 10px 0', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.8px', color: '#ff7a14', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span>🔥</span> {t('Comportamiento y Características Ópticas de la Llama')}
+            </h4>
+            <div
+              style={{
+                background: 'rgba(255, 122, 20, 0.05)',
+                border: '1px solid rgba(255, 122, 20, 0.25)',
+                borderRadius: '10px',
+                padding: '14px 16px',
+                marginBottom: '20px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+              }}
+            >
+              <div>
+                <strong style={{ color: '#ff9a4a', fontSize: '12.5px' }}>{t('Resultado Observado')}: </strong>
+                <span style={{ color: '#ffffff', fontSize: '13px' }}>{selectedExpModal.result || 'Combustión en microgravedad registrada en bitácora.'}</span>
+              </div>
+
+              {selectedExpModal.flame_color && (
+                <div>
+                  <strong style={{ color: '#38bdf8', fontSize: '12.5px' }}>{t('Coloración y Emisión Visual')}: </strong>
+                  <span style={{ color: '#cbd5e1', fontSize: '13px' }}>{selectedExpModal.flame_color}</span>
+                </div>
+              )}
+
+              {selectedExpModal.extinction_mech && (
+                <div>
+                  <strong style={{ color: '#f43f5e', fontSize: '12.5px' }}>{t('Mecanismo de Extinción / Límite Físico')}: </strong>
+                  <span style={{ color: '#cbd5e1', fontSize: '13px' }}>{selectedExpModal.extinction_mech}</span>
+                </div>
+              )}
+            </div>
+
+            {/* SECCIÓN 3: OBJETIVO CIENTÍFICO Y NOTAS DEL PROTOCOLO */}
+            <h4 style={{ margin: '0 0 8px 0', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.8px', color: '#25f08a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span>📝</span> {t('Objetivo Científico y Notas de Bitácora NASA')}
+            </h4>
+            <div
+              style={{
+                background: 'rgba(255, 255, 255, 0.03)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                borderRadius: '10px',
+                padding: '14px 16px',
+                marginBottom: '24px',
+                fontSize: '12.5px',
+                color: '#cbd5e1',
+                lineHeight: 1.6,
+              }}
+            >
+              <p style={{ margin: '0 0 8px 0' }}>
+                {selectedExpModal.objective || selectedExpModal.notes || 'Ensayo experimental conducido bajo protocolos rigurosos de seguridad aeroespacial de la NASA Physical Sciences Informatics.'}
+              </p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', borderTop: '1px solid rgba(255, 255, 255, 0.06)', paddingTop: '8px', fontSize: '11px', color: '#8fa0b8' }}>
+                <span>🏛️ {selectedExpModal.institution || 'NASA Glenn Research Center'}</span>
+                <span>📅 {selectedExpModal.year || '2019'} · {selectedExpModal.facility || 'ISS'}</span>
+              </div>
+            </div>
+
+            {/* Footer con Botones de Acción */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', borderTop: '1px solid rgba(255, 255, 255, 0.1)', paddingTop: '16px' }}>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="curie-chip"
+                  onClick={() => {
+                    handleSimulateExp(selectedExpModal);
+                    setSelectedExpModal(null);
+                  }}
+                  style={{
+                    padding: '8px 16px',
+                    fontSize: '12.5px',
+                    background: 'rgba(255, 122, 20, 0.2)',
+                    borderColor: '#ff7a14',
+                    color: '#ff9a4a',
+                    fontWeight: 700,
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  🔥 {t('Simular Llama 3D (Tierra, Espacio, Luna, Marte)')}
+                </button>
+
+                <button
+                  type="button"
+                  className="curie-chip"
+                  onClick={() => {
+                    handleAskCurieExp(selectedExpModal, { name: selectedExpModal.invName });
+                    setSelectedExpModal(null);
+                  }}
+                  style={{
+                    padding: '8px 16px',
+                    fontSize: '12.5px',
+                    background: 'rgba(0, 229, 255, 0.18)',
+                    borderColor: '#00e5ff',
+                    color: '#38bdf8',
+                    fontWeight: 700,
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  💬 {t('Consultar a Curie')}
+                </button>
+
+                {selectedExpModal.data_url && (
+                  <a
+                    href={selectedExpModal.data_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="curie-chip"
+                    style={{
+                      textDecoration: 'none',
+                      padding: '8px 16px',
+                      fontSize: '12.5px',
+                      background: 'rgba(255, 255, 255, 0.06)',
+                      borderColor: 'rgba(255, 255, 255, 0.2)',
+                      color: '#cbd5e1',
+                      fontWeight: 600,
+                      borderRadius: '8px',
+                    }}
+                  >
+                    NASA PSI Repo ↗
+                  </a>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSelectedExpModal(null)}
+                style={{
+                  padding: '8px 20px',
+                  fontSize: '12.5px',
+                  background: 'rgba(255, 255, 255, 0.08)',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  color: '#ffffff',
+                  fontWeight: 600,
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                }}
+              >
+                {t('Cerrar')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

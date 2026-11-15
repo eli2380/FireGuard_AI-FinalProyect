@@ -1,7 +1,7 @@
 'use client';
 
-import AnalysisView from '@/components/views/AnalysisView';
+import DataView from '@/components/views/DataView';
 
 export default function AnalysisPageAlias() {
-  return <AnalysisView />;
+  return <DataView />;
 }

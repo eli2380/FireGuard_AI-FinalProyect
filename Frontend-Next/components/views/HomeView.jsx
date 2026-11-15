@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useNavigation } from '@/context/NavigationContext';
 import { useI18n } from '@/context/I18nContext';
-import ExperimentsView from '@/components/views/ExperimentsView';
+import InvestigationsView from '@/components/views/InvestigationsView';
 
 // Drawers
 import ExperimentsDrawer from '@/components/drawers/ExperimentsDrawer';
@@ -68,8 +68,8 @@ export default function HomeView() {
         </svg>
       </button>
 
-      {/* Módulo completo de Experimentos migrado tal cual a Home */}
-      <ExperimentsView embedded={true} />
+      {/* Pantalla de inicio: 24 Investigaciones de Combustión Rankeadas */}
+      <InvestigationsView />
 
       {/* Drawers accesible en cualquier momento vía Marie Curie o acciones del usuario */}
       <ExperimentsDrawer

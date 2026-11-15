@@ -57,5 +57,18 @@ export default function FlameCanvas({
     };
   }, []);
 
-  return <canvas ref={canvasRef} id={canvasId} />;
+  return (
+    <canvas
+      ref={canvasRef}
+      id={canvasId}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        zIndex: 2,
+        pointerEvents: 'none',
+      }}
+    />
+  );
 }

@@ -1,0 +1,35 @@
+{
+  "model_type": "RandomForestClassifier Pipeline",
+  "n_samples": 1219,
+  "target_classes": [
+    "extinguished",
+    "sustained",
+    "unstable"
+  ],
+  "numerical_features": [
+    "oxygen_percentage",
+    "pressure_kpa",
+    "flow_velocity_cms"
+  ],
+  "categorical_features": [
+    "fuel_category",
+    "gravity_level"
+  ],
+  "fuel_categories": [
+    "Flame-Resistant Fabric (Nomex)",
+    "Gaseous Hydrocarbon",
+    "Liquid Droplet Fuel",
+    "Other Spacecraft Material",
+    "Solid Polymer (PMMA)",
+    "Spacecraft Fabric (Cotton-Fiberglass)",
+    "Wax / Candle",
+    "Wire Insulation / Pyrolysis Material"
+  ],
+  "cv_accuracy_mean": 0.7957,
+  "cv_accuracy_std": 0.0045,
+  "cv_f1_macro_mean": 0.6333,
+  "cv_f1_macro_std": 0.0195,
+  "test_accuracy": 0.7746,
+  "test_f1_macro": 0.5926,
+  "training_date": "2026-11-14T14:32:28.088957"
+}

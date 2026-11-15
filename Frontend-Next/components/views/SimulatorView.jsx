@@ -9,6 +9,158 @@ import { FLAME_STATES, FLAME_MESSAGES, FLAME_FILTERS } from '@/lib/simulatorEngi
 import { match, stateFrom } from '@/lib/evidence';
 import { checkCoverage } from '@/lib/api';
 
+function Chamber2Video({ stream }) {
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.muted = true;
+    el.playsInline = true;
+    if (!stream) {
+      el.srcObject = null;
+      return;
+    }
+    el.srcObject = stream;
+    const playVideo = () => {
+      el.muted = true;
+      el.play().catch((err) => {
+        console.warn('Playback on Chamber 2:', err);
+      });
+    };
+    if (el.readyState >= 2) {
+      playVideo();
+    } else {
+      el.addEventListener('loadedmetadata', playVideo);
+    }
+    return () => {
+      el.removeEventListener('loadedmetadata', playVideo);
+    };
+  }, [stream]);
+
+  return (
+    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#05080f' }}>
+      {/* Fondo de Cámara de Combustión ISS espacial auténtico (nunca pantalla negra vacía) */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: 'radial-gradient(circle at 50% 55%, #081d3d 0%, #050b18 55%, #020409 100%)',
+          zIndex: 0,
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            opacity: 0.15,
+            backgroundImage: 'radial-gradient(#00f0ff 1px, transparent 1px)',
+            backgroundSize: '24px 24px',
+          }}
+        />
+      </div>
+
+      {stream && (
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          playsInline
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            transform: 'scaleX(-1)',
+            zIndex: 1,
+            opacity: 0.88,
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function SpaceHandOverlay({ handRef, active }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let raf;
+
+    const HAND_CONNECTIONS = [
+      [0, 1], [1, 2], [2, 3], [3, 4],
+      [0, 5], [5, 6], [6, 7], [7, 8],
+      [5, 9], [9, 10], [10, 11], [11, 12],
+      [9, 13], [13, 14], [14, 15], [15, 16],
+      [13, 17], [17, 18], [18, 19], [19, 20],
+      [0, 17]
+    ];
+
+    const render = () => {
+      raf = requestAnimationFrame(render);
+      if (!canvas) return;
+      if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
+        canvas.width = canvas.clientWidth || 640;
+        canvas.height = canvas.clientHeight || 480;
+      }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const hd = handRef?.current;
+      if (!hd || !hd.active || !hd.landmarks) return;
+
+      const w = canvas.width;
+      const h = canvas.height;
+
+      hd.landmarks.forEach((hand) => {
+        if (!hand.p) return;
+        ctx.save();
+        ctx.strokeStyle = '#00f0ff';
+        ctx.shadowColor = '#00f0ff';
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = 2.5;
+
+        HAND_CONNECTIONS.forEach(([a, b]) => {
+          if (hand.p[a] && hand.p[b]) {
+            ctx.beginPath();
+            ctx.moveTo(hand.p[a].x * w, hand.p[a].y * h);
+            ctx.lineTo(hand.p[b].x * w, hand.p[b].y * h);
+            ctx.stroke();
+          }
+        });
+
+        ctx.fillStyle = '#ffffff';
+        hand.p.forEach((pt) => {
+          ctx.beginPath();
+          ctx.arc(pt.x * w, pt.y * h, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      });
+    };
+
+    raf = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(raf);
+  }, [handRef]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        zIndex: 1,
+        pointerEvents: 'none',
+        transform: 'scaleX(-1)',
+      }}
+    />
+  );
+}
+
 export default function SimulatorView({ embedded = false, initialVars = null } = {}) {
   const { go } = useNavigation();
   const { t } = useI18n();
@@ -50,6 +202,7 @@ export default function SimulatorView({ embedded = false, initialVars = null } =
 
   // Coverage section
   const [covMsg, setCovMsg] = useState('');
+  const [camStream, setCamStream] = useState(null);
   const chambersRef = useRef(null);
   const handRef = useRef(null);
 
@@ -269,6 +422,7 @@ export default function SimulatorView({ embedded = false, initialVars = null } =
                   pressure={pr / 10}
                   onO2={(v) => handleSliderChange(setO2, v)}
                   onPressure={(v) => handleSliderChange(setPr, v)}
+                  onStreamChange={setCamStream}
                   onPause={() => {
                     setIsPaused((p) => !p);
                     return isPaused ? '▶ REANUDAR' : '⏸ PAUSA';
@@ -285,8 +439,10 @@ export default function SimulatorView({ embedded = false, initialVars = null } =
 
             {/* Chamber 2 (for dual chamber mode Tierra vs Espacio) */}
             {isDualChamber && (
-              <div className="ch">
-                <span className="cap">CÁMARA · 0g MICROGRAVEDAD</span>
+              <div className="ch" style={{ position: 'relative', overflow: 'hidden' }}>
+                <Chamber2Video stream={camStream} />
+                <SpaceHandOverlay handRef={handRef} />
+                <span className="cap" style={{ zIndex: 3 }}>CÁMARA · 0g MICROGRAVEDAD</span>
                 <FlameCanvas
                   canvasId="c2"
                   flameState={flameKey}
@@ -294,7 +450,7 @@ export default function SimulatorView({ embedded = false, initialVars = null } =
                   isPaused={isPaused}
                   handRef={handRef}
                 />
-                <div className="msg" id="m2">
+                <div className="msg" id="m2" style={{ zIndex: 3 }}>
                   {isUnknown ? 'DATOS EXPERIMENTALES INSUFICIENTES' : ''}
                 </div>
               </div>

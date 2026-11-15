@@ -1,6 +1,8 @@
 import { experimentsData } from './data/experimentsData';
 import { match } from './evidence';
 
+const defaultDataset = Array.isArray(experimentsData) ? experimentsData : (experimentsData?.experiments || []);
+
 const rg = (r) => (Array.isArray(r) ? r : [r, r]);
 const mid = (r) => (r == null ? null : (rg(r)[0] + rg(r)[1]) / 2);
 const cl = (x) => Math.max(0, Math.min(1, x));
@@ -12,7 +14,7 @@ const label = (e, o) =>
   : e.obs_state === 'deb' ? 'inest' : e.obs_state || null;
 
 /** Capa D · tendencia explicable: voto ponderado por similitud entre ensayos comparables y etiquetados. */
-export function predictTrend(c, ds = experimentsData.experiments) {
+export function predictTrend(c, ds = defaultDataset) {
   const V = { sust: 0, inest: 0, out: 0 }, used = [];
   match(c, ds).all.forEach((x) => {
     const k = x.gm && x.s > 0.3 ? label(x.e, c.o) : null;
@@ -41,7 +43,7 @@ export function predictTrend(c, ds = experimentsData.experiments) {
 }
 
 /** Validación leave-one-out honesta: dice cuándo no es informativa. */
-export function looValidation(ds = experimentsData.experiments) {
+export function looValidation(ds = defaultDataset) {
   const T = ds.filter((e) => label(e, mid(e.o2)) && (e.o2 != null || e.pressure_atm != null));
   let ok = 0, n = 0;
   T.forEach((e) => {
@@ -61,7 +63,7 @@ const pear = (a, b) => {
   return sa && sb ? Math.abs(P.reduce((s, q) => s + (q[0] - ma) * (q[1] - mb), 0) / (sa * sb)) : null;
 };
 /** Correlaciones reales del catálogo (|r|); null = datos insuficientes (<3 pares). */
-export function correlations(ds = experimentsData.experiments) {
+export function correlations(ds = defaultDataset) {
   const cols = [['Oxígeno', (e) => mid(e.o2)], ['Presión', (e) => mid(e.pressure_atm)], ['Flujo', (e) => e.flow_cm_s ?? null], ['Año', (e) => e.year ?? null], ['Gravedad', (e) => e.gravity_g]];
   const X = cols.map(([, f]) => ds.map(f));
   return { labels: cols.map((c) => c[0]), matrix: X.map((a, i) => X.map((b, j) => (i === j ? 1 : pear(a, b)))) };

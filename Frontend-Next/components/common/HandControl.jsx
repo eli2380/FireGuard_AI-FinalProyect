@@ -28,7 +28,7 @@ const feat = (p) => {
  * Cámara + gestos. Una sola cámara controla las dos cámaras de combustión.
  * Escribe handRef.current = {x,y,vx,vy,fist,active,lockX,lockY} y llama a los callbacks de la vista.
  */
-export default function HandControl({ handRef, o2 = 21, pressure = 1, onO2, onPressure, onPause, onSwipe }) {
+export default function HandControl({ handRef, o2 = 21, pressure = 1, onO2, onPressure, onPause, onSwipe, onStreamChange }) {
   const { t } = useI18n();
   const [st, setSt] = useState('off'); // off | loading | on
   const [err, setErr] = useState('');
@@ -43,10 +43,10 @@ export default function HandControl({ handRef, o2 = 21, pressure = 1, onO2, onPr
   const modeRef = useRef('move');
   const cb = useRef({});
   const ft = useRef(null);
-  cb.current = { onO2, onPressure, onPause, onSwipe };
+  cb.current = { onO2, onPressure, onPause, onSwipe, onStreamChange };
 
   const setMode = (k) => { modeRef.current = k; setModeState(k); setHold(0); };
-  const stop = () => { stopRef.current(); setSt('off'); setSeen(false); setFist(false); setHold(0); };
+  const stop = () => { stopRef.current(); setSt('off'); setSeen(false); setFist(false); setHold(0); cb.current.onStreamChange?.(null); };
   useEffect(() => () => stopRef.current(), []);
   const say = (m) => { if (!m) return; setFlash(m); clearTimeout(ft.current); ft.current = setTimeout(() => setFlash(''), 1500); };
 
@@ -63,7 +63,14 @@ export default function HandControl({ handRef, o2 = 21, pressure = 1, onO2, onPr
       stream = await navigator.mediaDevices.getUserMedia({ video: true });
       const v = vid.current; v.srcObject = stream; await v.play();
       const ctx = cv.current.getContext('2d');
-      stopRef.current = () => { cancelAnimationFrame(raf); stream?.getTracks().forEach((k) => k.stop()); lm?.close(); handRef.current = null; };
+      cb.current.onStreamChange?.(stream);
+      stopRef.current = () => {
+        cancelAnimationFrame(raf);
+        stream?.getTracks().forEach((k) => k.stop());
+        lm?.close();
+        if (handRef) handRef.current = null;
+        cb.current.onStreamChange?.(null);
+      };
       setSt('on');
 
       let last = -1, prev = null, vx = 0, vy = 0, isFist = false;
@@ -91,7 +98,7 @@ export default function HandControl({ handRef, o2 = 21, pressure = 1, onO2, onPr
           if (prev) { const dt = Math.max(0.016, (now - prev.t) / 1000); vx = vx * 0.6 + ((mover.x - prev.x) / dt) * 0.4; vy = vy * 0.6 + ((mover.y - prev.y) / dt) * 0.4; }
           prev = { x: mover.x, y: mover.y, t: now };
           isFist = m === 'move' || m === 'two' ? (isFist ? mover.open < 1.2 : mover.open < 0.95) : false;
-          handRef.current = { x: mover.x, y: mover.y, vx, vy, fist: isFist, active: true, lockX: m === 'gest', lockY: m === 'pres' || m === 'gest' };
+          handRef.current = { x: mover.x, y: mover.y, vx, vy, fist: isFist, active: true, lockX: m === 'gest', lockY: m === 'pres' || m === 'gest', landmarks: hs };
         } else { prev = null; vx = vy = 0; isFist = false; if (handRef.current) handRef.current.active = false; }
 
         // ① Pellizco → oxígeno (0–40 %)

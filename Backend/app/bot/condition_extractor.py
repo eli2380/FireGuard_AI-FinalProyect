@@ -253,33 +253,18 @@ SAFETY_PILLAR_MAP = {
 }
 
 DISCIPLINE_PATTERNS = {
-    "Docencia y Educación": [
-        "docencia", "docente", "profesor", "profesora", "maestro", "maestra",
-        "educador", "educadora", "enseñanza", "didactica", "didáctica", "pedagogia",
-        "pedagogía", "aula", "clases"
-    ],
-    "Investigación Científica": [
-        "investigacion", "investigación", "investigador", "investigadora",
-        "posgrado", "postgrado", "phd", "doctorado", "maestria", "maestría",
-        "tesis", "paper", "papers", "cientifico", "científico"
+    "Química y Cinética": [
+        "quimica", "química", "chemistry", "quimico", "química", "químicos", "quimicos",
+        "reaccion", "reacción", "cinetica", "cinética", "termodinamica", "termodinámica"
     ],
     "Ingeniería en Computación / IA": [
         "computacion", "computación", "sistemas", "informatica", "informática",
         "computer science", "software", "inteligencia artificial", "ai", "machine learning",
         "redes", "programacion", "programación", "iot"
     ],
-    "Química y Cinética": [
-        "quimica", "química", "chemistry", "quimico", "químico", "reaccion", "reacción",
-        "cinetica", "cinética", "termodinamica", "termodinámica"
-    ],
     "Ciencia de Materiales e Ingeniería": [
         "materiales", "materials", "polimeros", "polímeros", "polymers", "pmma",
         "metalurgia", "nanotecnologia", "nanotecnología"
-    ],
-    "Carrera Profesional / Aeroespacial": [
-        "carrera", "profesional", "aeroespacial", "aerospace", "mecanica", "mecánica",
-        "aeronautica", "aeronáutica", "eclss", "astronautica", "astronáutica",
-        "propulsion", "propulsión", "fluidos", "cfd", "ingeniero", "ingeniera", "ingenieria", "ingeniería"
     ],
     "Física y Astrofísica": [
         "fisica", "física", "physics", "astrofisica", "astrofísica"
@@ -287,6 +272,20 @@ DISCIPLINE_PATTERNS = {
     "Medicina Espacial y Toxicología": [
         "medicina", "medicine", "biologia", "biología", "salud", "toxicologia", "toxicología",
         "fisiologia", "fisiología", "inhalacion", "inhalación"
+    ],
+    "Docencia y Educación": [
+        "docencia", "docente", "profesor", "profesora", "maestro", "maestra",
+        "educador", "educadora", "enseñanza", "didactica", "didáctica", "pedagogia",
+        "pedagogía", "aula", "clases"
+    ],
+    "Carrera Profesional / Aeroespacial": [
+        "carrera", "profesional", "aeroespacial", "aerospace", "mecanica", "mecánica",
+        "aeronautica", "aeronáutica", "eclss", "astronautica", "astronáutica",
+        "propulsion", "propulsión", "fluidos", "cfd", "ingeniero", "ingeniera", "ingenieria", "ingeniería"
+    ],
+    "Investigación Científica": [
+        "investigador", "investigadora", "posgrado", "postgrado", "phd", "doctorado",
+        "maestria", "maestría", "tesis", "paper", "papers", "cientifico", "científico"
     ],
     "Área Estudiantil": [
         "estudiante", "estudiantil", "colegio", "secundaria", "bachillerato", "preparatoria",
@@ -298,25 +297,50 @@ DISCIPLINE_PATTERNS = {
 def detect_user_discipline(text: str) -> Optional[str]:
     """Identifica el área o disciplina de trabajo/estudio del usuario."""
     text_lower = text.lower()
+
+    # 1. Detección por declaraciones explícitas ("soy de química", "soy estudiante de computación", etc.)
+    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)(?:la\s+)?qu[ií]mic[ao]s?\b", text_lower):
+        return "Química y Cinética"
+    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)(?:ingenier[ií]a\s+en\s+)?(?:computaci[oó]n|sistemas|inform[aá]tica|software|ia)\b", text_lower):
+        return "Ingeniería en Computación / IA"
+    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)(?:ciencia\s+de\s+)?materiales?\b", text_lower):
+        return "Ciencia de Materiales e Ingeniería"
+    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)f[ií]sic[ao]s?\b", text_lower):
+        return "Física y Astrofísica"
+    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)(?:docente|profesor[a]?|maestr[ao]|educaci[oó]n)\b", text_lower):
+        return "Docencia y Educación"
+
+    # 2. Búsqueda por prioridades en el diccionario temático
     for area_name, keywords in DISCIPLINE_PATTERNS.items():
         for kw in keywords:
             if re.search(r"\b" + re.escape(kw) + r"\b", text_lower):
                 return area_name
+
+    # 3. Mención de 'investigación' solo si se refiere a sí mismo, no a un proyecto de la NASA
+    if re.search(r"\b(?:hago|en\s+mi|trabajo\s+en)\s+investigaci[oó]n\b", text_lower):
+        return "Investigación Científica"
+
     return None
 
 
 def is_career_or_discipline_connection_requested(question: str) -> bool:
-    """Detecta si el usuario pide explícitamente vincular la física/experimentos con su carrera, área o docencia."""
+    """Detecta si el usuario pide vincular los experimentos/física con su carrera, área o docencia."""
     q_lower = question.lower()
     patterns = [
         r"\b(conectar|conecta|conexion|conexión|relacionar|relaciona|relacion|relación)\b.*?\b(carrera|quimica|química|fisica|física|computacion|computación|docencia|ensenanza|enseñanza|aula|clases|alumnos|tesis|campo|area|área|disciplina)\b",
-        r"\b(como|cómo|de que manera|de qué manera)\b.*?\b(conectar|conecto|aplicar|aplico|relacionar|relaciono|usar|explicar)\b",
-        r"\b(aplicar|aplicacion|aplicación)\b.*?\b(carrera|profesion|profesión|trabajo|estudios|campo|area|área|quimica|química|docencia|ensenanza|enseñanza)\b",
+        r"\b(como|cómo|de que manera|de qué manera)\b.*?\b(conectar|conecto|aplicar|aplico|relacionar|relaciono|usar|explicar|aportar|aporta|aporte|servir|sirve|util|útil|ayudar|ayuda|beneficiar)\b",
+        r"\b(aplicar|aplicacion|aplicación|aportar|aporte|aportes|aporta|utilidad|relevancia)\b.*?\b(carrera|profesion|profesión|trabajo|estudios|campo|area|área|quimica|química|docencia|ensenanza|enseñanza|computacion|computación|fisica|física|mí|mi campo)\b",
+        r"\b(ser\s+)?[uú]til\s+para\s+m[ií]\b",
+        r"\b(c[oó]mo\s+esto\s+(?:podr[ií]a|puede)\s+(?:ser\s+)?[uú]til)\b",
+        r"\b(c[oó]mo\s+(?:puede|podr[ií]a)\s+aportar\s+a\s+mi\s+(?:campo|carrera|especialidad|disciplina))\b",
+        r"\b(de\s+qu[eé]\s+(?:me\s+)?sirve|para\s+qu[eé]\s+(?:me\s+)?sirve|c[oó]mo\s+me\s+ayuda|c[oó]mo\s+me\s+beneficia)\b",
         r"\b(ideas?|lineas?|líneas?|propuestas?)\s+de\s+investigaci[oó]n\b",
         r"\b(para mis clases|en mis clases|para el aula|en el aula|para mis alumnos|para ensenar|para enseñar|en docencia|como docente|como profesor|como profesora)\b",
-        r"\b(en mi carrera|con mi carrera|para mi carrera|mi especialidad|mi profesion|mi profesión)\b",
-        r"\b(desde la perspectiva|desde el punto de vista)\s+de\s+(?:la\s+)?(?:quimica|química|fisica|física|docencia|ingenieria|ingeniería|investigacion|investigación)\b",
-        r"\b(y que tiene que ver|y de que me sirve|y que relacion tiene)\b"
+        r"\b(en mi carrera|con mi carrera|para mi carrera|mi especialidad|mi profesion|mi profesión|en mi campo|a mi campo)\b",
+        r"\b(desde la perspectiva|desde el punto de vista)\s+de\s+(?:la\s+)?(?:quimica|química|fisica|física|docencia|ingenieria|ingeniería|computacion|computación|investigacion|investigación)\b",
+        r"\b(y que tiene que ver|y de que me sirve|y que relacion tiene)\b",
+        r"\bsoy\s+de\s+(?:qu[ií]mica|computaci[oó]n|f[ií]sica|materiales|ingenier[ií]a).+?(?:aportar|servir|[uú]til|aplicar|relacion)\b",
+        r"\bsoy\s+estudiante\s+de\s+.+?(?:[uú]til|aportar|servir|aplicar|relacion)\b"
     ]
     for p in patterns:
         if re.search(p, q_lower):
@@ -360,6 +384,7 @@ def extract_user_intents(question: str) -> dict[str, bool]:
             not re.search(r"\b(pero|aunque|quiero\s+que|explica|resumen|experimento|ensayo)\b", q_lower)
         ) or bool(re.search(r"\b(generar\s+pdf|dame\s+el\s+pdf|quiero\s+el\s+pdf|descargar\s+reporte|crea\s+el\s+reporte)\b", q_lower)),
         "is_report_declined": bool(re.search(r"\b(no|no gracias|paso|as[ií] est[aá] bien|cerrar|cancelar|adi[oó]s|bye|para nada|ninguno)\b", q_lower)),
+        "is_simulation_request": bool(re.search(r"\b(simul(?:a|ar|aci[oó]n|ador|emos)?|3d|llama\s*3d|ver\s+fuego|ver\s+llama|como\s+arde|c[oó]mo\s+arde)\b", q_lower)),
         "is_greeting": is_greeting_only(question),
         "is_area_declaration": is_area_or_onboarding_declaration(question),
         "is_fragment_or_noise": is_fragment_or_noise(question)
@@ -384,6 +409,15 @@ def is_greeting_only(text: str) -> bool:
 
 def is_area_or_onboarding_declaration(text: str) -> bool:
     """Detecta si el usuario está declarando o respondiendo cuál es su área, especialidad o rol."""
+    # Si contiene una pregunta, solicitud de información o de utilidad, NUNCA es onboarding
+    t = text.lower().strip()
+    if any(q_word in t for q_word in [
+        "?", "¿", "cómo", "como", "qué", "que", "cuál", "cual", "para qué", "para que",
+        "me gustaría saber", "quisiera saber", "podría", "podria", "puede", "sirve",
+        "aporta", "aportar", "útil", "util", "explica", "cuéntame", "dime", "háblame"
+    ]):
+        return False
+
     # Si el usuario está solicitando conectar o relacionar experimentos con su área, NO es onboarding
     if is_career_or_discipline_connection_requested(text):
         return False

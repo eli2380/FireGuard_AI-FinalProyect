@@ -56,8 +56,9 @@ export function mapBackendEvidence(e) {
   };
 }
 
-// Catálogo base enriquecido con los 135 ensayos reales curados de la NASA
-export const catalogExperiments = experimentsData.experiments.map(mapBackendEvidence);
+// Catálogo base enriquecido con los ensayos reales de la NASA
+const rawList = Array.isArray(experimentsData) ? experimentsData : (experimentsData?.experiments || []);
+export const catalogExperiments = rawList.map(mapBackendEvidence);
 
 // Sesión persistente en memoria para el diálogo con Curie
 let activeSessionId = null;

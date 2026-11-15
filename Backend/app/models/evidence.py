@@ -120,11 +120,11 @@ class Evidence(Base):
         nullable=False
     )
 
-    updated_at: Mapped[datetime] = mapped_column(
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
-        nullable=False
+        nullable=True
     )
 
     # Relación bidireccional con el archivo dataset de origen

@@ -23,7 +23,7 @@
 import { experimentsData } from './data/experimentsData';
 import { parse as baseParse, match as baseMatch } from './evidence';
 
-const EXPERIMENTS = experimentsData.experiments;
+const EXPERIMENTS = Array.isArray(experimentsData) ? experimentsData : (experimentsData?.experiments || []);
 
 // 4 Thematic Families
 export const EXPERIMENT_FAMILIES = {

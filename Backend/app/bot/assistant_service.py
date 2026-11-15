@@ -235,22 +235,21 @@ def ask_fireguard_assistant(
 
     session = ACTIVE_SESSIONS[session_id]
 
-    # Actualizar idioma y área si vienen en el request o detectados en el texto
+    # Actualizar idioma y área: si el usuario menciona o clarifica su área en este mensaje, actualizarla de inmediato
     if request.language:
         session["language"] = request.language
 
-    detected_area = detect_user_discipline(request.user_area or "") or (
-        detect_user_discipline(request.question) if not session.get("user_area") else None
-    )
-    if detected_area:
-        session["user_area"] = detected_area
-    elif request.user_area:
+    new_detected_area = detect_user_discipline(request.question) or detect_user_discipline(request.user_area or "")
+    if new_detected_area:
+        session["user_area"] = new_detected_area
+    elif request.user_area and not session.get("user_area"):
         session["user_area"] = request.user_area
 
     if request.user_role:
         session["user_role"] = request.user_role
 
     user_area = session.get("user_area")
+    detected_area = new_detected_area or user_area
     user_role = session.get("user_role")
     language = session.get("language", "es")
 
@@ -374,8 +373,18 @@ def ask_fireguard_assistant(
     )
     is_science = is_combustion_science_inquiry(request.question, conditions)
 
+    # Determinar si el usuario está solicitando conexión con su carrera / área o utilidad
+    is_career_active = intents.get("is_career_link", False) or bool(
+        user_area and any(w in request.question.lower() for w in [
+            "aportar", "aporta", "aporte", "aportes", "útil", "util", "servir", "sirve",
+            "mi campo", "mi carrera", "mi especialidad", "mi área", "mis estudios", "para mí", "para mi",
+            "aplicación", "aplicacion", "relación", "relacion", "química", "quimica", "computación", "computacion"
+        ])
+    )
+
     # Manejo A: Declaración de Área o Respuesta a la pregunta inicial de Onboarding
-    if not intents.get("is_career_link") and (
+    # (SOLO si no es una consulta de utilidad/carrera ni contiene preguntas científicas)
+    if not is_career_active and not intents.get("is_career_link") and (
         intents.get("is_area_declaration") or
         (not session.get("onboarding_completed") and detected_area and not is_science)
     ):
@@ -914,8 +923,24 @@ def ask_fireguard_assistant(
             data_points=data_points,
             applied_filters={"fuel": conditions.fuel, "gravity_level": conditions.gravity_level}
         )
+    elif intents.get("is_simulation_request") and evidences:
+        primary_ev = evidences[0]
+        ui_action = UIAction(
+            action_type="SHOW_SIMULATION",
+            title=f"Simulación 3D: {primary_ev.experiment_name}",
+            description=f"Simulación en 4 gravedades para {primary_ev.key_variables.get('fuel', 'combustible espacial')}",
+            applied_filters={"fuel": primary_ev.key_variables.get("fuel"), "experiment_id": primary_ev.evidence_id}
+        )
 
     # 3. Síntesis científica con Gemini / fallback heurístico de Curie
+    is_career_active = intents.get("is_career_link", False) or bool(
+        user_area and any(w in request.question.lower() for w in [
+            "aportar", "aporta", "aporte", "aportes", "útil", "util", "servir", "sirve",
+            "mi campo", "mi carrera", "mi especialidad", "mi área", "mis estudios", "para mí", "para mi",
+            "aplicación", "aplicacion", "relación", "relacion", "química", "quimica", "computación", "computacion"
+        ])
+    )
+
     response = synthesize_with_gemini_fallback(
         question=request.question,
         conditions=conditions,
@@ -930,7 +955,8 @@ def ask_fireguard_assistant(
         user_role=user_role,
         language=language,
         session_id=session_id,
-        is_career_link=intents["is_career_link"]
+        is_career_link=is_career_active,
+        history=session.get("history")
     )
 
     # Guardar en sesión

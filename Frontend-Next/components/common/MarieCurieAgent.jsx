@@ -10,6 +10,21 @@ import {
   resetSessionApi,
   getReportPdfDownloadUrl
 } from '@/lib/api';
+import {
+  BENCHMARK_EXPERIMENTS,
+  detectFuelProfile,
+  FUEL_PROFILES
+} from '@/lib/flame3dProfiles';
+import CurieMatchedExperiments from '@/components/common/CurieMatchedExperiments';
+import { searchExperimentsByVariables, applyCurieFilterToFrontend } from '@/lib/curieSearchService';
+
+function getFlameColorName(exp) {
+  if (!exp) return 'Azul Eléctrico / Ámbar';
+  const fuelStr = exp.fuel || exp.raw_data?.fuel || exp.key_variables?.fuel || exp.name || '';
+  const fuelType = exp.fuel_type || exp.raw_data?.fuel_type || '';
+  const key = detectFuelProfile(fuelStr, fuelType, exp.title || exp.name);
+  return FUEL_PROFILES[key]?.baseColorName || 'Azul en Microgravedad';
+}
 
 const POSES = {
   hablando: '/assets/curie-hablando.png',
@@ -125,6 +140,9 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   const [pose, setPose] = useState('hablando');
   const [isVoiceMuted, setIsVoiceMuted] = useState(false);
   const [isCurieSpeaking, setIsCurieSpeaking] = useState(false);
+  const [speakingMsgId, setSpeakingMsgId] = useState(null);
+  const [talkingFrame, setTalkingFrame] = useState(0);
+  const [hasSpokenGreeting, setHasSpokenGreeting] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [audioFeedback, setAudioFeedback] = useState('');
   const [inputValue, setInputValue] = useState('');
@@ -151,6 +169,18 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   const recognitionRef = useRef(null);
   const isListeningRef = useRef(false);
 
+  // Ciclo dinámico de fotogramas de habla de Marie Curie (boca y gesticulación)
+  useEffect(() => {
+    if (!isCurieSpeaking) {
+      setTalkingFrame(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setTalkingFrame((prev) => (prev === 0 ? 1 : 0));
+    }, 160);
+    return () => clearInterval(interval);
+  }, [isCurieSpeaking]);
+
   // Inicializar sesión con el backend
   useEffect(() => {
     initAssistantSession(lang, 'Ciencias Aeroespaciales y Fuego en Microgravedad', 'Investigador')
@@ -167,8 +197,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
     }
   }, [messages, isSending, audioFeedback]);
 
-  // Síntesis de voz (TTS)
-  const speakVoice = (text) => {
+  // Síntesis de voz (TTS) con sincronización visual de avatar parlante
+  const speakVoice = (text, msgId = null) => {
     if (isVoiceMuted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
@@ -183,20 +213,25 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
 
       utter.onstart = () => {
         setIsCurieSpeaking(true);
+        setSpeakingMsgId(msgId);
         setPose('explicando');
       };
       utter.onend = () => {
         setIsCurieSpeaking(false);
+        setSpeakingMsgId(null);
         setPose('hablando');
       };
       utter.onerror = () => {
         setIsCurieSpeaking(false);
+        setSpeakingMsgId(null);
         setPose('hablando');
       };
 
       window.speechSynthesis.speak(utter);
     } catch (e) {
       console.warn('Error en TTS:', e);
+      setIsCurieSpeaking(false);
+      setSpeakingMsgId(null);
     }
   };
 
@@ -292,6 +327,64 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
     }
   };
 
+  // Lanzar la Simulación 3D de Llama del experimento seleccionado
+  const handleLaunch3DSimulation = (exp) => {
+    if (!exp) return;
+    const rawData = exp.raw_data || exp;
+    const expPayload = {
+      id: exp.experiment_name || exp.id || 'EXP-NASA',
+      name: exp.experiment_name || exp.name || exp.id,
+      title: exp.title || exp.experiment_name || exp.name,
+      fuel: rawData.fuel || exp.key_variables?.fuel || exp.fuel || 'Combustible NASA',
+      fuel_type: rawData.fuel_type || exp.fuel_type || 'Gas',
+      o2: rawData.o2 ?? exp.key_variables?.o2 ?? exp.o2 ?? 25.0,
+      pressure_kpa: rawData.pressure_kpa ?? exp.key_variables?.pressure_kpa ?? exp.pressure_kpa ?? 101.3,
+      flow_cm_s: rawData.flow_cm_s ?? exp.key_variables?.flow_cm_s ?? exp.flow_cm_s ?? 0.0,
+      temp_c: rawData.temp_c ?? exp.temp_c ?? 1200,
+      result: rawData.result || exp.result || 'Combustión en microgravedad',
+      outcome: rawData.outcome || exp.outcome || 'sustained',
+    };
+
+    try {
+      sessionStorage.setItem('fg_sim_experiment', JSON.stringify(expPayload));
+    } catch (e) {}
+
+    // Detener voz activa de Curie
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsCurieSpeaking(false);
+    setIsOpen(false);
+    go('sim3d');
+  };
+
+  const handleLaunch2DSimulation = (exp) => {
+    if (!exp) return;
+    const rawData = exp.raw_data || exp;
+    const o2 = rawData.o2 ?? exp.key_variables?.o2 ?? 21;
+    const pAtm = rawData.pressure_atm ?? (rawData.pressure_kpa ? rawData.pressure_kpa / 101.325 : 1.0);
+    const g = rawData.gravity_g ?? 0;
+    try {
+      sessionStorage.setItem('fg_sim_vars', JSON.stringify({ o: o2, p: pAtm, g }));
+    } catch (e) {}
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsCurieSpeaking(false);
+    setIsOpen(false);
+    go('sim');
+  };
+
+  const handleReflectInCatalog = (experiments, conditions) => {
+    applyCurieFilterToFrontend(experiments, conditions);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsCurieSpeaking(false);
+    setIsOpen(false);
+    go('home');
+  };
+
   // Enviar mensaje al backend de Curie
   const handleSend = async (textToSend) => {
     const query = (textToSend || inputValue).trim();
@@ -322,6 +415,45 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       if (res && res.text) {
         if (res.session_id) setSessionId(res.session_id);
 
+        const queryLower = query.toLowerCase();
+        const isSimulationQuery =
+          queryLower.includes('simul') ||
+          queryLower.includes('3d') ||
+          queryLower.includes('llama') ||
+          queryLower.includes('fuego') ||
+          queryLower.includes('como arde') ||
+          queryLower.includes('color');
+
+        let evidenceList = res.evidence_used || [];
+        if (!evidenceList || evidenceList.length === 0) {
+          const clientMatches = searchExperimentsByVariables(query, res.detected_conditions);
+          if (clientMatches && clientMatches.length > 0) {
+            evidenceList = clientMatches;
+          }
+        }
+
+        // Si se encontraron experimentos, reflejar inmediatamente el filtro de Curie en el catálogo del frontend
+        if (evidenceList && evidenceList.length > 0) {
+          applyCurieFilterToFrontend(evidenceList, res.detected_conditions, query);
+        }
+
+        let simExp = null;
+        if (queryLower.includes('metan') || queryLower.includes('ch4') || (queryLower.includes('azul') && !queryLower.includes('etilen'))) {
+          simExp = BENCHMARK_EXPERIMENTS[0]; // Metano con llama azul pura
+        } else if (queryLower.includes('flex') || queryLower.includes('heptan') || queryLower.includes('fria') || queryLower.includes('fría') || queryLower.includes('gota')) {
+          simExp = BENCHMARK_EXPERIMENTS[3]; // FLEX gota de heptano / llama fría
+        } else if (queryLower.includes('bass') || queryLower.includes('pmma') || queryLower.includes('acril') || queryLower.includes('solido') || queryLower.includes('sólido')) {
+          simExp = BENCHMARK_EXPERIMENTS[4]; // BASS PMMA sólido
+        } else if (queryLower.includes('saffire') || queryLower.includes('algod') || queryLower.includes('cotton') || queryLower.includes('sibal') || queryLower.includes('tela')) {
+          simExp = BENCHMARK_EXPERIMENTS[5]; // SAFFIRE tela de algodón
+        } else if (queryLower.includes('bre') || queryLower.includes('etilen') || queryLower.includes('c2h4') || queryLower.includes('psi 20') || queryLower.includes('psi-20')) {
+          simExp = BENCHMARK_EXPERIMENTS[1]; // BRE Etileno
+        } else if (evidenceList && evidenceList.length > 0) {
+          simExp = evidenceList[0];
+        } else if (isSimulationQuery) {
+          simExp = BENCHMARK_EXPERIMENTS[0];
+        }
+
         const botMsg = {
           id: Date.now() + 1,
           sender: 'curie',
@@ -329,14 +461,30 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           speech: res.speech || res.text,
           pose: res.pose || 'explicando',
           ui_action: res.ui_action,
-          evidence_used: res.evidence_used || [],
+          evidence_used: evidenceList,
+          detected_conditions: res.detected_conditions,
+          sim_experiment: simExp,
           time: timeStr
         };
         setMessages(prev => [...prev, botMsg]);
         setPose('hablando');
 
         if (res.speech) {
-          speakVoice(res.speech);
+          speakVoice(res.speech, botMsg.id);
+        }
+
+        // Si el usuario pidió explícitamente ser llevado a la simulación
+        if (
+          queryLower.includes('llevame') ||
+          queryLower.includes('llévame') ||
+          queryLower.includes('abre la simulacion') ||
+          queryLower.includes('abre la simulación') ||
+          queryLower.includes('ir a la simulacion') ||
+          queryLower.includes('ir a la simulación')
+        ) {
+          setTimeout(() => {
+            handleLaunch3DSimulation(simExp || BENCHMARK_EXPERIMENTS[0]);
+          }, 1600);
         }
       } else {
         const errorMsg = {
@@ -351,6 +499,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         };
         setMessages(prev => [...prev, errorMsg]);
         setPose('sorprendida');
+        speakVoice(errorMsg.speech, errorMsg.id);
       }
     } catch (err) {
       console.error('Error enviando consulta:', err);
@@ -358,6 +507,40 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       setIsSending(false);
     }
   };
+
+  // Escuchar eventos globales para abrir y consultar a Marie Curie desde cualquier botón de investigación o experimento
+  useEffect(() => {
+    const handleCurieAskEvent = (e) => {
+      const prompt = e.detail?.prompt || e.detail?.text;
+      setIsOpen(true);
+      if (prompt) {
+        setTimeout(() => {
+          handleSend(prompt);
+        }, 150);
+      }
+    };
+
+    window.addEventListener('curie:open-and-ask', handleCurieAskEvent);
+    window.addEventListener('curie:ask', handleCurieAskEvent);
+
+    // Revisar si había una consulta guardada al cargar la página
+    try {
+      const savedPrompt = sessionStorage.getItem('fg_curie_prompt') || sessionStorage.getItem('fg_initial_scenario');
+      if (savedPrompt) {
+        sessionStorage.removeItem('fg_curie_prompt');
+        sessionStorage.removeItem('fg_initial_scenario');
+        setIsOpen(true);
+        setTimeout(() => {
+          handleSend(savedPrompt);
+        }, 250);
+      }
+    } catch (e) {}
+
+    return () => {
+      window.removeEventListener('curie:open-and-ask', handleCurieAskEvent);
+      window.removeEventListener('curie:ask', handleCurieAskEvent);
+    };
+  }, [sessionId, lang]);
 
   // Reiniciar conversación limpia
   const handleReset = async () => {
@@ -385,33 +568,57 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
     }
   };
 
+  // Abrir chat y presentar saludo con voz hablada animada
+  const handleOpenChat = () => {
+    setIsOpen(true);
+    if (!hasSpokenGreeting && !isVoiceMuted) {
+      setHasSpokenGreeting(true);
+      setTimeout(() => {
+        speakVoice(messages[0]?.speech || messages[0]?.text, 1);
+      }, 250);
+    }
+  };
+
   return (
     <>
-      {/* Botón / Orbe Flotante en la esquina inferior derecha (cuando está cerrado) */}
+      {/* Botón Flotante Redondo de Marie Curie (Solo la foto) */}
       {!isOpen && (
-        <aside
-          className="curie-floating-button"
-          aria-label="Marie Curie Asistente de IA"
-          onClick={() => setIsOpen(true)}
-          title="Marie Curie · IA Científica de la NASA (Haz clic para abrir)"
+        <button
+          type="button"
+          className={`curie-floating-orb ${isCurieSpeaking ? 'orb-speaking' : ''}`}
+          aria-label="Hablar con Marie Curie"
+          onClick={handleOpenChat}
+          title="Marie Curie · IA Científica de la NASA (Haz clic para hablar)"
         >
-          <div className="curie-avatar-circle">
-            <img src={POSES.hablando} alt="Marie Curie" className="curie-avatar-img" />
-            <span className="curie-pulse-dot" />
-          </div>
-
-          <div className="curie-floating-pill">
-            <div className="curie-pill-title">
-              <span className="curie-name">Curie-X</span>
-              <span className="curie-pill-badge">NASA PSI</span>
+          {/* Ondas externas de voz al hablar */}
+          {isCurieSpeaking && (
+            <div className="curie-outer-waves">
+              <span className="curie-voice-ring ring-1" />
+              <span className="curie-voice-ring ring-2" />
+              <span className="curie-voice-ring ring-3" />
             </div>
-            <span className="curie-pill-sub">Voz y Datos &bull; En línea</span>
+          )}
+
+          {/* Avatar principal circular de Marie Curie */}
+          <div className={`curie-avatar-circle ${isCurieSpeaking ? 'curie-avatar-talking' : ''}`}>
+            <img
+              src={isCurieSpeaking ? (talkingFrame === 0 ? POSES.hablando : POSES.explicando) : POSES.hablando}
+              alt="Marie Curie"
+              className={`curie-avatar-img ${isCurieSpeaking ? 'img-talking' : ''}`}
+            />
+            <span className={`curie-pulse-dot ${isCurieSpeaking ? 'speaking-dot' : ''}`} />
           </div>
 
-          <div className="curie-floating-tooltip">
-            <span>¡Pregúntale a Marie Curie! 👋</span>
-          </div>
-        </aside>
+          {/* Mini ecualizador de voz sobre el avatar */}
+          {isCurieSpeaking && (
+            <div className="curie-mini-eq" title="Curie transmitiendo voz">
+              <span className="eq-bar b1" />
+              <span className="eq-bar b2" />
+              <span className="eq-bar b3" />
+              <span className="eq-bar b4" />
+            </div>
+          )}
+        </button>
       )}
 
       {/* Recuadro flotante en la parte inferior derecha (NO tapa toda la pantalla) */}
@@ -420,23 +627,56 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           {/* Header con Avatar de Marie Curie y Controles */}
           <header className="curie-window-header">
             <div className="curie-header-left">
-              <div className="curie-header-avatar">
-                <img src={POSES[pose] || POSES.hablando} alt="Marie Curie" />
-                <span className={`curie-status-dot ${isCurieSpeaking ? 'speaking' : 'online'}`} />
+              <div className="curie-header-avatar-box">
+                {isCurieSpeaking && (
+                  <>
+                    <span className="curie-voice-ring ring-1" />
+                    <span className="curie-voice-ring ring-2" />
+                    <span className="curie-voice-ring ring-3" />
+                  </>
+                )}
+                <div className={`curie-header-avatar ${isCurieSpeaking ? 'curie-avatar-talking' : ''}`}>
+                  <img
+                    src={isCurieSpeaking ? (talkingFrame === 0 ? POSES.hablando : POSES.explicando) : (POSES[pose] || POSES.hablando)}
+                    alt="Marie Curie"
+                    className={`curie-avatar-img ${isCurieSpeaking ? 'img-talking' : ''}`}
+                  />
+                  <span className={`curie-status-dot ${isCurieSpeaking ? 'speaking' : 'online'}`} />
+                </div>
+
+                {isCurieSpeaking && (
+                  <div className="curie-mini-eq" title="Curie transmitiendo voz">
+                    <span className="eq-bar b1" />
+                    <span className="eq-bar b2" />
+                    <span className="eq-bar b3" />
+                    <span className="eq-bar b4" />
+                  </div>
+                )}
               </div>
               <div className="curie-header-info">
                 <div className="curie-title-row">
                   <h4 className="curie-agent-name">Marie Curie</h4>
-                  <span className="curie-badge-tag">NASA PSI AI</span>
+                  <span className={`curie-badge-tag ${isCurieSpeaking ? 'badge-speaking' : ''}`}>
+                    {isCurieSpeaking ? 'HABLANDO' : 'NASA PSI AI'}
+                  </span>
                 </div>
                 <span className="curie-status-label">
-                  {isCurieSpeaking
-                    ? (lang === 'en' ? 'Speaking...' : 'Hablando...')
-                    : isSending
-                    ? (lang === 'en' ? 'Consulting NASA catalog...' : 'Consultando catálogo NASA...')
-                    : isListening
-                    ? (lang === 'en' ? 'Listening...' : 'Escuchando tu voz...')
-                    : (lang === 'en' ? 'Online • Voice Enabled' : 'En línea • Voz Activa')}
+                  {isCurieSpeaking ? (
+                    <span className="curie-speaking-text">
+                      <span className="curie-eq-inline">
+                        <span className="mini-bar mb1" />
+                        <span className="mini-bar mb2" />
+                        <span className="mini-bar mb3" />
+                      </span>
+                      {lang === 'en' ? 'Speaking...' : 'Hablando por voz...'}
+                    </span>
+                  ) : isSending ? (
+                    lang === 'en' ? 'Consulting NASA catalog...' : 'Consultando catálogo NASA...'
+                  ) : isListening ? (
+                    lang === 'en' ? 'Listening...' : 'Escuchando tu voz...'
+                  ) : (
+                    lang === 'en' ? 'Online • Voice Enabled' : 'En línea • Voz Activa'
+                  )}
                 </span>
               </div>
             </div>
@@ -497,11 +737,34 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
               >
                 {/* Avatar de Marie Curie en los mensajes del bot */}
                 {msg.sender === 'curie' && (
-                  <div className="curie-msg-avatar">
-                    <img
-                      src={POSES[msg.pose] || POSES.hablando}
-                      alt="Curie"
-                    />
+                  <div className="curie-msg-avatar-box">
+                    {isCurieSpeaking && (speakingMsgId === msg.id || (!speakingMsgId && msg.id === messages[messages.length - 1]?.id)) && (
+                      <>
+                        <span className="curie-voice-ring ring-1" />
+                        <span className="curie-voice-ring ring-2" />
+                      </>
+                    )}
+                    <div
+                      className={`curie-msg-avatar ${
+                        isCurieSpeaking && (speakingMsgId === msg.id || (!speakingMsgId && msg.id === messages[messages.length - 1]?.id))
+                          ? 'curie-avatar-talking'
+                          : ''
+                      }`}
+                    >
+                      <img
+                        src={
+                          isCurieSpeaking && (speakingMsgId === msg.id || (!speakingMsgId && msg.id === messages[messages.length - 1]?.id))
+                            ? (talkingFrame === 0 ? POSES.hablando : POSES.explicando)
+                            : (POSES[msg.pose] || POSES.hablando)
+                        }
+                        alt="Curie"
+                        className={
+                          isCurieSpeaking && (speakingMsgId === msg.id || (!speakingMsgId && msg.id === messages[messages.length - 1]?.id))
+                            ? 'img-talking'
+                            : ''
+                        }
+                      />
+                    </div>
                   </div>
                 )}
 
@@ -558,7 +821,65 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                     </div>
                   )}
 
-                  <span className="curie-msg-time">{msg.time}</span>
+                  {/* Experimentos Encontrados / Evidencia con Origen de Investigación y Variables */}
+                  {msg.evidence_used && msg.evidence_used.length > 0 && (
+                    <CurieMatchedExperiments
+                      experiments={msg.evidence_used}
+                      detectedConditions={msg.detected_conditions}
+                      onLaunch3D={handleLaunch3DSimulation}
+                      onLaunch2D={handleLaunch2DSimulation}
+                      onReflectInCatalog={handleReflectInCatalog}
+                    />
+                  )}
+
+                  {/* Tarjeta de Lanzamiento de Simulación 3D si no hay experimentos en evidencia pero sí simExp */}
+                  {(!msg.evidence_used || msg.evidence_used.length === 0) && msg.sim_experiment && (
+                    <div className="curie-inline-sim-card">
+                      <div className="curie-sim-header">
+                        <span className="sim-fire-icon">🔥</span>
+                        <div className="sim-header-info">
+                          <b className="sim-title">
+                            Simulación 3D: {msg.sim_experiment?.name}
+                          </b>
+                          <span className="sim-subtitle">
+                            Color: <b style={{ color: '#00f0ff' }}>{getFlameColorName(msg.sim_experiment)}</b> · Tierra, Espacio, Luna y Marte
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="curie-sim-launch-btn"
+                        onClick={() => handleLaunch3DSimulation(msg.sim_experiment)}
+                      >
+                        <span>🚀 Ver Simulación de Llama 3D</span>
+                        <span className="sim-badge-cta">Explorar en 360°</span>
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="curie-msg-footer">
+                    <span className="curie-msg-time">{msg.time}</span>
+                    {msg.sender === 'curie' && (
+                      <button
+                        type="button"
+                        className={`curie-msg-speech-btn ${isCurieSpeaking && speakingMsgId === msg.id ? 'active' : ''}`}
+                        onClick={() => {
+                          if (isCurieSpeaking && speakingMsgId === msg.id) {
+                            if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                              window.speechSynthesis.cancel();
+                            }
+                            setIsCurieSpeaking(false);
+                            setSpeakingMsgId(null);
+                          } else {
+                            speakVoice(msg.speech || msg.text, msg.id);
+                          }
+                        }}
+                        title={isCurieSpeaking && speakingMsgId === msg.id ? 'Detener voz' : 'Escuchar a Marie Curie hablar'}
+                      >
+                        {isCurieSpeaking && speakingMsgId === msg.id ? '⏹️ Detener' : '🔊 Escuchar'}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
@@ -644,108 +965,266 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
 
       {/* Estilos encapsulados para el recuadro flotante y el lanzador */}
       <style jsx>{`
-        /* Botón / Orbe Flotante (Cerrado) */
-        .curie-floating-button {
+        /* Botón Flotante Redondo de Marie Curie (Solo la foto con animación) */
+        .curie-floating-orb {
           position: fixed;
           bottom: 24px;
           right: 28px;
           z-index: 99990;
+          width: 68px;
+          height: 68px;
+          padding: 0;
+          margin: 0;
+          border: none;
+          background: transparent;
+          cursor: pointer;
+          outline: none;
+          border-radius: 50%;
           display: flex;
           align-items: center;
-          gap: 12px;
-          background: rgba(10, 17, 34, 0.94);
-          border: 1px solid rgba(0, 194, 255, 0.4);
-          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 24px rgba(0, 194, 255, 0.25);
-          backdrop-filter: blur(14px);
-          padding: 8px 16px 8px 10px;
-          border-radius: 9999px;
-          cursor: pointer;
+          justify-content: center;
           user-select: none;
-          transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-          font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+          transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+          animation: floatCurieMascot 4s ease-in-out infinite;
         }
 
-        .curie-floating-button:hover {
-          transform: translateY(-3px) scale(1.02);
-          border-color: #38bdf8;
-          box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7), 0 0 32px rgba(56, 189, 248, 0.45);
+        @keyframes floatCurieMascot {
+          0%, 100% {
+            transform: translateY(0);
+          }
+          50% {
+            transform: translateY(-5px);
+          }
         }
 
-        .curie-avatar-circle {
+        .curie-floating-orb:hover {
+          transform: translateY(-4px) scale(1.08);
+        }
+
+        .curie-floating-orb:active {
+          transform: translateY(0) scale(0.96);
+        }
+
+        .curie-floating-orb.orb-speaking {
+          animation: floatingButtonTalkPulse 1s infinite alternate;
+        }
+
+        @keyframes floatingButtonTalkPulse {
+          0% {
+            transform: translateY(0) scale(1);
+          }
+          100% {
+            transform: translateY(-2px) scale(1.04);
+          }
+        }
+
+        /* Contenedores relativos para el avatar con ondas de voz y ecualizador */
+        .curie-avatar-box {
           position: relative;
-          width: 44px;
-          height: 44px;
-          border-radius: 50%;
-          border: 2px solid #38bdf8;
-          overflow: hidden;
-          background: #0f172a;
+          width: 56px;
+          height: 56px;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
         }
 
+        .curie-header-avatar-box {
+          position: relative;
+          width: 40px;
+          height: 40px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .curie-msg-avatar-box {
+          position: relative;
+          width: 34px;
+          height: 34px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          margin-top: 2px;
+        }
+
+        /* Ondas expansivas de voz (Holographic Voice Waves) */
+        .curie-outer-waves {
+          position: absolute;
+          inset: 0;
+          border-radius: 50%;
+          pointer-events: none;
+          z-index: 1;
+        }
+
+        .curie-voice-ring {
+          position: absolute;
+          inset: -4px;
+          border-radius: 50%;
+          border: 1.5px solid #00f0ff;
+          pointer-events: none;
+          z-index: 1;
+          opacity: 0;
+          animation: voiceRingPulse 1.4s cubic-bezier(0.1, 0.8, 0.3, 1) infinite;
+        }
+
+        .curie-voice-ring.ring-1 {
+          animation-delay: 0s;
+        }
+        .curie-voice-ring.ring-2 {
+          animation-delay: 0.45s;
+        }
+        .curie-voice-ring.ring-3 {
+          animation-delay: 0.9s;
+        }
+
+        @keyframes voiceRingPulse {
+          0% {
+            transform: scale(0.96);
+            opacity: 0.95;
+            border-color: rgba(0, 240, 255, 0.95);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+          }
+          50% {
+            border-color: rgba(56, 189, 248, 0.5);
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+          }
+          100% {
+            transform: scale(1.68);
+            opacity: 0;
+            border-color: rgba(0, 240, 255, 0);
+            box-shadow: none;
+          }
+        }
+
+        .curie-avatar-circle {
+          position: relative;
+          width: 68px;
+          height: 68px;
+          border-radius: 50%;
+          border: 2.5px solid #00f0ff;
+          overflow: hidden;
+          background: radial-gradient(circle, #172554 0%, #070d1b 100%);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          z-index: 2;
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 240, 255, 0.45);
+          transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+        }
+
+        .curie-floating-orb:hover .curie-avatar-circle {
+          border-color: #38bdf8;
+          box-shadow: 0 14px 40px rgba(0, 0, 0, 0.9), 0 0 35px rgba(0, 240, 255, 0.7);
+        }
+
+        /* Avatar en estado hablando (Borde resplandeciente) */
+        .curie-avatar-talking {
+          border-color: #00f0ff !important;
+          box-shadow: 0 0 24px rgba(0, 240, 255, 0.95), 0 0 40px rgba(56, 189, 248, 0.5), inset 0 0 12px rgba(0, 240, 255, 0.5) !important;
+          animation: talkingBorderGlow 0.7s infinite alternate !important;
+        }
+
+        @keyframes talkingBorderGlow {
+          0% {
+            border-color: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.7), inset 0 0 4px rgba(56, 189, 248, 0.3);
+          }
+          100% {
+            border-color: #00f0ff;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.95), 0 0 32px rgba(0, 194, 255, 0.5), inset 0 0 10px rgba(0, 240, 255, 0.6);
+          }
+        }
+
         .curie-avatar-img {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          transition: transform 0.15s ease-out;
+        }
+
+        /* Movimiento de cabeza y boca mientras Curie habla */
+        .img-talking {
+          animation: curieTalkingHead 0.32s infinite ease-in-out alternate;
+          filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.4));
+        }
+
+        @keyframes curieTalkingHead {
+          0% {
+            transform: scale(1.02) translateY(0);
+          }
+          50% {
+            transform: scale(1.06, 0.96) translateY(-1.5px);
+          }
+          100% {
+            transform: scale(0.98, 1.03) translateY(1px);
+          }
+        }
+
+        /* Mini ecualizador de audio en el casco de Marie Curie */
+        .curie-mini-eq {
+          position: absolute;
+          bottom: -4px;
+          left: 50%;
+          transform: translateX(-50%);
+          display: flex;
+          align-items: flex-end;
+          gap: 2px;
+          height: 12px;
+          background: rgba(7, 13, 27, 0.9);
+          padding: 2px 4px;
+          border-radius: 6px;
+          border: 1px solid rgba(0, 240, 255, 0.6);
+          box-shadow: 0 0 8px rgba(0, 240, 255, 0.7);
+          z-index: 10;
+        }
+
+        .eq-bar {
+          width: 2.5px;
+          background: #00f0ff;
+          border-radius: 1px;
+          animation: eqDance 0.5s infinite ease-in-out alternate;
+        }
+        .eq-bar.b1 { height: 4px; animation-delay: 0.05s; }
+        .eq-bar.b2 { height: 10px; animation-delay: 0.22s; }
+        .eq-bar.b3 { height: 7px; animation-delay: 0.12s; }
+        .eq-bar.b4 { height: 9px; animation-delay: 0.3s; }
+
+        @keyframes eqDance {
+          0% { height: 3px; background: #38bdf8; }
+          50% { height: 11px; background: #00f0ff; }
+          100% { height: 4px; background: #38bdf8; }
         }
 
         .curie-pulse-dot {
           position: absolute;
           bottom: 2px;
           right: 2px;
-          width: 10px;
-          height: 10px;
+          width: 12px;
+          height: 12px;
           border-radius: 50%;
           background: #22c55e;
-          border: 2px solid #0a1122;
+          border: 2px solid #070d1b;
           box-shadow: 0 0 8px #22c55e;
+          z-index: 3;
         }
 
-        .curie-floating-pill {
-          display: flex;
-          flex-direction: column;
+        /* Punto de estado cuando está hablando */
+        .speaking-dot {
+          background: #00f0ff !important;
+          border-color: #070d1b !important;
+          box-shadow: 0 0 10px #00f0ff !important;
+          animation: pulseSpeakingDot 0.6s infinite alternate !important;
         }
 
-        .curie-pill-title {
-          display: flex;
-          align-items: center;
-          gap: 6px;
+        @keyframes pulseSpeakingDot {
+          0% { transform: scale(0.9); opacity: 0.8; }
+          100% { transform: scale(1.35); opacity: 1; box-shadow: 0 0 14px #00f0ff; }
         }
 
-        .curie-name {
-          font-size: 0.95rem;
-          font-weight: 700;
-          color: #f8fafc;
-        }
-
-        .curie-pill-badge {
-          background: rgba(56, 189, 248, 0.18);
-          color: #38bdf8;
-          border: 1px solid rgba(56, 189, 248, 0.4);
-          font-size: 0.65rem;
-          font-weight: 800;
-          padding: 1px 6px;
-          border-radius: 6px;
-          letter-spacing: 0.5px;
-        }
-
-        .curie-pill-sub {
-          font-size: 0.72rem;
-          color: #94a3b8;
-        }
-
-        .curie-floating-tooltip {
-          background: rgba(14, 165, 233, 0.15);
-          color: #bae6fd;
-          font-size: 0.75rem;
-          font-weight: 600;
-          padding: 4px 10px;
-          border-radius: 12px;
-          border: 1px solid rgba(14, 165, 233, 0.3);
-          margin-left: 4px;
-        }
 
         /* Ventana / Recuadro Flotante en la Esquina Inferior Derecha */
         .curie-chat-window {
@@ -860,6 +1339,44 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           border-radius: 4px;
         }
 
+        .badge-speaking {
+          background: rgba(0, 240, 255, 0.25) !important;
+          color: #00f0ff !important;
+          border-color: rgba(0, 240, 255, 0.6) !important;
+          box-shadow: 0 0 10px rgba(0, 240, 255, 0.4) !important;
+          animation: pulseSpeakingBadge 1s infinite alternate;
+        }
+
+        @keyframes pulseSpeakingBadge {
+          0% { opacity: 0.85; }
+          100% { opacity: 1; }
+        }
+
+        .curie-speaking-text {
+          color: #00f0ff;
+          font-weight: 600;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+        }
+
+        .curie-eq-inline {
+          display: inline-flex;
+          align-items: flex-end;
+          gap: 2px;
+          height: 10px;
+        }
+
+        .mini-bar {
+          width: 2px;
+          background: #00f0ff;
+          border-radius: 1px;
+          animation: eqDance 0.45s infinite ease-in-out alternate;
+        }
+        .mini-bar.mb1 { height: 3px; animation-delay: 0.05s; }
+        .mini-bar.mb2 { height: 9px; animation-delay: 0.2s; }
+        .mini-bar.mb3 { height: 6px; animation-delay: 0.12s; }
+
         .curie-status-label {
           font-size: 0.72rem;
           color: #94a3b8;
@@ -948,6 +1465,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         }
 
         .curie-msg-avatar {
+          position: relative;
           width: 34px;
           height: 34px;
           border-radius: 50%;
@@ -956,12 +1474,15 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           background: #0f172a;
           flex-shrink: 0;
           box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+          z-index: 2;
+          transition: border-color 0.3s, box-shadow 0.3s;
         }
 
         .curie-msg-avatar img {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          transition: transform 0.15s ease-out;
         }
 
         .curie-msg-bubble {
@@ -988,12 +1509,48 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
         }
 
+        .curie-msg-footer {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-top: 6px;
+          padding-top: 4px;
+          border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
         .curie-msg-time {
-          display: block;
           font-size: 0.65rem;
           color: #94a3b8;
-          margin-top: 4px;
-          text-align: right;
+        }
+
+        .curie-msg-speech-btn {
+          background: rgba(56, 189, 248, 0.1);
+          border: 1px solid rgba(56, 189, 248, 0.3);
+          color: #7dd3fc;
+          font-size: 0.7rem;
+          font-weight: 600;
+          padding: 2px 7px;
+          border-radius: 6px;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          transition: all 0.2s ease;
+        }
+
+        .curie-msg-speech-btn:hover {
+          background: rgba(0, 240, 255, 0.2);
+          border-color: #00f0ff;
+          color: #ffffff;
+          transform: scale(1.05);
+        }
+
+        .curie-msg-speech-btn.active {
+          background: rgba(0, 240, 255, 0.3);
+          border-color: #00f0ff;
+          color: #00f0ff;
+          box-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+          animation: pulseSpeakingBadge 0.8s infinite alternate;
         }
 
         /* Formateo de Mensaje */
@@ -1181,6 +1738,84 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         .curie-pdf-download-btn:hover {
           transform: translateY(-1px);
           background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+        }
+
+        /* Tarjeta Interactiva de Simulación 3D */
+        .curie-inline-sim-card {
+          margin-top: 10px;
+          margin-bottom: 4px;
+          padding: 12px 14px;
+          background: linear-gradient(135deg, rgba(8, 18, 40, 0.95) 0%, rgba(14, 30, 68, 0.9) 100%);
+          border: 1.5px solid rgba(0, 240, 255, 0.45);
+          border-radius: 12px;
+          box-shadow: 0 4px 18px rgba(0, 240, 255, 0.15);
+        }
+
+        .curie-sim-header {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 10px;
+        }
+
+        .sim-fire-icon {
+          font-size: 1.35rem;
+          filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.8));
+          animation: flamePulse 1.5s infinite alternate;
+        }
+
+        @keyframes flamePulse {
+          0% { transform: scale(0.95); }
+          100% { transform: scale(1.15); }
+        }
+
+        .sim-header-info {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+
+        .sim-title {
+          font-size: 0.82rem;
+          color: #f8fafc;
+          font-weight: 700;
+        }
+
+        .sim-subtitle {
+          font-size: 0.72rem;
+          color: #94a3b8;
+        }
+
+        .curie-sim-launch-btn {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 8px 14px;
+          background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+          color: #ffffff;
+          border: 1px solid #38bdf8;
+          border-radius: 8px;
+          font-size: 0.78rem;
+          font-weight: 700;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+        }
+
+        .curie-sim-launch-btn:hover {
+          background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+          border-color: #00f0ff;
+          transform: translateY(-1px);
+          box-shadow: 0 6px 18px rgba(0, 240, 255, 0.4);
+        }
+
+        .sim-badge-cta {
+          font-size: 0.65rem;
+          background: rgba(0, 0, 0, 0.35);
+          padding: 2px 6px;
+          border-radius: 4px;
+          color: #7dd3fc;
         }
 
         /* Typing Dots */

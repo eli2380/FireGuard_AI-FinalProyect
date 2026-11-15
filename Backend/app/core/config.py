@@ -20,9 +20,9 @@ class Settings(BaseSettings):
     GEMINI_API_KEYS: list[str] = []
     # Lista priorizada de modelos para fallback cuando se agotan tokens o cuota
     GEMINI_MODELS: list[str] = [
-        "gemini-3.8-flash",
         "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite",
+        "gemini-3.8-flash",
         "gemini-4-argon"
     ]
 
@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     ]
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(str(BACKEND_DIR / ".env"), ".env"),
         env_file_encoding="utf-8",
         extra="ignore"
     )

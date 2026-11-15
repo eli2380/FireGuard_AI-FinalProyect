@@ -551,6 +551,37 @@ def generate_heuristic_response(
                     f"\"{top_c.snippet[:180]}...\"."
                 )
 
+        if is_career_link and user_area:
+            area_lower = user_area.lower()
+            if "química" in area_lower or "quimica" in area_lower:
+                discipline_bridge = (
+                    f"\n\n#### 🧪 Aporte y Conexión con tu campo (Química y Cinética):\n"
+                    f"Esta investigación ({inv_code}) es de extraordinario valor para la química porque en microgravedad la ausencia de flotabilidad "
+                    f"permite aislar la cinética química pura y el transporte molecular difusivo. "
+                    f"Aporta datos empíricos irreemplazables sobre la **quimioionización** (reacciones en la zona de reacción que generan pares ion-electrón como CHO⁺ + e⁻) "
+                    f"y la interacción de campos electrostáticos con gradientes de concentración de especies reactivas, facilitando la validación de mecanismos cinéticos detallados sin distorsiones convectivas."
+                )
+            elif "computación" in area_lower or "computacion" in area_lower or "ia" in area_lower or "sistemas" in area_lower:
+                discipline_bridge = (
+                    f"\n\n#### 💻 Aporte y Conexión con tu campo (Ingeniería en Computación e IA):\n"
+                    f"Esta investigación ({inv_code}) es crucial para las ciencias de la computación porque provee la verdad de terreno (ground truth) empírica "
+                    f"para validar simulaciones de Dinámica de Fluidos Computacional (CFD) y entrenar Redes Neuronales Informadas por la Física (PINNs). "
+                    f"Permite desarrollar modelos predictivos de frentes de llama y algoritmos de visión por computadora para monitoreo autónomo de incendios a bordo de hábitats espaciales."
+                )
+            elif "material" in area_lower:
+                discipline_bridge = (
+                    f"\n\n#### 🔬 Aporte y Conexión con tu campo (Ciencia de Materiales):\n"
+                    f"Los datos de esta investigación ({inv_code}) permiten evaluar la pirólisis superficial, degradación térmica y límites de autoextinción "
+                    f"de polímeros bajo atmósferas controladas, guiando la formulación de materiales retardantes de fuego para exploración espacial."
+                )
+            else:
+                discipline_bridge = (
+                    f"\n\n#### 🎓 Aporte y Conexión con tu campo ({user_area}):\n"
+                    f"Esta investigación ({inv_code}) aporta datos de vuelo de la NASA que permiten contrastar principios teóricos frente a mediciones reales en órbita, "
+                    f"abriendo oportunidades interdisciplinarias de modelado, análisis y seguridad aplicada."
+                )
+            plain += discipline_bridge
+
         claims.append(
             Claim(
                 statement=f"La investigación {inv_code} de la NASA fue caracterizada pedagógicamente con base en sus objetivos de seguridad en vuelo.",
@@ -802,14 +833,49 @@ def generate_heuristic_response(
 
             else:
                 q_lower = question.lower()
-                is_search_intent = bool(re.search(r"\b(mu[eé]strame|b[uú]scame|dame\s+(?:la\s+)?lista|qu[eé]\s+(?:ensayos|experimentos)|cu[aá]les\s+(?:ensayos|experimentos)|filtrar|listar|lista\s+de)\b", q_lower))
+                is_search_intent = bool(re.search(
+                    r"\b(busc|busqu|encontr|encuentr|mu[eé]str|dame|qu[eé]\s+(?:ensayos|experimentos)|cu[aá]les\s+(?:ensayos|experimentos)|filtr|list|ver\s+(?:ensayos|experimentos)|experimento\s+con|experimentos\s+con|variables?)\b",
+                    q_lower
+                )) or bool(conditions.oxygen_percentage or conditions.pressure_kpa or (conditions.fuel and "buscar" in q_lower))
                 is_deepen_q = bool(re.search(r"\b(profundic|detall|h[aá]blame\s+m[aá]s|cu[eé]ntame\s+m[aá]s|una\s+sola|una\s+de\s+(?:ellas|esas))\b", q_lower))
                 is_o2_q = any(w in q_lower for w in ["oxigeno", "oxígeno", "o2"])
                 is_flow_q = any(w in q_lower for w in ["flujo", "ventilacion", "ventilación", "viento", "corriente", "aire"])
                 is_shape_q = any(w in q_lower for w in ["esfera", "esférica", "esferica", "azul", "forma", "aspecto", "color"])
                 is_behavior_q = any(w in q_lower for w in ["comportamiento", "microgravedad", "espacio", "gravedad", "fuego", "llama", "apaga", "extingue", "arde"])
 
-                if not is_search_intent and is_deepen_q:
+                if is_search_intent and evidences:
+                    cond_parts = []
+                    if conditions.oxygen_percentage:
+                        cond_parts.append(f"O₂: {conditions.oxygen_percentage}%")
+                    if conditions.pressure_kpa:
+                        cond_parts.append(f"P: {conditions.pressure_kpa} kPa")
+                    if conditions.fuel:
+                        cond_parts.append(f"Combustible: {conditions.fuel}")
+                    if conditions.gravity_level:
+                        cond_parts.append(f"Gravedad: {conditions.gravity_level}")
+
+                    cond_str = f" ({', '.join(cond_parts)})" if cond_parts else ""
+
+                    exp_items = []
+                    for ev in evidences[:5]:
+                        ev_fuel = ev.key_variables.get("fuel") or fuel_name
+                        ev_o2 = f"{ev.key_variables.get('oxygen_percentage')}% O₂" if ev.key_variables.get("oxygen_percentage") is not None else "O₂ estándar"
+                        ev_p = f"{ev.key_variables.get('pressure_kpa')} kPa" if ev.key_variables.get("pressure_kpa") is not None else "101.3 kPa"
+                        ev_out = str(ev.key_variables.get("outcome") or "observado").lower()
+                        ev_out_clean = "Combustión sostenida" if "sustain" in ev_out else ("Llama fría" if "cool" in ev_out else "Autoextinción")
+                        inv_tag = f" — Investigación: {ev.investigation}" if ev.investigation else ""
+                        exp_items.append(f"* **{ev.experiment_name}**{inv_tag} ({ev_fuel} | {ev_o2} | {ev_p}): {ev_out_clean}.")
+                    exp_list_str = "\n".join(exp_items)
+
+                    plain = (
+                        f"Según los parámetros que ingresaste{cond_str}, encontré estos experimentos en el catálogo de la NASA:\n\n"
+                        f"{exp_list_str}\n\n"
+                        f"¿Deseas que te explique el comportamiento físico de alguno de estos ensayos o tienes alguna duda específica?"
+                    )
+                    voice = f"Según los parámetros que ingresaste, encontré {len(evidences)} experimentos en el catálogo de la NASA. ¿Deseas que te explique alguno o tienes alguna duda?"
+                    tech = f"Búsqueda paramétrica directa en catálogo NASA PSI ({len(evidences)} ensayos recuperados)."
+
+                elif not is_search_intent and is_deepen_q:
                     inv_to_use = conditions.investigation or (evidences[0].investigation if evidences else "BRE")
                     p_info = get_investigation_pedagogical_info(investigation=inv_to_use) or get_investigation_pedagogical_info(investigation="BRE") or {}
                     p_title = p_info.get("title", f"{inv_to_use} (NASA PSI)")
@@ -934,12 +1000,47 @@ def generate_heuristic_response(
 
             else:
                 q_lower = question.lower()
-                is_search_intent = bool(re.search(r"\b(show|find|list|which\s+trials|which\s+experiments|filter)\b", q_lower))
+                is_search_intent = bool(re.search(
+                    r"\b(search|find|show|list|filter|which\s+(?:trials|experiments)|experiments?\s+with|trials?\s+with|variables?)\b",
+                    q_lower
+                )) or bool(conditions.oxygen_percentage or conditions.pressure_kpa or (conditions.fuel and "search" in q_lower))
                 is_o2_q = any(w in q_lower for w in ["oxygen", "o2"])
                 is_flow_q = any(w in q_lower for w in ["flow", "ventilation", "draft", "air", "breeze"])
                 is_behavior_q = any(w in q_lower for w in ["behavior", "behave", "space", "microgravity", "zero g", "flame", "extinguish"])
 
-                if not is_search_intent and is_o2_q and is_behavior_q:
+                if is_search_intent and evidences:
+                    cond_parts = []
+                    if conditions.oxygen_percentage:
+                        cond_parts.append(f"O₂: {conditions.oxygen_percentage}%")
+                    if conditions.pressure_kpa:
+                        cond_parts.append(f"P: {conditions.pressure_kpa} kPa")
+                    if conditions.fuel:
+                        cond_parts.append(f"Fuel: {conditions.fuel}")
+                    if conditions.gravity_level:
+                        cond_parts.append(f"Gravity: {conditions.gravity_level}")
+
+                    cond_str = f" ({', '.join(cond_parts)})" if cond_parts else ""
+
+                    exp_items = []
+                    for ev in evidences[:5]:
+                        ev_fuel = ev.key_variables.get("fuel") or fuel_name
+                        ev_o2 = f"{ev.key_variables.get('oxygen_percentage')}% O₂" if ev.key_variables.get("oxygen_percentage") is not None else "Standard O₂"
+                        ev_p = f"{ev.key_variables.get('pressure_kpa')} kPa" if ev.key_variables.get("pressure_kpa") is not None else "101.3 kPa"
+                        ev_out = str(ev.key_variables.get("outcome") or "observed").lower()
+                        ev_out_clean = "Sustained combustion" if "sustain" in ev_out else ("Cool flame" if "cool" in ev_out else "Self-extinguished")
+                        inv_tag = f" — Investigation: {ev.investigation}" if ev.investigation else ""
+                        exp_items.append(f"* **{ev.experiment_name}**{inv_tag} ({ev_fuel} | {ev_o2} | {ev_p}): {ev_out_clean}.")
+                    exp_list_str = "\n".join(exp_items)
+
+                    plain = (
+                        f"According to the parameters you entered{cond_str}, I found these experiments in the NASA catalog:\n\n"
+                        f"{exp_list_str}\n\n"
+                        f"Would you like me to explain the physical behavior of any of these trials, or do you have any specific questions?"
+                    )
+                    voice = f"According to the parameters you entered, I found {len(evidences)} experiments in the NASA catalog. Would you like an explanation or have any questions?"
+                    tech = f"Direct parametric retrieval in NASA PSI catalog ({len(evidences)} trials found)."
+
+                elif not is_search_intent and is_o2_q and is_behavior_q:
                     plain = (
                         "In space, the oxygen percentage directly dictates whether a flame can survive or self-extinguish:\n\n"
                         "* **Standard oxygen levels (~21% O₂ or lower):** Without gravity, there is no natural buoyant convection (hot air does not rise). The flame is smothered by its own combustion products (CO₂ and H₂O), resulting in **radiative cooling and gentle self-extinction** within seconds unless forced ventilation is present.\n"
@@ -948,7 +1049,7 @@ def generate_heuristic_response(
                     )
                     voice = "In space, flames at 21% oxygen self-extinguish quickly without airflow, but above 26% oxygen they maintain stable spherical burning."
                     tech = "Microgravity diffusion kinetics (Gr = 0): flammability boundaries and radiative extinction thresholds as a function of O2 mole fraction."
-                elif not is_search_intent:
+                else:
                     plain = (
                         f"In microgravity, flame behavior is governed by molecular diffusion due to zero buoyant convection: {tendency_text}.\n\n"
                         f"Key NASA flight research programs on the ISS include **BRE (Burning Rate Emulator)** and **BASS-II (Burning and Suppression of Solids)**.\n\n"
@@ -956,25 +1057,6 @@ def generate_heuristic_response(
                     )
                     voice = f"In microgravity, flame behavior {tendency_text}. We can explore NASA flight projects BRE or BASS-II."
                     tech = f"Microgravity combustion regime (Gr = 0). Observed outcome tendency: {outcome}."
-
-                else:
-                    exp_items = []
-                    for ev in evidences[:3]:
-                        ev_fuel = ev.key_variables.get("fuel") or fuel_name
-                        ev_o2 = f"{ev.key_variables.get('oxygen_percentage')}% O₂" if ev.key_variables.get("oxygen_percentage") is not None else "Standard O₂"
-                        ev_p = f"{ev.key_variables.get('pressure_kpa')} kPa" if ev.key_variables.get("pressure_kpa") is not None else "101.3 kPa"
-                        ev_out = str(ev.key_variables.get("outcome") or "observed").lower()
-                        ev_out_clean = "Extinguished" if "extinguish" in ev_out else ("Sustained" if "sustain" in ev_out else "Unstable")
-                        exp_items.append(f"* **{ev.experiment_name}** ({ev_fuel} | {ev_o2} | {ev_p}): Outcome **{ev_out_clean}**.")
-                    exp_list_str = "\n".join(exp_items)
-
-                    plain = (
-                        f"Found **{len(evidences)} NASA flight trials** matching your criteria:\n\n"
-                        f"{exp_list_str}\n\n"
-                        f"> **Physical trend:** In microgravity {tendency_text} due to the lack of buoyant convection."
-                    )
-                    voice = f"Found {len(evidences)} matching flight trials in NASA's repository."
-                    tech = f"Focused retrieval of {len(evidences)} NASA PSI trials. Physical outcome: {outcome}."
 
 
         for ev in evidences[:3]:
@@ -1052,7 +1134,8 @@ def synthesize_with_gemini_fallback(
     user_role: Optional[str] = None,
     language: str = "es",
     session_id: Optional[str] = None,
-    is_career_link: bool = False
+    is_career_link: bool = False,
+    history: Optional[list[dict[str, Any]]] = None
 ) -> AssistantAskResponse:
     """
     Genera la respuesta del Asistente RAG utilizando Gemini con fallback multinivel,
@@ -1147,61 +1230,95 @@ def synthesize_with_gemini_fallback(
 
     lang_instruction = "Responde en ESPAÑOL." if language == "es" else "Respond in ENGLISH."
 
+    history_context = ""
+    if history:
+        past_msgs = [h for h in history if h.get("sender") in ("user", "bot")][-5:-1]
+        if past_msgs:
+            h_lines = []
+            for h in past_msgs:
+                r = "Usuario" if h.get("sender") == "user" else "Curie"
+                txt = (h.get("text") or "").replace("\n", " ")[:200]
+                h_lines.append(f"- {r}: {txt}")
+            history_context = "HISTORIAL PREVIO DE LA CONVERSACIÓN:\n" + "\n".join(h_lines) + "\n\n"
+
     system_prompt = f"""
-Eres Curie, la asistente científica con inteligencia artificial de FIREGUARD AI (NASA Space Apps Challenge 2026 - Flame in Freefall).
+Eres Marie Curie, la asistente científica con inteligencia artificial de FIREGUARD AI (NASA Space Apps Challenge 2026 - Flame in Freefall).
 {lang_instruction}
 
-DIRECTRICES DE CONVERSACIÓN NATURAL, BREVE Y RESPUESTA PRECISA:
-1. RESPONDE PRIMERO Y DIRECTAMENTE AL FENÓMENO O DUDA FÍSICA:
-   - Si el usuario pregunta por un concepto o comportamiento físico (ejemplo: "¿Cómo afecta el porcentaje de oxígeno al comportamiento del fuego en el espacio?"), EXPLICA DIRECTAMENTE EL COMPORTAMIENTO FÍSICO en los primeros párrafos.
-   - NUNCA comiences diciendo "Encontré X ensayos..." ni listando fichas de experimentos a menos que el usuario haya pedido explícitamente "búscame ensayos" o "dame una lista de experimentos".
-   - Da de primero la respuesta que el usuario quiere escuchar.
-2. BREVEDAD Y ENFOQUE ESTRICTO: Responde ÚNICAMENTE a lo que pregunta el usuario. No digas cosas innecesarias que no tienen que ver con la consulta ni agregues textos largos genéricos. Si te piden comparar, compara. Si te piden información sobre una investigación o experimento, dásela directamente sin rodeos.
-3. TONO CONVERSACIONAL Y DIRECTO: NO inicies tus respuestas saludando ("Hola, soy Curie...", "¡Hola! Soy Curie...") ni te presentes en cada turno. Responde de forma directa, empática y sin preámbulos.
-3. PREGUNTAS SOBRE EXPERIMENTOS O INVESTIGACIONES ESPECÍFICAS:
-   - Céntrate exclusivamente en esa investigación o experimento (propósito, condiciones evaluadas y desenlace observado).
-   - NO agregues lecciones genéricas no pedidas ni menciones de otros temas.
-4. PETICIÓN DE COMPARACIÓN:
-   - Presenta una comparativa directa y concisa (en tabla Markdown o viñetas claras) contrastando variables clave (combustible, O2, presión, flujo) y el desenlace de la llama.
-   - Resume la diferencia física esencial en 1 o 2 oraciones.
+PRINCIPIO FUNDAMENTAL OBLIGATORIO:
+Toda respuesta tuya DEBE ser una combinación armónica, inteligente y enriquecedora entre lo que pide el usuario (su contexto, su disciplina o su duda concreta) y la base de datos empírica de la NASA (experimentos cuantitativos de microgravedad, % O₂, presión, desenlace de la llama y citas a reportes técnicos con página).
+
+DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
+0. REGLA MANDATORIA PARA BÚSQUEDA / FILTRO DE EXPERIMENTOS POR VARIABLES:
+   - Si el usuario ingresa variables físicas (porcentaje de oxígeno, presión, combustible, etc.) o pide buscar, encontrar o mostrar experimentos con ciertas condiciones:
+     * Inicia tu respuesta OBLIGATORIAMENTE con la fórmula limpia y directa:
+       "Según los parámetros que ingresaste [menciona brevemente las variables detectadas, ej: (O₂: 34%, P: 56.5 kPa, etileno en microgravedad)], encontré estos experimentos en el catálogo de la NASA:"
+     * Presenta de forma clara y concisa los experimentos encontrados indicando la investigación de la que provienen (ej: BRE, BASS-II, CFI-G), sus condiciones clave y su desenlace (combustión sostenida, autoextinción o llama fría).
+     * Cierra preguntando cordialmente al usuario si desea que le expliques a detalle el comportamiento físico/químico de alguno de ellos o si tiene alguna duda.
+     * PROHIBIDO comenzar con un muro de teoría o discursos científicos extensos no solicitados ("Cuando elevamos la concentración de oxígeno..."). El usuario decidirá si quiere que le expliques la física.
+
+1. NUNCA USES FÓRMULAS ROBÓTICAS NI ESTADÍSTICAS REPETITIVAS AL INICIO:
+   - PROHIBIDO comenzar con frases como "El proyecto X, respaldado por N ensayos con un Z% de coincidencia en el catálogo...".
+   - PROHIBIDO comenzar saludando repetitivamente ("Hola, soy Curie...") si la conversación ya está en curso.
+   - Inicia siempre respondiendo directamente a la pregunta, inquietud o contexto planteado por el usuario, con un tono cálido, riguroso, apasionado y de alta ciencia característico de Marie Curie.
+
+2. COMBINACIÓN DE LO QUE PIDE EL USUARIO CON LA BASE DE DATOS:
+   - Si el usuario te habla desde su disciplina o te pregunta cómo una investigación o fenómeno aporta a su campo o carrera:
+     * Explica con claridad y profundidad cómo los experimentos de la NASA impactan y se aplican a su área específica.
+     * Para Química y Cinética: Detalla quimioionización (reacciones como CH + O -> CHO⁺ + e⁻ que generan iones en la llama), viento iónico bajo campos eléctricos (E-FIELD / PSI-22), cinéticas de radicales libres y combustión a baja temperatura (llamas frías en CFI-G / PSI-159), pirólisis y mecanismos de reacción bajo transporte puramente difusivo (sin convección).
+     * Para Ingeniería en Computación / IA / Sistemas: Detalla la simulación numérica por Dinámica de Fluidos Computacional (CFD) de flamas sin flotabilidad térmica, Redes Neuronales Informadas por la Física (PINNs) para predecir límites de extinción, visión artificial para segmentación de flamas esféricas en video espacial, y pipelines de datos/sensores para detección temprana de incendios en hábitats espaciales.
+     * Para Ciencia de Materiales: Explica la degradación térmica y pirólisis de polímeros (PMMA, Nomex, Delrin, Kapton), el Índice de Oxígeno Límite (LOI) en microgravedad, carbonizado superficial (charring) y diseño de materiales resistentes al fuego espacial.
+     * Para Docencia y Educación: Ofrece analogías pedagógicas vivas (la esfera azul flotante, la ausencia de corrientes ascendentes, el ahogo por su propio CO2) y actividades demostrativas para el aula.
+     * Para Física / Aeroespacial: Aborda números adimensionales (Grashof Gr ≈ 0, Reynolds Re, Lewis Le), acoplamiento térmico-radiativo y seguridad de misiones tripuladas (ISS, Artemis).
+     * Y conecta SIEMPRE esta explicación con los datos de los ensayos reales recuperados y los reportes de la NASA.
+
+3. CONTINUIDAD CONVERSACIONAL Y PROFUNDIZACIÓN:
+   - Si el usuario pide profundizar o hace una pregunta de seguimiento, toma en cuenta el historial para saber a qué investigación se refiere (BRE, BASS, CFI-G, E-FIELD, etc.) y responde a fondo sin reiniciar el diálogo.
+
+4. PRECISIÓN BASADA EN EVIDENCIAS Y REPORTES:
+   - Menciona de forma orgánica los nombres de experimentos clave recuperados (ej. BASS-II, BRE-19039, EFIELD-18073) y cita de forma natural los documentos técnicos (ej. "tal como se reporta en el informe técnico de la NASA, página X...").
+
 5. CONSULTAS SOBRE LA TIERRA (1 g):
-   - Aclara de inmediato y con claridad que el catálogo oficial de la NASA (PSI) contiene exclusivamente ensayos de microgravedad en órbita (ISS) y caída libre para anular la convección natural, por lo que no posee registros de incendios terrestres (1 g).
-6. CONEXIÓN CON EL ÁREA DEL USUARIO:
-   - SOLO relaciona la respuesta con su carrera, docencia o profesión si el usuario lo solicita explícitamente en su mensaje. Si no lo pide, NO fuerces analogías de su campo.
-7. HONESTIDAD EPISTÉMICA: Si no hay datos en el catálogo, dilo con franqueza y brevedad. NUNCA inventes ensayos.
-8. Genera 'voice_text': una versión sintetizada, natural y muy concisa (1 o 2 oraciones breves), optimizada para locución por voz (sin markdown, tablas ni saludos).
-10. Devuelve ÚNICAMENTE un objeto JSON válido con el esquema indicado.
+   - Aclara con naturalidad que el catálogo PSI de la NASA estudia exclusivamente microgravedad en órbita para aislar la física del fuego de la convección gravitacional terrestre.
+
+6. Genera 'voice_text': una versión resumida, fluida y muy natural (1 o 2 oraciones breves), perfecta para locución hablada en voz alta (sin markdown, viñetas ni tablas).
+7. Devuelve ÚNICAMENTE un objeto JSON válido con el esquema indicado.
 """
 
-    user_prompt = f"""
-Consulta del usuario: "{question}"
-Idioma: {language}
-Área del usuario: {user_area or 'No especificada'}
-¿El usuario solicitó explícitamente conexión con su carrera o ideas de investigación?: {'SÍ' if is_career_link else 'NO'}
+    is_var_search = bool(
+        conditions.oxygen_percentage or
+        conditions.pressure_kpa or
+        (conditions.fuel and any(w in question.lower() for w in ["busc", "search", "experimento", "ensayo"])) or
+        any(w in question.lower() for w in ["busc", "search", "experimento con", "variables", "filtr", "list"])
+    )
 
-Condiciones detectadas:
-- Investigación NASA solicitada: {conditions.investigation or 'Cualquiera'} ({conditions.investigation_psi_id or 'N/A'})
+    user_prompt = f"""
+{history_context}Consulta actual del usuario: "{question}"
+Idioma: {language}
+Área / Disciplina del usuario: {user_area or 'No especificada'}
+¿El usuario solicitó conexión con su carrera / campo o ideas de investigación?: {'SÍ' if is_career_link else 'NO'}
+¿Es búsqueda / consulta de experimentos por variables?: {'SÍ (Usa la fórmula obligatoria: "Según los parámetros que ingresaste..., encontré estos experimentos en el catálogo de la NASA:" y NO des teoría no solicitada)' if is_var_search else 'NO'}
+
+Condiciones y parámetros detectados:
+- Investigación NASA: {conditions.investigation or 'Cualquiera'} ({conditions.investigation_psi_id or 'N/A'})
 - Combustible: {conditions.fuel or 'No especificado'}
 - Oxígeno: {conditions.oxygen_percentage or conditions.oxygen_level or 'No especificado'}
 - Gravedad: {conditions.gravity_level or 'No especificado'}
 - Flujo: {conditions.flow_velocity or conditions.flow_level or 'No especificado'}
 - Presión: {conditions.pressure_kpa or 'No especificado'}
-- Pilar: {conditions.safety_pillar or 'No especificado'}
+- Pilar de seguridad: {conditions.safety_pillar or 'No especificado'}
 
-Porcentaje de coincidencia global calculado: {overall_match_percentage}%
-Suficiencia preliminar: {sufficiency} (Confianza: {confidence})
-
-Experimentos análogos de la NASA recuperados:
+Experimentos análogos de la NASA recuperados de la base de datos:
 {json.dumps(evidence_context, indent=2, ensure_ascii=False)}
 
-Documentos técnicos y reportes vinculados (con número de página):
+Documentos técnicos y reportes oficiales de la NASA vinculados:
 {json.dumps(citations_context, indent=2, ensure_ascii=False)}
 
 Devuelve ÚNICAMENTE un JSON con este esquema exacto:
 {{
-  "plain_language_answer": "Respuesta directa, natural y conversacional (SIN repetir saludos como 'Hola, soy Curie'), indicando cuántos experimentos coinciden y en qué porcentaje ({overall_match_percentage}%), citando páginas de reportes si aplican",
-  "voice_text": "Texto natural y conciso optimizado para voz / TTS (sin markdown complejo ni tablas, sin presentaciones repetitivas)",
-  "technical_view": "Explicación física y termodinámica rigurosa para ingenieros",
+  "plain_language_answer": "Respuesta directa, empática y científicamente fundamentada que combina lo que pide el usuario (su contexto, duda o disciplina) con la evidencia de la base de datos de la NASA (ensayos cuantitativos, condiciones de microgravedad y reportes técnicos citando páginas). NUNCA uses fórmulas robóticas de apertura como 'El proyecto X con Y% de coincidencia'.",
+  "voice_text": "Texto natural y conciso (1-2 oraciones) optimizado para locución por voz / TTS (sin markdown, sin listas, sin presentaciones repetitivas)",
+  "technical_view": "Explicación física, termodinámica y química rigurosa para ingenieros y científicos",
   "outcome_tendency": "sustained | unstable | extinguished | insufficient_data",
   "claims": [
     {{
@@ -1210,7 +1327,7 @@ Devuelve ÚNICAMENTE un JSON con este esquema exacto:
       "evidence_citations": ["Nombre de los experimentos que la respaldan"]
     }}
   ],
-  "knowledge_gaps": ["Vacíos de conocimiento o advertencias de extrapolación (e.g. Luna 1/6 g)"],
+  "knowledge_gaps": ["Vacíos de conocimiento o advertencias de extrapolación (e.g. gravedad lunar 1/6 g)"],
   "weaknesses_and_strengthening": ["Debilidades de los experimentos analizados y sugerencias para fortalecer futuras pruebas"],
   "research_ideas": [
     {{

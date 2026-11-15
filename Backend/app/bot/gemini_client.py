@@ -506,8 +506,61 @@ def generate_heuristic_response(
         )
 
     # 2. Caso sin información / datos insuficientes (y no es consulta de proyecto ni de carrera)
-    elif (sufficiency == "NO_DATA" or not evidences) and not is_career_link:
-        if citations_list:
+    elif (sufficiency in ("NO_DATA", "INSUFFICIENT") or not evidences) and not is_career_link:
+        is_earth_query = bool(conditions.gravity_level and ("1 g" in conditions.gravity_level.lower() or "tierra" in conditions.gravity_level.lower()))
+        if is_earth_query:
+            if language == "es":
+                plain = (
+                    "### 🌍 Ensayos de Combustión en la Tierra (1 g) vs. Catálogo de la NASA\n\n"
+                    "En nuestro catálogo oficial de la **NASA Physical Science Informatics (PSI)**, todos los 3,798 ensayos "
+                    "registrados fueron diseñados y ejecutados exclusivamente en **microgravedad** (a bordo de la Estación Espacial Internacional "
+                    "o en torres de caída libre), por lo que **no disponemos de ensayos tabulares de incendios terrestres (1 g)**.\n\n"
+                    "#### 🔬 La Gran Diferencia Física:\n"
+                    "- **En la Tierra (1 g):** La gravedad terrestre produce flotabilidad térmica natural: el aire caliente y ligero asciende violentamente, "
+                    "creando la típica llama alargada en punta amarilla y succionando oxígeno fresco continuamente hacia la base de la reacción.\n"
+                    "- **En el Espacio (Microgravedad):** Al no haber empuje boyante ni peso, el fuego no sube; flota como una esfera azulada y quieta "
+                    "que respira únicamente por difusión molecular lenta.\n\n"
+                    "El objetivo central de los proyectos de la NASA (como ACME BRE, CFI-G o BASS) es aislar la física fundamental del fuego "
+                    "eliminando por completo las perturbaciones que genera la gravedad terrestre."
+                )
+                if citations_list:
+                    top_c = citations_list[0]
+                    plain += (
+                        f"\n\n📄 **Referencia Técnica de la NASA:**\n"
+                        f"En el reporte técnico '{top_c.document_name}' (Página {top_c.page_number}) los investigadores contrastan los hallazgos orbitales frente a la teoría en 1 g terrestre:\n"
+                        f"> \"{top_c.snippet[:200]}...\""
+                    )
+                voice = (
+                    "En el catálogo de la NASA todos nuestros ensayos se ejecutaron en microgravedad en la estación espacial, no dentro de la Tierra. "
+                    "En la Tierra la gravedad hace subir el aire caliente formando la típica llama en punta, mientras que en el espacio el fuego flota como una esfera azul."
+                )
+            else:
+                plain = (
+                    "### 🌍 Combustion Tests on Earth (1 g) vs. NASA Flight Catalog\n\n"
+                    "In our official **NASA Physical Science Informatics (PSI)** catalog, all 3,798 flight trials were conducted "
+                    "exclusively in **microgravity** (aboard the ISS or in drop towers). As a result, **we do not have tabular data for terrestrial 1 g fires**.\n\n"
+                    "#### 🔬 Key Physical Distinction:\n"
+                    "- **On Earth (1 g):** Gravity produces strong natural thermal buoyancy: hot gases surge upward, "
+                    "forming the classic elongated yellow flame and constantly pulling fresh oxygen into the reaction zone.\n"
+                    "- **In Space (Microgravity):** Without buoyancy, flames do not rise; they form quiet, spherical blue bubbles "
+                    "that breathe solely through slow molecular diffusion.\n\n"
+                    "NASA's primary scientific objective in projects like ACME BRE, CFI-G, and BASS is specifically to isolate combustion physics "
+                    "by removing the masking effects of Earth's gravity."
+                )
+                if citations_list:
+                    top_c = citations_list[0]
+                    plain += (
+                        f"\n\n📄 **Official NASA Reference:**\n"
+                        f"In technical report '{top_c.document_name}' (Page {top_c.page_number}) researchers compare microgravity data against terrestrial 1 g theory:\n"
+                        f"> \"{top_c.snippet[:200]}...\""
+                    )
+                voice = (
+                    "In NASA's database, all flight experiments were conducted in microgravity aboard the space station, not on Earth. "
+                    "On Earth, buoyancy creates upward pointing flames, whereas in zero gravity flames form spherical blue bubbles."
+                )
+            tech = "Consulta sobre 1 g / gravedad terrestre. Vacío de catálogo: repositorio exclusivo de microgravedad (ISS / caída libre)."
+            outcome = "insufficient_data"
+        elif citations_list:
             top_c = citations_list[0]
             if language == "es":
                 plain = (

@@ -378,7 +378,8 @@ def test_assistant_followup_mini_summary_of_shown_experiments(client, populated_
     # Debe contener la estructura de mini resumen
     assert "### 💡 Mini Resumen: ¿De qué tratan y por qué coinciden con tu búsqueda?" in ans
     assert "#### 1. ¿De qué tratan en esencia estos ensayos" in ans
-    assert "#### 2. ¿Por qué coinciden exactamente con tus criterios de búsqueda?" in ans
+    assert "#### 2. Resumen Específico de Cada Ensayo Mostrado:" in ans
+    assert "#### 3. ¿Por qué coinciden exactamente con tus criterios de búsqueda?" in ans
     assert "Entorno fuera de la Tierra (Microgravedad)" in ans
     assert "Oxígeno Alto" in ans
     assert "Presión Media de Cabina" in ans
@@ -390,6 +391,63 @@ def test_assistant_followup_mini_summary_of_shown_experiments(client, populated_
     assert "cumple con una coincidencia del" not in ans
     assert followup_data["ui_action"] is None
     assert followup_data["outcome_tendency"] == "summary_provided"
+
+
+def test_assistant_earth_gravity_inquiry_honesty(client, populated_dataset_for_bot):
+    """Verifica que una consulta solicitando incendios en la Tierra (1 g):
+    1. Detecte correctamente '1 g'.
+    2. No devuelva falsos positivos de microgravedad fingiendo que coinciden.
+    3. Explique con honestidad científica que el catálogo de NASA PSI es exclusivo de microgravedad.
+    4. Explique la diferencia física entre la flotabilidad en la Tierra y la difusión en microgravedad.
+    """
+    res = client.post("/api/assistant/ask", json={
+        "question": "quiero que me muestre experimentos que se hayan realizado cuando el incendio suceda siempre dentro de la tierra",
+        "language": "es"
+    })
+    assert res.status_code == 200
+    data = res.json()
+
+    assert data["detected_conditions"]["gravity_level"] == "1 g"
+    assert data["sufficiency_status"] in ("NO_DATA", "INSUFFICIENT")
+    assert len(data["evidence_used"]) == 0
+
+    ans = data["plain_language_answer"]
+    assert "Ensayos de Combustión en la Tierra (1 g) vs. Catálogo de la NASA" in ans
+    assert "microgravedad" in ans
+    assert "flotabilidad" in ans
+
+
+def test_assistant_followup_explain_each_trial_colloquial(client, populated_dataset_for_bot):
+    """Verifica que la frase exacta del usuario:
+    'sí pero quiero que me expliques cada uno de los experimentos que me estás mostrando como un mini resumen'
+    se reconozca como intención de mini resumen, no como confirmación de reporte ni como nueva búsqueda,
+    y devuelva el resumen de cada ensayo."""
+    init_res = client.post("/api/assistant/session/start", json={"language": "es"})
+    session_id = init_res.json()["session_id"]
+
+    # 1. Búsqueda previa
+    client.post("/api/assistant/ask", json={
+        "session_id": session_id,
+        "question": "¿Cómo se comporta el etileno en microgravedad con alto oxígeno?",
+        "language": "es"
+    })
+
+    # 2. Pregunta de seguimiento exacta del usuario
+    res = client.post("/api/assistant/ask", json={
+        "session_id": session_id,
+        "question": "sí pero quiero que me expliques cada uno de los experimentos que me estás mostrando como un mini resumen",
+        "language": "es"
+    })
+    assert res.status_code == 200
+    data = res.json()
+
+    ans = data["plain_language_answer"]
+    assert "### 💡 Mini Resumen: ¿De qué tratan y por qué coinciden con tu búsqueda?" in ans
+    assert "#### 2. Resumen Específico de Cada Ensayo Mostrado:" in ans
+    assert "cumple con una coincidencia del" not in ans
+    assert data["ui_action"] is None
+    assert data["outcome_tendency"] == "summary_provided"
+
 
 
 

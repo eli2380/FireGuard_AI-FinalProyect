@@ -221,14 +221,22 @@ def retrieve_relevant_evidences(
 
         # 3. Nivel de Gravedad (peso 25%)
         if conditions.gravity_level and ev.gravity_level:
-            is_micro_query = "micro" in conditions.gravity_level.lower() or "cero" in conditions.gravity_level.lower()
-            is_micro_ev = "micro" in ev.gravity_level.lower()
+            is_micro_query = "micro" in conditions.gravity_level.lower() or "cero" in conditions.gravity_level.lower() or "espacio" in conditions.gravity_level.lower()
+            is_earth_query = "1 g" in conditions.gravity_level.lower() or "tierra" in conditions.gravity_level.lower()
+            is_micro_ev = "micro" in str(ev.gravity_level).lower()
+            is_earth_ev = "1 g" in str(ev.gravity_level).lower() or "tierra" in str(ev.gravity_level).lower()
+
             if is_micro_query and is_micro_ev:
                 score += 25.0
-            elif conditions.gravity_level.lower() in ev.gravity_level.lower():
+            elif is_earth_query and is_earth_ev:
                 score += 25.0
-            elif is_micro_query and ("1 g" in ev.gravity_level.lower() or "tierra" in ev.gravity_level.lower()):
-                # Penalización severa si se solicitó fuera de la tierra y el ensayo es en tierra (1 g)
+            elif conditions.gravity_level.lower() in str(ev.gravity_level).lower():
+                score += 25.0
+            elif is_micro_query and is_earth_ev:
+                # Penalización si se solicitó fuera de la tierra y el ensayo es en tierra (1 g)
+                score -= 40.0
+            elif is_earth_query and is_micro_ev:
+                # Penalización severa si se solicitó dentro de la tierra y el ensayo es en microgravedad
                 score -= 40.0
 
         # 4. Presión Ambiental / Cabina (peso 20%)
@@ -306,7 +314,9 @@ def retrieve_relevant_evidences(
             scored_candidates.append((70.0, 85, ev))
 
     # Si es una consulta general de orientación, carrera o catálogo y no hubo coincidencia estricta
-    if not scored_candidates and all_evidences and any(w in question.lower() for w in ["experimento", "experimentos", "investigacion", "investigaciones", "carrera", "estudio", "aplicar", "aprender"]):
+    is_earth_search = bool(conditions.gravity_level and ("1 g" in conditions.gravity_level.lower() or "tierra" in conditions.gravity_level.lower()))
+    is_lunar_search = bool(conditions.gravity_level and ("1/6" in conditions.gravity_level or "lunar" in conditions.gravity_level.lower()))
+    if not scored_candidates and all_evidences and not is_earth_search and not is_lunar_search and any(w in question.lower() for w in ["experimento", "experimentos", "investigacion", "investigaciones", "carrera", "estudio", "aplicar", "aprender"]):
         for ev in all_evidences[:max_count]:
             scored_candidates.append((30.0, 50, ev))
 
@@ -377,6 +387,10 @@ def retrieve_relevant_evidences(
         term_matches = sum(1 for w in words if w in content_lower)
         c_score += term_matches * 3.0
 
+        # Si se consultó sobre la Tierra (1 g), priorizar reportes que explican la comparación con 1 g
+        if is_earth_search and any(term in content_lower for term in ["1-g", "1 g", "terrestrial", "normal gravity", "tierra"]):
+            c_score += 45.0
+
         if c_score > 0:
             scored_chunks.append((c_score, chunk))
 
@@ -409,6 +423,12 @@ def retrieve_relevant_evidences(
                 "Vacío de datos crítico: Todavía NO existen datos empíricos de combustión en gravedad parcial lunar (1/6 g). "
                 "Los datos disponibles provienen de microgravedad en caída libre (ISS); la NASA aún no cuenta con ensayos en la superficie lunar."
             )
+
+    # Alerta especial para gravedad terrestre (1 g)
+    if is_earth_search and not any("1 g" in str(e.key_variables.get("gravity_level")) or "tierra" in str(e.key_variables.get("gravity_level")).lower() for e in evidences_used):
+        knowledge_gaps.append(
+            "Vacío de catálogo: Todos los 3,798 ensayos tabulares del catálogo oficial de la NASA (PSI) corresponden exclusivamente a microgravedad orbital o caída libre. La base de datos no contiene ensayos cuantitativos tabulares en gravedad terrestre (1 g), ya que la misión de la NASA es estudiar el fuego en el espacio."
+        )
 
     if not evidences_used and not document_citations:
         sufficiency = "NO_DATA"

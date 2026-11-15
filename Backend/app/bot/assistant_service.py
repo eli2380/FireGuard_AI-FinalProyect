@@ -526,6 +526,54 @@ def ask_fireguard_assistant(
             raw_press = shown_evidences[0].key_variables.get("pressure_kpa") or last_resp.detected_conditions.pressure_kpa
             press_val = f"{float(raw_press):.1f} kPa" if raw_press is not None else "101.3 kPa"
 
+            exp_breakdown_lines = []
+            for ev in shown_evidences:
+                e_name = ev.experiment_name
+                e_fuel = ev.key_variables.get("fuel") or fuel_label
+                e_o2 = ev.key_variables.get("oxygen_percentage")
+                e_press = ev.key_variables.get("pressure_kpa")
+                e_out = str(ev.key_variables.get("outcome") or "observado").lower()
+                o2_str = f"{float(e_o2):.1f}% O₂" if e_o2 is not None else "O₂ de prueba"
+                p_str = f"{float(e_press):.1f} kPa" if e_press is not None else "Presión de cabina (~101.3 kPa)"
+
+                if "extinguish" in e_out or "quench" in e_out or "apagada" in e_out or "autoextinguida" in e_out:
+                    out_desc = "Autoextinción por asfixia radiativa (la acumulación de CO₂ enfrió y sofocó la flama esférica al no haber corrientes que renueven el aire)."
+                elif "sustained" in e_out or "sostenida" in e_out or "estable" in e_out:
+                    out_desc = "Combustión sostenida esférica estable (el flujo difusivo molecular fue suficiente para mantener la llama encendida)."
+                elif "unstable" in e_out:
+                    out_desc = "Régimen oscilante o inestable cerca del límite de extinción."
+                else:
+                    out_desc = f"Desenlace observado: {e_out}."
+
+                exp_breakdown_lines.append(
+                    f"* **{e_name} ({e_fuel}):** Ensayado con {o2_str} y {p_str}. {out_desc}"
+                )
+            exp_breakdown_text = "\n".join(exp_breakdown_lines)
+
+            exp_breakdown_lines_en = []
+            for ev in shown_evidences:
+                e_name = ev.experiment_name
+                e_fuel = ev.key_variables.get("fuel") or fuel_label
+                e_o2 = ev.key_variables.get("oxygen_percentage")
+                e_press = ev.key_variables.get("pressure_kpa")
+                e_out = str(ev.key_variables.get("outcome") or "observed").lower()
+                o2_str = f"{float(e_o2):.1f}% O₂" if e_o2 is not None else "test O₂"
+                p_str = f"{float(e_press):.1f} kPa" if e_press is not None else "standard cabin pressure"
+
+                if "extinguish" in e_out or "quench" in e_out:
+                    out_desc = "Self-extinguished via radiative cooling (CO₂ buildup starved and cooled the spherical flame without convective draft)."
+                elif "sustained" in e_out:
+                    out_desc = "Stable spherical sustained combustion (molecular diffusion balanced heat losses)."
+                elif "unstable" in e_out:
+                    out_desc = "Oscillating or unstable regime near extinction boundary."
+                else:
+                    out_desc = f"Observed outcome: {e_out}."
+
+                exp_breakdown_lines_en.append(
+                    f"* **{e_name} ({e_fuel}):** Tested with {o2_str} and {p_str}. {out_desc}"
+                )
+            exp_breakdown_text_en = "\n".join(exp_breakdown_lines_en)
+
             if language == "en":
                 ped_text = (
                     ped_info.get("summary_en")
@@ -538,7 +586,9 @@ def ask_fireguard_assistant(
                     f"{ped_text}\n\n"
                     f"In these specific runs, NASA tested **{fuel_label}** in microgravity. Without gravitational buoyancy, "
                     f"hot gases do not rise, forming spherical flames where oxygen transport relies exclusively on slow molecular diffusion.\n\n"
-                    f"#### 2. Why do they match your search criteria?\n"
+                    f"#### 2. Specific Summary of Each Shown Trial:\n"
+                    f"{exp_breakdown_text_en}\n\n"
+                    f"#### 3. Why do they match your search criteria?\n"
                     f"They directly satisfy each parameter you requested:\n"
                     f"- **Off-Earth Environment (Microgravity):** Executed aboard the ISS in real microgravity (\\(g \\approx 0\\)), eliminating convective draft.\n"
                     f"- **High Oxygen:** Evaluated under elevated oxygen concentrations ({o2_val} O₂) to assess flammability safety margins.\n"
@@ -561,7 +611,9 @@ def ask_fireguard_assistant(
                     f"{ped_text}\n\n"
                     f"En estos ensayos específicos, la NASA evaluó muestras de combustible (**{fuel_label}**) en un entorno donde **la gravedad no genera corrientes de convección**. "
                     f"Al no subir el aire caliente, el fuego se mantiene en forma esférica y el transporte de oxígeno hacia la zona de reacción ocurre únicamente por difusión molecular muy lenta.\n\n"
-                    f"#### 2. ¿Por qué coinciden exactamente con tus criterios de búsqueda?\n"
+                    f"#### 2. Resumen Específico de Cada Ensayo Mostrado:\n"
+                    f"{exp_breakdown_text}\n\n"
+                    f"#### 3. ¿Por qué coinciden exactamente con tus criterios de búsqueda?\n"
                     f"Coinciden punto por punto con los parámetros que especificaste por las siguientes razones técnicas:\n"
                     f"- **Entorno fuera de la Tierra (Microgravedad):** Todos estos ensayos se ejecutaron a bordo de la Estación Espacial Internacional (ISS) en condiciones de microgravedad real (\\(g \\approx 0\\)), anulando la flotabilidad térmica.\n"
                     f"- **Oxígeno Alto:** Se probaron concentraciones de oxígeno elevadas ({o2_val} O₂), explorando los límites críticos donde el material podría arder con mayor facilidad en atmósferas enriquecidas.\n"
@@ -595,6 +647,66 @@ def ask_fireguard_assistant(
                 document_citations=last_resp.document_citations,
                 knowledge_gaps=[],
                 weaknesses_and_strengthening=last_resp.weaknesses_and_strengthening,
+                model_used="curie-dialogue-manager",
+                applied_persona=session.get("applied_persona"),
+                fallback_occurred=False,
+                models_attempted=[]
+            )
+            session["last_response"] = resp
+            session["history"].append({
+                "sender": "bot",
+                "text": resp.plain_language_answer,
+                "voice_text": resp.voice_text,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "applied_persona": resp.applied_persona
+            })
+            return resp
+        else:
+            if language == "en":
+                summary_text = (
+                    "### 💡 Mini Summary: Key NASA Combustion Flight Experiments\n\n"
+                    "Since all flight experiments in NASA's Physical Science Informatics (PSI) repository were conducted "
+                    "in **microgravity** aboard the ISS (not on Earth), here is an overview of the core NASA projects you can explore:\n\n"
+                    "1. **ACME BRE (PSI-20) — Burning Rate Emulator:** Tested gaseous ethylene through porous burners to simulate how solid plastics (PMMA, Nylon) melt and burn in space without gravity, proving self-extinction occurs when airflow ceases.\n"
+                    "2. **ACME CFI-G (PSI-159) — Cool Flames with Gases:** Discovered invisible, low-temperature 'cool flames' (300–600 °C) in zero gravity that can persist silently after bright visible flame extinction.\n"
+                    "3. **BASS-II (PSI-25) — Burning of Solids:** Evaluated how spacecraft fabrics and acrylic sheets propagate flame when subjected to gentle ventilation breezes on the ISS.\n\n"
+                    "> 📌 **Key Takeaway:** In microgravity, flames form quiet spherical bubbles that starve unless artificial cabin ventilation supplies fresh oxygen."
+                )
+                summary_voice = "NASA's repository focuses on microgravity flight experiments like BRE, CFI-G, and BASS, where flames burn as quiet spherical bubbles."
+            else:
+                summary_text = (
+                    "### 💡 Mini Resumen: Principales Experimentos de Combustión de la NASA\n\n"
+                    "Dado que en el repositorio de la NASA todos los ensayos de vuelo se realizaron en **microgravedad** "
+                    "a bordo de la Estación Espacial Internacional (no dentro de la Tierra), aquí tienes un mini resumen de las investigaciones insignia:\n\n"
+                    "1. **ACME BRE (PSI-20) — Emulador de Tasa de Quemado:** Utilizó quemadores porosos de gas para simular con precisión cómo se queman plásticos espaciales (acrílico, nylon) en microgravedad y demostró que se autoextinguen si no hay flujo de aire.\n"
+                    "2. **ACME CFI-G (PSI-159) — Llamas Frías con Gases:** Descubrió que en gravedad cero existen 'llamas frías' invisibles (300 °C a 600 °C) que siguen ardiendo sin luz visible tras apagarse la llama brillante.\n"
+                    "3. **BASS-II (PSI-25) — Combustión y Supresión de Sólidos:** Probó muestras reales de telas de trajes y acrílicos en conductos de ventilación de la ISS, demostrando que una brisa suave puede mantener el fuego propagándose.\n\n"
+                    "> 📌 **Conclusión clave:** En microgravedad el fuego forma esferas azules sin corrientes ascendentes; sin ventilación forzada que renueve el oxígeno, la flama se ahoga con su propio dióxido de carbono."
+                )
+                summary_voice = "Los experimentos insignia de la NASA son BRE, CFI-G y BASS, donde se demostró que en microgravedad el fuego flota en esferas y se autoextingue sin ventilación forzada."
+
+            resp = AssistantAskResponse(
+                session_id=session_id,
+                language=language,
+                user_area=user_area,
+                question=request.question,
+                detected_conditions=conditions,
+                active_filters={},
+                sufficiency_status="SUFFICIENT",
+                confidence="HIGH",
+                overall_match_percentage=100,
+                plain_language_answer=summary_text,
+                voice_text=summary_voice,
+                technical_view="Mini resumen pedagógico de las principales investigaciones de microgravedad de la NASA PSI (BRE, CFI-G, BASS).",
+                outcome_tendency="summary_provided",
+                matched_evidence_ids=[],
+                ui_action=None,
+                research_ideas=[],
+                claims=[],
+                evidence_used=[],
+                document_citations=[],
+                knowledge_gaps=[],
+                weaknesses_and_strengthening=[],
                 model_used="curie-dialogue-manager",
                 applied_persona=session.get("applied_persona"),
                 fallback_occurred=False,

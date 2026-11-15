@@ -307,3 +307,41 @@ def test_assistant_career_followup_no_intro_repetition(client, populated_dataset
     assert "En la Tierra, el fuego siempre busca subir" not in answer
 
 
+def test_assistant_structured_multicondition_experiment_search(client, populated_dataset_for_bot):
+    """Verifica que una búsqueda paramétrica compleja (oxígeno alto, combustión baja, presión media, fuera de la tierra):
+    1. Extraiga gravedad Microgravedad (sin confundir 'fuera de la tierra' con 1 g).
+    2. Entregue porcentaje de coincidencia específico por experimento.
+    3. Ofrezca resumen individual detallado de cada ensayo.
+    4. Evalué comparativamente los ensayos.
+    5. No repita la introducción elemental de 'En la Tierra el fuego busca subir...'.
+    6. Genere la acción de interfaz SHOW_CHART con los puntos de datos comparativos.
+    """
+    res = client.post("/api/assistant/ask", json={
+        "question": "me gustaría centrarme en proyectos que tengan un oxígeno alto pero una combustión baja y una presión media que sean experimentos que se hayan realizado fuera de la tierra",
+        "language": "es"
+    })
+    assert res.status_code == 200
+    data = res.json()
+
+    # Detección de condiciones
+    conds = data["detected_conditions"]
+    assert conds["gravity_level"] == "Microgravity"
+    assert conds["outcome_filter"] == "extinguished"
+
+    # Estructura del mensaje en 4 fases
+    plain = data["plain_language_answer"]
+    assert "En la Tierra, el fuego siempre busca subir" not in plain
+    assert "### 🎯 Experimentos de la NASA Encontrados" in plain
+    assert "cumple con una coincidencia del" in plain
+    assert "%" in plain
+    assert "### 🔬 Resumen Específico de Cada Ensayo" in plain
+    assert "### ⚖️ Evaluación Comparativa de los Ensayos" in plain
+
+    # Gráfica reactiva emitida
+    assert data["ui_action"] is not None
+    assert data["ui_action"]["action_type"] == "SHOW_CHART"
+    assert len(data["ui_action"]["data_points"]) >= 2
+    assert "Oxígeno" in data["ui_action"]["y_label"] or "O2" in data["ui_action"]["y_label"]
+
+
+

@@ -15,9 +15,11 @@ class DetectedConditions(BaseModel):
     oxygen_percentage: Optional[float] = None
     oxygen_level: Optional[str] = None
     pressure_kpa: Optional[float] = None
+    pressure_level: Optional[str] = None
     flow_velocity: Optional[str] = None
     flow_level: Optional[str] = None
     gravity_level: Optional[str] = None
+    outcome_filter: Optional[str] = None  # 'extinguished', 'sustained', 'unstable', 'low_combustion'
     safety_pillar: Optional[str] = None  # Prevention, Detection, Suppression
     items: list[ConditionItem] = []
 

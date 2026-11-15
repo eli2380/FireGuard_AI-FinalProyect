@@ -649,57 +649,181 @@ def generate_heuristic_response(
             tech = f"Conexión interdisciplinaria orientada a {area_title}. {adaptive['technical_focus']}."
 
         elif language == "es":
-            plain = (
-                f"### 🔥 Dinámica de la Flama en Microgravedad\n\n"
-                f"En la Tierra, el fuego siempre busca subir formando una llama en punta amarilla porque el aire caliente es más ligero que el frío (convección). "
-                f"En el espacio y en microgravedad, el fuego no sube: flota como una suave burbuja esférica azulada que 'respira' oxígeno muy lentamente por difusión molecular.\n\n"
-                f"#### 📊 Evidencia Experimental de la NASA ({overall_match_percentage}% de coincidencia)\n"
-                f"* **Ensayos coincidentes:** {exp_citations}\n"
-                f"* **Condiciones probadas:** Combustible **{fuel_name}** bajo **{grav_name}** con **{o2_desc}**.\n"
-                f"* **Comportamiento observado:** **{tendency_text}**."
-            )
-            voice = (
-                f"En microgravedad el fuego no sube: flota como una burbuja azulada que respira oxígeno muy despacio. "
-                f"Con {fuel_name} en {grav_name}, los experimentos de la NASA muestran que {tendency_text}."
-            )
-            if citations_list:
-                top_c = citations_list[0]
-                plain += (
-                    f"\n\n#### 📄 Reporte Oficial de la NASA\n"
-                    f"En el reporte técnico '{top_c.document_name}' (Página {top_c.page_number}) se destaca:\n"
-                    f"> \"{top_c.snippet[:160]}...\""
+            # 1. Introducción con coincidencia específica por experimento
+            intro_lines = [
+                f"### 🎯 Experimentos de la NASA Encontrados\n\n"
+                f"Encontré **{len(evidences)} ensayos en el catálogo oficial de la NASA** que cumplen con tus criterios de búsqueda:\n\n"
+            ]
+            for ev in evidences[:3]:
+                ev_fuel = ev.key_variables.get("fuel") or fuel_name
+                ev_o2 = ev.key_variables.get("oxygen_percentage")
+                ev_p = ev.key_variables.get("pressure_kpa")
+                ev_grav = ev.key_variables.get("gravity_level") or "Microgravedad"
+                ev_out = ev.key_variables.get("outcome") or "observado"
+
+                details_list = [f"entorno {ev_grav}"]
+                if ev_o2 is not None:
+                    details_list.append(f"{ev_o2}% O2")
+                if ev_p is not None:
+                    details_list.append(f"{ev_p} kPa")
+                details_list.append(f"desenlace: {ev_out}")
+                details_str = ", ".join(details_list)
+
+                inv_str = f" (Proyecto {ev.investigation})" if ev.investigation else ""
+                intro_lines.append(f"* El experimento **{ev.experiment_name}**{inv_str} cumple con una coincidencia del **{ev.match_percentage}%** ({details_str}).\n")
+
+            # 2. Resumen específico de cada experimento individual
+            detail_lines = [
+                f"\n### 🔬 Resumen Específico de Cada Ensayo\n\n"
+            ]
+            for i, ev in enumerate(evidences[:3], 1):
+                ev_fuel = ev.key_variables.get("fuel") or "Combustible analizado"
+                ev_o2 = f"{ev.key_variables.get('oxygen_percentage')}% O2" if ev.key_variables.get("oxygen_percentage") is not None else "Ambiente enriquecido"
+                ev_p = f"{ev.key_variables.get('pressure_kpa')} kPa" if ev.key_variables.get("pressure_kpa") is not None else "Ambiente de cabina (101.3 kPa)"
+                ev_flow = f"{ev.key_variables.get('flow_velocity_cms')} cm/s" if ev.key_variables.get("flow_velocity_cms") is not None else "0 cm/s (sin flujo / difusivo)"
+                ev_out = str(ev.key_variables.get("outcome") or "observado").lower()
+                ev_grav = ev.key_variables.get("gravity_level") or "Microgravedad"
+                inv_name = ev.investigation or "NASA Physical Science Informatics"
+
+                if "extinguish" in ev_out or "apag" in ev_out:
+                    behavior_desc = (
+                        "La llama experimentó autoextinción suave por asfixia radiativa. En microgravedad, al anularse la flotabilidad, "
+                        "los gases de combustión envuelven la flama e impiden la llegada continua de oxidante fresco, enfriándola hasta su apagado."
+                    )
+                elif "sustain" in ev_out or "sosten" in ev_out:
+                    behavior_desc = (
+                        "La llama se mantuvo en combustión sostenida de forma estable. El aporte difusivo molecular fue suficiente "
+                        "para sostener la reacción química esférica sin apagarse."
+                    )
+                elif "unstable" in ev_out or "inest" in ev_out:
+                    behavior_desc = (
+                        "La combustión exhibió un régimen inestable y oscilatorio, alternando entre pulsaciones térmicas y pérdida de calor radiativo."
+                    )
+                else:
+                    behavior_desc = (
+                        "Combustión en régimen difusivo puro dominada por el balance térmico y transporte molecular sin convección."
+                    )
+
+                detail_lines.append(
+                    f"#### {i}. {ev.experiment_name} — Proyecto {inv_name}\n"
+                    f"* **Combustible / Material:** {ev_fuel}\n"
+                    f"* **Condiciones Probadas:** {ev_grav} | {ev_o2} | {ev_p} | Flujo: {ev_flow}\n"
+                    f"* **Comportamiento Físico:** {behavior_desc}\n\n"
                 )
 
+            # 3. Evaluación comparativa cruzada entre los ensayos
+            comp_lines = [
+                f"### ⚖️ Evaluación Comparativa de los Ensayos\n\n"
+            ]
+            names_str = ", ".join([f"**{e.experiment_name}**" for e in evidences[:3]])
+            first_p = evidences[0].key_variables.get('pressure_kpa') or '101.3'
+            comp_lines.append(
+                f"Al evaluar comparativamente {names_str}:\n\n"
+                f"* **Influencia de la Presión y Concentración de Oxígeno:** "
+                f"A presiones moderadas de cabina ({first_p} kPa) y niveles de O2 elevados, "
+                f"la cinética química posee alta reactividad inicial. No obstante, al encontrarse en microgravedad, la ausencia de corrientes de aire convectivas "
+                f"restringe el intercambio de masa a pura difusión molecular.\n"
+                f"* **Estabilidad y Tasa de Combustión:** "
+                f"Los ensayos evidencian que {'la llama tiende a autoextinguirse cuando no existe ventilación forzada que renueve el oxígeno' if outcome == 'extinguished' else 'la llama logra estabilidad esférica balanceando la pérdida radiativa con el flujo difusivo'}.\n"
+                f"* **Lección de Seguridad para Hábitats Espaciales:** "
+                f"La extinción espontánea sin flujo demuestra que cortar la ventilación del módulo es la maniobra primaria de contención ante conatos de fuego en naves espaciales.\n"
+            )
+
+            # 4. Documentación Oficial
+            doc_lines = []
+            if citations_list:
+                top_c = citations_list[0]
+                doc_lines.append(
+                    f"\n### 📄 Reporte Oficial de la NASA\n"
+                    f"En el reporte técnico oficial '{top_c.document_name}' (Página {top_c.page_number}) se documenta:\n"
+                    f"> \"{top_c.snippet[:180]}...\"\n"
+                )
+
+            plain = "".join(intro_lines) + "".join(detail_lines) + "".join(comp_lines) + "".join(doc_lines)
+            top_name = evidences[0].experiment_name
+            top_pct = evidences[0].match_percentage
+            voice = (
+                f"Encontré {len(evidences)} experimentos en microgravedad que cumplen con tus criterios de búsqueda. "
+                f"El ensayo {top_name} tiene un {top_pct}% de coincidencia. "
+                f"Tienes en pantalla el desglose individual de cada experimento, su comparación de variables y la gráfica de resultados."
+            )
             tech = (
-                f"Análisis termofísico comparativo (coincidencia global: {overall_match_percentage}%). "
-                f"Régimen difusivo caracterizado por número de Grashof Gr << 1 y Péclet Pe dependiente de la ventilación forzada. "
-                f"En ausencia de convección natural, el enfriamiento radiativo por esferas de hollín domina sobre la disipación convectiva."
+                f"Evaluación comparativa empírica de {len(evidences)} ensayos de NASA PSI. "
+                f"Régimen difusivo espacial (Gr = 0) y cinética de extinción radiativa en microgravedad."
             )
         else:
-            plain = (
-                f"### 🔥 Microgravity Flame Dynamics\n\n"
-                f"On Earth, flames stretch upward into tall yellow teardrops because warm air is lighter and rises (buoyancy). "
-                f"In zero gravity, fire does not rise: it floats as a gentle, spherical blue bubble breathing oxygen slowly by diffusion.\n\n"
-                f"#### 📊 NASA Flight Evidence ({overall_match_percentage}% match)\n"
-                f"* **Matched trials:** {exp_citations}\n"
-                f"* **Tested parameters:** Fuel **{fuel_name}** in **{grav_name}** at **{o2_desc}**.\n"
-                f"* **Observed outcome:** **{tendency_text}**."
-            )
-            voice = (
-                f"In microgravity flames float like blue spheres breathing oxygen slowly. "
-                f"With {fuel_name} in {grav_name}, NASA trials show that {tendency_text}."
-            )
-            if citations_list:
-                top_c = citations_list[0]
-                plain += (
-                    f"\n\n#### 📄 Official NASA Technical Report\n"
-                    f"In official report '{top_c.document_name}' (Page {top_c.page_number}) it is documented:\n"
-                    f"> \"{top_c.snippet[:160]}...\""
+            # English version
+            intro_lines = [
+                f"### 🎯 NASA Flight Experiments Found\n\n"
+                f"I found **{len(evidences)} NASA flight trials** meeting your search criteria:\n\n"
+            ]
+            for ev in evidences[:3]:
+                ev_fuel = ev.key_variables.get("fuel") or fuel_name
+                ev_o2 = ev.key_variables.get("oxygen_percentage")
+                ev_p = ev.key_variables.get("pressure_kpa")
+                ev_grav = ev.key_variables.get("gravity_level") or "Microgravity"
+                ev_out = ev.key_variables.get("outcome") or "observed"
+
+                details_list = [f"environment: {ev_grav}"]
+                if ev_o2 is not None:
+                    details_list.append(f"{ev_o2}% O2")
+                if ev_p is not None:
+                    details_list.append(f"{ev_p} kPa")
+                details_list.append(f"outcome: {ev_out}")
+                details_str = ", ".join(details_list)
+
+                inv_str = f" (Project {ev.investigation})" if ev.investigation else ""
+                intro_lines.append(f"* Experiment **{ev.experiment_name}**{inv_str} matches with **{ev.match_percentage}%** ({details_str}).\n")
+
+            detail_lines = [
+                f"\n### 🔬 Detailed Analysis of Each Trial\n\n"
+            ]
+            for i, ev in enumerate(evidences[:3], 1):
+                ev_fuel = ev.key_variables.get("fuel") or "Tested fuel"
+                ev_o2 = f"{ev.key_variables.get('oxygen_percentage')}% O2" if ev.key_variables.get("oxygen_percentage") is not None else "Enriched"
+                ev_p = f"{ev.key_variables.get('pressure_kpa')} kPa" if ev.key_variables.get("pressure_kpa") is not None else "Cabin ambient (101.3 kPa)"
+                ev_flow = f"{ev.key_variables.get('flow_velocity_cms')} cm/s" if ev.key_variables.get("flow_velocity_cms") is not None else "0 cm/s (quiescent)"
+                ev_out = str(ev.key_variables.get("outcome") or "observed").lower()
+                ev_grav = ev.key_variables.get("gravity_level") or "Microgravity"
+                inv_name = ev.investigation or "NASA PSI"
+
+                behavior_desc = (
+                    "Radiative extinction occurred due to lack of buoyancy-driven oxidizer refreshment."
+                    if "extinguish" in ev_out else
+                    "Stable spherical combustion supported by molecular diffusion."
                 )
 
+                detail_lines.append(
+                    f"#### {i}. {ev.experiment_name} — Project {inv_name}\n"
+                    f"* **Fuel / Material:** {ev_fuel}\n"
+                    f"* **Tested Conditions:** {ev_grav} | {ev_o2} | {ev_p} | Flow: {ev_flow}\n"
+                    f"* **Physical Dynamic:** {behavior_desc}\n\n"
+                )
+
+            comp_lines = [
+                f"### ⚖️ Cross-Trial Comparative Assessment\n\n"
+                f"* **Oxygen & Pressure Sensitivity:** In microgravity at cabin pressures, molecular diffusion limits reaction rates in the absence of ventilation.\n"
+                f"* **Flight Safety Implications:** Cutting cabin forced airflow remains the primary intervention to induce flame self-extinction.\n"
+            ]
+
+            doc_lines = []
+            if citations_list:
+                top_c = citations_list[0]
+                doc_lines.append(
+                    f"\n### 📄 Official NASA Technical Report\n"
+                    f"In official report '{top_c.document_name}' (Page {top_c.page_number}) it is documented:\n"
+                    f"> \"{top_c.snippet[:180]}...\"\n"
+                )
+
+            plain = "".join(intro_lines) + "".join(detail_lines) + "".join(comp_lines) + "".join(doc_lines)
+            top_name = evidences[0].experiment_name
+            top_pct = evidences[0].match_percentage
+            voice = (
+                f"I found {len(evidences)} microgravity experiments matching your criteria, led by {top_name} with {top_pct}% match. "
+                f"You have the individual breakdown and comparison chart on screen."
+            )
             tech = (
-                f"Comparative thermophysical analysis (overall match: {overall_match_percentage}%). "
-                f"Diffusive regime characterized by Grashof Gr << 1 and Péclet Pe dependent on forced flow."
+                f"Empirical comparative assessment across {len(evidences)} NASA PSI trials in pure microgravity diffusion."
             )
 
         for ev in evidences[:3]:
@@ -896,7 +1020,14 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, PEDAGÓGICA Y PERSONALIZACIÓN:
 6. Identifica las debilidades de los experimentos analizados y vacíos (e.g. falta de datos en Luna 1/6 g).
 7. Si citas reportes o papers, CITA SIEMPRE el nombre exacto del documento y la página/slide.
 8. Genera 'voice_text': una versión sintetizada, natural y concisa, optimizada para locución por voz (sin markdown complejo, tablas ni saludos repetitivos).
-9. Devuelve ÚNICAMENTE un objeto JSON válido con el esquema indicado.
+9. RESPUESTA ANTE BÚSQUEDA O COMPARATIVA DE EXPERIMENTOS:
+   - Cuando se encuentren experimentos coincidentes (evidence_context no esté vacío), NUNCA inicies con la analogía genérica de cómo sube el fuego en la Tierra.
+   - Sigue estrictamente este flujo de 4 partes:
+     a) Introducción indicando los experimentos encontrados y su % de coincidencia individual ("El experimento [nombre] cumple con una coincidencia del X%...").
+     b) Resumen específico de cada experimento individual (Combustible, Parámetros probados y Comportamiento físico observado).
+     c) Evaluación comparativa cruzada entre los ensayos (comparación de variables, estabilidad de la llama y lecciones para la seguridad en naves espaciales).
+     d) Cita del reporte oficial de la NASA (documento y página).
+10. Devuelve ÚNICAMENTE un objeto JSON válido con el esquema indicado.
 """
 
     user_prompt = f"""

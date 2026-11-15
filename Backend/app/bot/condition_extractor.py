@@ -58,6 +58,12 @@ GRAVITY_MAP = {
     "1/6": "1/6 g",
     "marte": "0.38 g",
     "mars": "0.38 g",
+    "fuera de la tierra": "Microgravity",
+    "fuera del planeta": "Microgravity",
+    "fuera de tierra": "Microgravity",
+    "lejos de la tierra": "Microgravity",
+    "no en la tierra": "Microgravity",
+    "espacio exterior": "Microgravity",
     "microgravedad": "Microgravity",
     "microgravity": "Microgravity",
     "iss": "Microgravity",
@@ -324,6 +330,7 @@ def extract_user_intents(question: str) -> dict[str, bool]:
     q_lower = q_norm.lower()
     return {
         "is_chart_request": bool(re.search(r"\b(grafica|gráfica|grafico|gráfico|chart|plot|diagrama|visualiza|curva)\b", q_lower)),
+        "is_experiment_search": bool(re.search(r"\b(proyectos?|experimentos?|ensayos?)\s+que\s+(?:tengan|cumplan|sean|arman|posean)\b", q_lower)) or bool(re.search(r"\b(centrarme|buscar|encontrar|filtrar)\s+(?:en\s+)?(?:proyectos?|experimentos?|ensayos?)\b", q_lower)),
         "is_career_link": is_career_or_discipline_connection_requested(question),
         "is_comparison": bool(re.search(r"\b(compara|comparar|comparacion|comparación|diferencia|diferencias|versus|vs|frente a)\b", q_lower)),
         "is_weakness_query": bool(re.search(r"\b(debilidad|debilidades|limitacion|limitaciones|fortalecer|mejorar|carencia|fallas)\b", q_lower)),
@@ -412,7 +419,7 @@ def is_combustion_science_inquiry(text: str, conditions: DetectedConditions) -> 
         conditions.investigation or conditions.investigation_psi_id or
         conditions.fuel or conditions.oxygen_percentage is not None or
         conditions.gravity_level or conditions.flow_velocity is not None or
-        conditions.pressure_kpa is not None or conditions.safety_pillar
+        conditions.pressure_kpa is not None or conditions.outcome_filter or conditions.pressure_level or conditions.safety_pillar
     ):
         return True
     t = normalize_speech_query(text).lower()
@@ -455,6 +462,8 @@ def extract_conditions_from_text(
     detected_flow: Optional[str] = None
     detected_flow_level: Optional[str] = None
     detected_pressure: Optional[float] = None
+    detected_pressure_level: Optional[str] = None
+    detected_outcome: Optional[str] = None
     detected_pillar: Optional[str] = None
 
     # 0. Detección de Investigación Oficial NASA / Código PSI
@@ -525,13 +534,19 @@ def extract_conditions_from_text(
             detected_o2 = 21.0
             items.append(ConditionItem(variable="oxygen_level", value="Normal / Ambiental (~21%)", source="inferred"))
 
-    # 3. Detección de Gravedad
-    for pattern, norm_grav in GRAVITY_MAP.items():
-        if re.search(r"\b" + re.escape(pattern) + r"\b", normalized_text):
-            detected_gravity = norm_grav
-            source = "inferred" if pattern in ("lunar", "luna", "moon", "marte", "mars", "iss") else "user"
-            items.append(ConditionItem(variable="gravity_level", value=norm_grav, source=source))
-            break
+    # 3. Detección de Gravedad (con prioridad anti-falsos positivos para "fuera de la tierra")
+    if re.search(r"\b(?:fuera|lejos|no|distinto|apartado)\s+de\s+(?:la\s+)?tierra\b", normalized_text) or \
+       re.search(r"\bfuera\s+del\s+planeta\b", normalized_text) or \
+       re.search(r"\bno\s+en\s+(?:la\s+)?tierra\b", normalized_text):
+        detected_gravity = "Microgravity"
+        items.append(ConditionItem(variable="gravity_level", value="Microgravity", source="user"))
+    else:
+        for pattern, norm_grav in GRAVITY_MAP.items():
+            if re.search(r"\b" + re.escape(pattern) + r"\b", normalized_text):
+                detected_gravity = norm_grav
+                source = "inferred" if pattern in ("lunar", "luna", "moon", "marte", "mars", "iss") else "user"
+                items.append(ConditionItem(variable="gravity_level", value=norm_grav, source=source))
+                break
 
     # 4. Detección de Flujo de Aire (Airflow)
     if re.search(r"\b(al igual que|igual que|as[ií] como|tambi[eé]n)\s+(?:el\s+)?flujo\b", normalized_text):
@@ -564,7 +579,7 @@ def extract_conditions_from_text(
                 detected_flow = f"{flow_num.group(1)} cm/s"
                 items.append(ConditionItem(variable="flow_velocity", value=detected_flow, source="user"))
 
-    # 5. Detección de Presión (kPa / atm / psia)
+    # 5. Detección de Presión (kPa / atm / psia / cualitativa)
     pres_kpa_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:kpa|kilopascales)", normalized_text)
     if pres_kpa_match:
         detected_pressure = float(pres_kpa_match.group(1))
@@ -580,14 +595,43 @@ def extract_conditions_from_text(
                 detected_pressure = round(float(pres_psi_match.group(1)) * 6.89476, 2)
                 items.append(ConditionItem(variable="pressure_kpa", value=detected_pressure, source="inferred"))
 
-    # 6. Detección de Pilar de Seguridad
+    # Detección cualitativa de presión (media, baja, alta)
+    if not detected_pressure:
+        if re.search(r"\b(?:presi[oó]n\s+(?:media|moderada|est[aá]ndar|normal|ambiente|ambiental)|(?:media|moderada|est[aá]ndar|normal)\s+presi[oó]n)\b", normalized_text):
+            detected_pressure = 101.35
+            detected_pressure_level = "medium"
+            items.append(ConditionItem(variable="pressure_kpa", value=101.35, source="inferred"))
+            items.append(ConditionItem(variable="pressure_level", value="Media (~101.35 kPa)", source="inferred"))
+        elif re.search(r"\b(?:presi[oó]n\s+(?:baja|reducida|m[ií]nima|hipob[aá]rica)|(?:baja|reducida|m[ií]nima|hipob[aá]rica)\s+presi[oó]n)\b", normalized_text):
+            detected_pressure = 70.33
+            detected_pressure_level = "low"
+            items.append(ConditionItem(variable="pressure_kpa", value=70.33, source="inferred"))
+            items.append(ConditionItem(variable="pressure_level", value="Baja (<= 70.33 kPa)", source="inferred"))
+        elif re.search(r"\b(?:presi[oó]n\s+(?:alta|elevada|m[aá]xima)|(?:alta|elevada|m[aá]xima)\s+presi[oó]n)\b", normalized_text):
+            detected_pressure = 150.0
+            detected_pressure_level = "high"
+            items.append(ConditionItem(variable="pressure_kpa", value=150.0, source="inferred"))
+            items.append(ConditionItem(variable="pressure_level", value="Alta (>= 150 kPa)", source="inferred"))
+
+    # 6. Detección de Comportamiento / Tasa de Combustión deseada
+    if re.search(r"\b(combusti[oó]n\s+baja|baja\s+combusti[oó]n|quema\s+lenta|llama\s+d[eé]bil|autoextinci[oó]n|se\s+apague|extinguirse|extinci[oó]n|extinguida|apagada)\b", normalized_text):
+        detected_outcome = "extinguished"
+        items.append(ConditionItem(variable="outcome_filter", value="extinguished", source="user"))
+    elif re.search(r"\b(combusti[oó]n\s+sostenida|quema\s+continua|mantenerse\s+encendido|sostenerse|llama\s+estable|sostenida|estable)\b", normalized_text):
+        detected_outcome = "sustained"
+        items.append(ConditionItem(variable="outcome_filter", value="sustained", source="user"))
+    elif re.search(r"\b(combusti[oó]n\s+inestable|inestabilidad|llama\s+oscilante|oscilatoria|inestable)\b", normalized_text):
+        detected_outcome = "unstable"
+        items.append(ConditionItem(variable="outcome_filter", value="unstable", source="user"))
+
+    # 7. Detección de Pilar de Seguridad
     for term, pillar in SAFETY_PILLAR_MAP.items():
         if re.search(r"\b" + re.escape(term) + r"\b", normalized_text):
             detected_pillar = pillar
             items.append(ConditionItem(variable="safety_pillar", value=pillar, source="user"))
             break
 
-    # 7. Aplicar Overrides del usuario si existen
+    # 8. Aplicar Overrides del usuario si existen
     if overrides:
         if "investigation" in overrides and overrides["investigation"]:
             detected_investigation = str(overrides["investigation"])
@@ -616,6 +660,10 @@ def extract_conditions_from_text(
             detected_pressure = float(overrides["pressure_kpa"])
             items = [i for i in items if i.variable != "pressure_kpa"]
             items.append(ConditionItem(variable="pressure_kpa", value=detected_pressure, source="user"))
+        if "pressure_level" in overrides and overrides["pressure_level"]:
+            detected_pressure_level = str(overrides["pressure_level"])
+        if "outcome_filter" in overrides and overrides["outcome_filter"]:
+            detected_outcome = str(overrides["outcome_filter"])
         if "safety_pillar" in overrides and overrides["safety_pillar"]:
             detected_pillar = str(overrides["safety_pillar"])
             items = [i for i in items if i.variable != "safety_pillar"]
@@ -628,9 +676,11 @@ def extract_conditions_from_text(
         oxygen_percentage=detected_o2,
         oxygen_level=detected_o2_level,
         pressure_kpa=detected_pressure,
+        pressure_level=detected_pressure_level,
         flow_velocity=detected_flow,
         flow_level=detected_flow_level,
         gravity_level=detected_gravity,
+        outcome_filter=detected_outcome,
         safety_pillar=detected_pillar,
         items=items
     )

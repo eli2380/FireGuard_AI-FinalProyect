@@ -148,6 +148,47 @@ def get_voice_test_ui_html() -> str:
     white-space: nowrap; box-shadow: 0 0 10px rgba(2, 132, 199, 0.4);
   }
   .chat-pdf-card .pdf-btn:hover { background: #38bdf8; color: #000 !important; }
+  .chat-chart-card {
+    background: #0b1120; border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 10px; padding: 14px; margin-top: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  }
+  .chat-chart-card .chart-header {
+    margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #1e293b;
+  }
+  .chat-chart-card .chart-title {
+    font-size: 13px; font-weight: 700; color: #38bdf8; display: flex; align-items: center; gap: 6px;
+  }
+  .chat-chart-card .chart-desc { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  .chat-chart-card .chart-item {
+    background: #1e293b; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+  .chat-chart-card .chart-item-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;
+  }
+  .chat-chart-card .chart-exp-name { font-weight: 700; font-size: 12.5px; color: #f8fafc; }
+  .chat-chart-card .chart-badge {
+    font-size: 10.5px; padding: 2px 7px; border-radius: 9999px; font-weight: 700;
+  }
+  .badge-extinguished { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); }
+  .badge-sustained { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+  .badge-unstable { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+  .chat-chart-card .chart-bar-container {
+    background: #0f172a; height: 16px; border-radius: 9999px; position: relative;
+    overflow: hidden; margin-bottom: 5px; border: 1px solid #334155;
+  }
+  .chat-chart-card .chart-bar {
+    background: linear-gradient(90deg, #0284c7 0%, #38bdf8 100%);
+    height: 100%; border-radius: 9999px;
+  }
+  .chat-chart-card .chart-bar-label {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    font-size: 10.5px; font-weight: 700; color: #ffffff; text-shadow: 0 1px 2px #000;
+  }
+  .chat-chart-card .chart-item-meta {
+    display: flex; justify-content: space-between; font-size: 11px; color: #94a3b8;
+  }
   .message.user .bubble {
     background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
     border-color: #0284c7; color: #fff;
@@ -739,6 +780,60 @@ def get_voice_test_ui_html() -> str:
         </a>
       `;
       bubble.appendChild(pdfCard);
+    }
+
+    // Si hay una acción de gráfica de comparación, renderizar la tarjeta de gráfica comparativa directamente en la burbuja
+    if (uiAction && uiAction.action_type === 'SHOW_CHART' && uiAction.data_points && uiAction.data_points.length > 0) {
+      const chartCard = document.createElement('div');
+      chartCard.className = 'chat-chart-card';
+
+      let chartHtml = `
+        <div class="chart-header">
+          <div class="chart-title">📊 ${uiAction.title || 'Comparativa de Ensayos de la NASA'}</div>
+          <div class="chart-desc">${uiAction.description || 'Muestra las variables probadas y el desenlace de llama.'}</div>
+        </div>
+        <div class="chart-body">
+      `;
+
+      const maxVal = Math.max(...uiAction.data_points.map(p => p.value || 0), 40.0);
+
+      uiAction.data_points.slice(0, 4).forEach(dp => {
+        const o2Pct = dp.value || 0;
+        const barWidth = Math.min(Math.round((o2Pct / maxVal) * 100), 100);
+        const presVal = dp.secondary_value ? `${dp.secondary_value} kPa` : 'Presión N/A';
+        const outcome = (dp.category || 'desconocido').toLowerCase();
+
+        let badgeClass = 'badge-unstable';
+        let badgeLabel = 'Inestable';
+        if (outcome.includes('extinguish') || outcome.includes('apag')) {
+          badgeClass = 'badge-extinguished';
+          badgeLabel = 'Autoextinguida';
+        } else if (outcome.includes('sustain') || outcome.includes('sosten')) {
+          badgeClass = 'badge-sustained';
+          badgeLabel = 'Sostenida';
+        }
+
+        chartHtml += `
+          <div class="chart-item">
+            <div class="chart-item-header">
+              <span class="chart-exp-name">🚀 ${dp.label}</span>
+              <span class="chart-badge ${badgeClass}">${badgeLabel}</span>
+            </div>
+            <div class="chart-bar-container">
+              <div class="chart-bar" style="width: ${barWidth}%;"></div>
+              <span class="chart-bar-label">${o2Pct}% O2</span>
+            </div>
+            <div class="chart-item-meta">
+              <span>🔵 Presión: <strong>${presVal}</strong></span>
+              <span>${dp.notes ? dp.notes : ''}</span>
+            </div>
+          </div>
+        `;
+      });
+
+      chartHtml += `</div>`;
+      chartCard.innerHTML = chartHtml;
+      bubble.appendChild(chartCard);
     }
 
     if (sender === 'bot' && voiceText) {

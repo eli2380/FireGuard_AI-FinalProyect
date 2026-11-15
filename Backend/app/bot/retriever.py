@@ -91,6 +91,38 @@ def build_chart_payload(
                 }
             )
 
+    # 3. Gráfica comparativa automática cuando se recuperan 2 o más experimentos
+    if len(evidences) >= 2:
+        data_points = []
+        for ev in evidences:
+            o2_val = ev.key_variables.get("oxygen_percentage")
+            p_val = ev.key_variables.get("pressure_kpa")
+            data_points.append(
+                ChartDataPoint(
+                    label=ev.experiment_name,
+                    value=float(o2_val) if o2_val is not None else 21.0,
+                    secondary_value=float(p_val) if p_val is not None else 101.35,
+                    category=str(ev.key_variables.get("outcome") or "observado"),
+                    experiment_id=ev.evidence_id,
+                    notes=f"Combustible: {ev.key_variables.get('fuel')}, Gravedad: {ev.key_variables.get('gravity_level')}"
+                )
+            )
+        return UIAction(
+            action_type="SHOW_CHART",
+            chart_type="BAR_COMPARISON",
+            title="Comparativa de Ensayos Relevantes de la NASA",
+            description="Muestra los niveles de oxígeno (% O2), presión de cámara (kPa) y desenlace de llama observados.",
+            x_label="Experimento NASA",
+            y_label="Oxígeno (% O2)",
+            data_points=data_points,
+            applied_filters={
+                "fuel": conditions.fuel,
+                "gravity_level": conditions.gravity_level,
+                "pressure_kpa": conditions.pressure_kpa,
+                "target_oxygen": conditions.oxygen_percentage
+            }
+        )
+
     return None
 
 
@@ -122,61 +154,122 @@ def retrieve_relevant_evidences(
 
     scored_candidates: list[tuple[float, int, Evidence]] = []
 
+    # Cálculo dinámico de pesos según las variables presentes en la consulta
+    active_weights = 0.0
+    if conditions.investigation or conditions.investigation_psi_id:
+        active_weights += 50.0
+    if conditions.fuel:
+        active_weights += 30.0
+    if conditions.oxygen_percentage is not None or conditions.oxygen_level:
+        active_weights += 25.0
+    if conditions.gravity_level:
+        active_weights += 25.0
+    if conditions.pressure_kpa is not None or conditions.pressure_level:
+        active_weights += 20.0
+    if conditions.outcome_filter:
+        active_weights += 20.0
+    if conditions.flow_velocity is not None or conditions.flow_level:
+        active_weights += 15.0
+
+    max_possible_score = max(active_weights, 60.0)
+
     for ev in all_evidences:
         score = 0.0
-        max_possible_score = 100.0
 
         # 0. Coincidencia de Investigación / Proyecto NASA (peso prioritario)
         if conditions.investigation and ev.investigation:
             if conditions.investigation.lower() == ev.investigation.lower():
-                score += 65.0
-            elif conditions.investigation.lower() in ev.investigation.lower() or ev.investigation.lower() in conditions.investigation.lower():
                 score += 50.0
+            elif conditions.investigation.lower() in ev.investigation.lower() or ev.investigation.lower() in conditions.investigation.lower():
+                score += 40.0
         elif conditions.investigation_psi_id:
             source_fn = ev.dataset_file.original_filename.lower() if ev.dataset_file else ""
             if conditions.investigation_psi_id.lower() in source_fn:
-                score += 65.0
+                score += 50.0
 
-        # 1. Combustible / Material (peso 35%)
+        # 1. Combustible / Material (peso 30%)
         if conditions.fuel and ev.fuel:
             if conditions.fuel.lower() == ev.fuel.lower():
-                score += 35.0
+                score += 30.0
             elif conditions.fuel.lower() in ev.fuel.lower() or ev.fuel.lower() in conditions.fuel.lower():
-                score += 25.0
+                score += 22.0
 
-        # 2. Concentración de Oxígeno (peso 30%)
+        # 2. Concentración de Oxígeno (peso 25%)
         if ev.oxygen_percentage is not None:
             if conditions.oxygen_level == "low":
                 if ev.oxygen_percentage <= 21.0:
-                    score += 30.0
+                    score += 25.0
                 elif ev.oxygen_percentage <= 25.0:
-                    score += 18.0
+                    score += 15.0
                 else:
-                    score += 5.0
+                    score += 4.0
             elif conditions.oxygen_level == "high":
                 if ev.oxygen_percentage >= 28.0:
-                    score += 30.0
+                    score += 25.0
                 elif ev.oxygen_percentage >= 23.0:
-                    score += 15.0
+                    score += 14.0
             elif conditions.oxygen_percentage is not None:
                 diff = abs(conditions.oxygen_percentage - ev.oxygen_percentage)
                 if diff <= 2.0:
-                    score += 30.0
+                    score += 25.0
                 elif diff <= 5.0:
-                    score += 20.0
+                    score += 18.0
                 elif diff <= 10.0:
                     score += 10.0
                 else:
                     score += 3.0
 
-        # 3. Nivel de Gravedad (peso 20%)
+        # 3. Nivel de Gravedad (peso 25%)
         if conditions.gravity_level and ev.gravity_level:
-            if conditions.gravity_level.lower() in ev.gravity_level.lower():
+            is_micro_query = "micro" in conditions.gravity_level.lower() or "cero" in conditions.gravity_level.lower()
+            is_micro_ev = "micro" in ev.gravity_level.lower()
+            if is_micro_query and is_micro_ev:
+                score += 25.0
+            elif conditions.gravity_level.lower() in ev.gravity_level.lower():
+                score += 25.0
+            elif is_micro_query and ("1 g" in ev.gravity_level.lower() or "tierra" in ev.gravity_level.lower()):
+                # Penalización severa si se solicitó fuera de la tierra y el ensayo es en tierra (1 g)
+                score -= 40.0
+
+        # 4. Presión Ambiental / Cabina (peso 20%)
+        if conditions.pressure_kpa is not None and ev.pressure_kpa is not None:
+            p_diff = abs(conditions.pressure_kpa - ev.pressure_kpa)
+            if p_diff <= 3.0:
                 score += 20.0
-            elif "micro" in conditions.gravity_level.lower() and "micro" in ev.gravity_level.lower():
+            elif p_diff <= 15.0:
+                score += 15.0
+            elif p_diff <= 35.0:
+                score += 10.0
+            else:
+                score += 3.0
+        elif conditions.pressure_level == "medium":
+            if ev.pressure_kpa is not None and 85.0 <= ev.pressure_kpa <= 115.0:
+                score += 20.0
+            elif ev.pressure_kpa is None:
+                score += 12.0
+        elif conditions.pressure_level == "low":
+            if ev.pressure_kpa is not None and ev.pressure_kpa <= 75.0:
+                score += 20.0
+        elif conditions.pressure_level == "high":
+            if ev.pressure_kpa is not None and ev.pressure_kpa >= 140.0:
                 score += 20.0
 
-        # 4. Flujo de Aire (peso 15%)
+        # 5. Comportamiento / Tasa de Combustión deseada (peso 20%)
+        if conditions.outcome_filter:
+            ev_out = str(ev.outcome or "").lower()
+            if conditions.outcome_filter in ("extinguished", "low_combustion"):
+                if ev_out in ("extinguished", "quenched", "low", "apagada", "autoextinguida", "extincion"):
+                    score += 20.0
+                elif ev_out == "unstable":
+                    score += 12.0
+            elif conditions.outcome_filter == "sustained":
+                if ev_out in ("sustained", "sostenida", "estable"):
+                    score += 20.0
+            elif conditions.outcome_filter == "unstable":
+                if ev_out in ("unstable", "inestable", "oscilante"):
+                    score += 20.0
+
+        # 6. Flujo de Aire (peso 15%)
         if conditions.flow_level == "low":
             if ev.flow_velocity_cms is not None:
                 if ev.flow_velocity_cms <= 5.0:
@@ -193,7 +286,7 @@ def retrieve_relevant_evidences(
         elif conditions.flow_velocity and ev.flow_velocity_cms is not None:
             score += 10.0
 
-        # 5. Palabras clave adicionales en texto crudo (bonificación)
+        # 7. Palabras clave adicionales en texto crudo (bonificación)
         raw_str = str(ev.raw_data).lower()
         keyword_hits = 0
         for word in words:
@@ -201,7 +294,7 @@ def retrieve_relevant_evidences(
                 keyword_hits += 1
         score += min(keyword_hits * 3.0, 10.0)
 
-        match_pct = min(int(round((score / max_possible_score) * 100)), 100)
+        match_pct = max(min(int(round((score / max_possible_score) * 100)), 100), 0)
 
         if match_pct > 15:
             scored_candidates.append((score, match_pct, ev))

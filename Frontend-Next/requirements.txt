@@ -183,3 +183,8 @@ typescript==5.5.4
 #   - utils/simulatorLogic.ts    (Motor físico en microgravedad 0g, lunar y 1g)
 #   - utils/dataVisualizations.ts (Matrices 3D, isolíneas y análisis térmico)
 #   - utils/layoutStorage.ts     (Persistencia de configuración del Home)
+
+
+# Requisitos reales
+Node >= 20, Next 16, React 19 (ver package.json). Sin TypeScript.
+Backend opcional: ../backend/requirements.txt (Python >= 3.11).

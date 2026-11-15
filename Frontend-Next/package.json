@@ -1,24 +1,22 @@
 {
-  "name": "fireguard-ai-next",
+  "name": "fireguard-ai",
   "version": "1.0.0",
-  "description": "FIREGUARD AI - Next.js, React & TypeScript Migration",
+  "description": "FIREGUARD AI - Interfaz científica para entender el comportamiento del fuego en microgravedad (NASA Space Apps Challenge 2026, Flame in Freefall) - Migrado a React & Next.js",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "start": "next start"
   },
   "dependencies": {
-    "next": "^14.2.18",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "@mediapipe/tasks-vision": "^1.2.3",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/node": "^20.14.0",
-    "@types/react": "^18.3.3",
-    "@types/react-dom": "^18.3.0",
-    "typescript": "^5.5.4"
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
   }
 }

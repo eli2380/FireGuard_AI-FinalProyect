@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useI18n } from '@/context/I18nContext';
 import { useNavigation } from '@/context/NavigationContext';
 import { queryCurieBrain } from '@/lib/marieCurieBrain';
-import { askCurieBackend } from '@/lib/api';
+import { askCurieBackend, initAssistantSession } from '@/lib/api';
 
 const POSES = {
   explicando: '/assets/curie-explicando.png',
@@ -89,10 +89,18 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   const { lang, t } = useI18n();
   const { go, openDrawer } = useNavigation();
   const [conversationLang, setConversationLang] = useState(lang);
+  const [curieSessionId, setCurieSessionId] = useState(null);
   const isEn = conversationLang === 'en';
 
   useEffect(() => {
     setConversationLang(lang);
+    initAssistantSession(lang, 'Ciencias Aeroespaciales y Fuego en Microgravedad', 'Investigador / Ingeniero de Misión')
+      .then((res) => {
+        if (res?.session_id) {
+          setCurieSessionId(res.session_id);
+        }
+      })
+      .catch(() => {});
   }, [lang]);
 
   const navigateToFeature = (drawerId) => {
@@ -339,15 +347,30 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
     }
 
     // Curie smiles and gets ready to respond
-    setPose('sorprendida');
+    setPose('pensando');
 
     // Process with scientific brain
     setTimeout(async () => {
-      const local = queryCurieBrain(raw, {}, conversationLang);
-      // Si Curie debe abrir una pantalla (simulador, comparador...), se usa la respuesta local.
-      // Para el resto de las preguntas se consulta el backend, con la local como respaldo.
-      const live = local.action === 'open_drawer' ? null : await askCurieBackend(raw, conversationLang);
-      const response = live || local;
+      // 1. Siempre consultar al backend RAG real de FireGuard (con memoria de sesión)
+      let live = null;
+      try {
+        live = await askCurieBackend(raw, conversationLang, { sessionId: curieSessionId });
+        if (live?.raw?.session_id) {
+          setCurieSessionId(live.raw.session_id);
+        }
+      } catch (err) {
+        console.warn('[Curie] Error al consultar askCurieBackend:', err);
+      }
+
+      // 2. Si el backend responde, usar su respuesta científica basada en datos reales
+      let response = null;
+      if (live && live.text) {
+        response = live;
+      } else {
+        // 3. Respaldo local enriquecido únicamente si el backend está apagado
+        const local = queryCurieBrain(raw, {}, conversationLang);
+        response = local;
+      }
       const resLang = response.lang || conversationLang;
       if (resLang !== conversationLang) {
         setConversationLang(resLang);

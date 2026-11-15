@@ -3,10 +3,12 @@ import { match, parse } from './evidence';
 
 // Obtener la URL base del Backend de FireGuard AI
 export function getApiUrl() {
-  if (typeof window !== 'undefined' && window.FG_CONFIG?.API_URL) {
-    return window.FG_CONFIG.API_URL;
+  if (typeof window !== 'undefined') {
+    if (window.FG_CONFIG?.API_URL) return window.FG_CONFIG.API_URL;
+    // En el navegador, usar ruta relativa para que Next.js rewrite proxee a FastAPI
+    return '';
   }
-  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+  return process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
 }
 
 export const API = getApiUrl();
@@ -429,7 +431,10 @@ export async function askCurieBackend(message, lang = 'es', options = {}) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-    if (!r.ok) return null;
+    if (!r.ok) {
+      console.warn('[FireGuard] askCurieBackend recibió estado HTTP:', r.status);
+      return null;
+    }
     const d = await r.json();
     if (d.session_id) {
       activeSessionId = d.session_id;
@@ -443,11 +448,25 @@ export async function askCurieBackend(message, lang = 'es', options = {}) {
       text += `\n⚠️ ${g}`;
     });
 
+    let drawerId = null;
+    let action = null;
+    if (d.ui_action) {
+      if (d.ui_action.action_type === 'SHOW_CHART') {
+        drawerId = 'charts';
+        action = 'open_drawer';
+      } else if (d.ui_action.action_type === 'DOWNLOAD_REPORT') {
+        drawerId = 'report';
+        action = 'open_drawer';
+      }
+    }
+
     return {
       text,
       speech: d.voice_text || d.plain_language_answer,
       pose: d.sufficiency_status === 'NO_DATA' ? 'pensando' : 'explicando',
       lang,
+      action,
+      drawerId,
       ui_action: d.ui_action,
       evidence_used: d.evidence_used || [],
       claims: d.claims || [],

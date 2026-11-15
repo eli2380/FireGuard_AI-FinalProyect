@@ -85,6 +85,54 @@ export async function initAssistantSession(lang = 'es', userArea = null, userRol
   return null;
 }
 
+export async function finalizeSessionApi(sessionId) {
+  const url = getApiUrl();
+  try {
+    const res = await fetch(`${url}/api/assistant/session/${sessionId}/finalize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    if (res.ok) return await res.json();
+  } catch (err) {
+    console.warn('[FireGuard] Error al finalizar sesión:', err);
+  }
+  return null;
+}
+
+export async function decideFinalizeReportApi(sessionId, wantsReport = true) {
+  const url = getApiUrl();
+  try {
+    const res = await fetch(`${url}/api/assistant/session/${sessionId}/finalize-decision`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ wants_report: wantsReport }),
+    });
+    if (res.ok) return await res.json();
+  } catch (err) {
+    console.warn('[FireGuard] Error en decideFinalizeReportApi:', err);
+  }
+  return null;
+}
+
+export async function resetSessionApi(sessionId) {
+  const url = getApiUrl();
+  try {
+    const res = await fetch(`${url}/api/assistant/session/${sessionId}/reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    if (res.ok) return await res.json();
+  } catch (err) {
+    console.warn('[FireGuard] Error en resetSessionApi:', err);
+  }
+  return null;
+}
+
+export function getReportPdfDownloadUrl(sessionId) {
+  const url = getApiUrl();
+  return `${url}/api/assistant/session/${sessionId}/report-pdf`;
+}
+
 // Recupera lista de experimentos desde el backend (o catálogo local de respaldo)
 export async function fetchExperiments(params = {}) {
   const url = getApiUrl();

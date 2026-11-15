@@ -1,0 +1,16 @@
+/* ===== Control con la mano · modos y gestos (pegar DEBAJO del bloque anterior) ===== */
+.chambers{position:relative}
+.hcp{width:270px}
+.hcf{position:absolute;inset:auto 8px 10px;padding:8px 10px;border-radius:12px;background:#ff7a2ee6;color:#fff;font:700 12px 'IBM Plex Mono',monospace;letter-spacing:.5px;text-align:center;animation:hcf .35s ease-out}
+@keyframes hcf{from{transform:translateY(8px) scale(.94);opacity:0}}
+.hcm{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px 8px 4px}
+.hcm button{all:unset;cursor:pointer;display:grid;gap:2px;justify-items:center;padding:6px 2px;border-radius:10px;border:1px solid #22334f;font-size:9.5px;color:#9fb4d8;transition:.2s}
+.hcm button span{font-size:15px;line-height:1.1}
+.hcm button:hover{border-color:#ff7a2e88;color:#fff}
+.hcm button.on{border-color:#ff7a2e;background:linear-gradient(180deg,#3a2210,#1d1426);color:#fff;box-shadow:0 0 14px #ff7a2e44}
+.hch{padding:2px 10px 8px;font-size:10.5px;line-height:1.4;color:#8fa0b8}
+.hcg{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin:0 10px 10px;padding:8px 10px;border-radius:12px;border:1px solid #22334f;background:#0b1424}
+.hcg small{font-size:10px;letter-spacing:.8px;color:#ffb27a}.hcg b{font:600 11px 'IBM Plex Mono',monospace;color:#fff}
+.hcg div{height:7px;border-radius:5px;background:#1b2a44;overflow:hidden}
+.hcg i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ff7a2e,#ffca65);transition:width .12s}
+@media(max-width:700px){.hcp{width:210px}.hcm button{font-size:8px}}

@@ -230,9 +230,12 @@ def get_voice_test_ui_html() -> str:
     <button id="voiceToggle" class="voice-toggle-btn active" title="Activa o desactiva la voz automática de Curie">
       <span>🔊</span> <span id="voiceToggleLabel">Voz de Curie: Activa</span>
     </button>
-    <select id="voiceSelect" style="background:#1e293b; color:#fff; border:1px solid #334155; padding:7px 10px; border-radius:8px; font-size:12px; outline:none; max-width:180px;">
-      <option value="">Voz automática (ES)</option>
+    <select id="voiceSelect" style="background:#1e293b; color:#fff; border:1px solid #334155; padding:7px 10px; border-radius:8px; font-size:12px; outline:none; max-width:200px;">
+      <option value="">Voz automática</option>
     </select>
+    <button id="testVoiceBtn" style="background:#1e293b; color:#38bdf8; border:1px solid #334155; padding:7px 12px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer;" title="Prueba el audio del sintetizador">
+      ▶ Probar Audio
+    </button>
   </div>
 </header>
 
@@ -350,23 +353,36 @@ def get_voice_test_ui_html() -> str:
     }
   }
 
-  // Inicialización de síntesis de voz (TTS)
+  // Inicialización de síntesis de voz (TTS) con fallback universal para Windows
   function populateVoiceList() {
+    if (!('speechSynthesis' in window)) return;
     const voices = window.speechSynthesis.getVoices();
     const select = document.getElementById('voiceSelect');
-    select.innerHTML = '<option value="">Voz automática (ES)</option>';
+    if (!select) return;
+
+    select.innerHTML = '<option value="">Voz automática</option>';
+    let selectedSet = false;
+
     voices.forEach((v, i) => {
-      if (v.lang.startsWith('es') || v.lang.startsWith('en')) {
-        const opt = document.createElement('option');
-        opt.value = i;
-        opt.textContent = `${v.name} (${v.lang})`;
-        if (v.lang.startsWith('es') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Sabina') || v.name.includes('Helena'))) {
-          opt.selected = true;
-        }
-        select.appendChild(opt);
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = `${v.name} (${v.lang})`;
+
+      if (!selectedSet && v.lang.startsWith('es')) {
+        opt.selected = true;
+        selectedSet = true;
       }
+      select.appendChild(opt);
     });
+
+    if (!selectedSet && voices.length > 0) {
+      const defIdx = voices.findIndex(v => v.default);
+      if (defIdx >= 0) {
+        select.options[defIdx + 1].selected = true;
+      }
+    }
   }
+
   if ('speechSynthesis' in window) {
     populateVoiceList();
     window.speechSynthesis.onvoiceschanged = populateVoiceList;
@@ -382,20 +398,43 @@ def get_voice_test_ui_html() -> str:
       document.getElementById('micBtn').classList.remove('listening');
     }
 
-    window.speechSynthesis.cancel(); // Cancelar locución previa
-    const cleanText = text.replace(/[*_#`\\[\\]]/g, ' ').replace(/\\s+/g, ' ').trim();
+    const cleanText = text
+      .replace(/[*_#`\[\]]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (!cleanText) return;
+
     const utter = new SpeechSynthesisUtterance(cleanText);
-    utter.lang = currentLanguage === 'en' ? 'en-US' : 'es-ES';
-    utter.rate = 1.05;
-    utter.pitch = 1.05;
+    utter.rate = 1.02;
+    utter.pitch = 1.02;
 
     const select = document.getElementById('voiceSelect');
     const voices = window.speechSynthesis.getVoices();
-    if (select.value !== "" && voices[select.value]) {
-      utter.voice = voices[select.value];
+    let chosenVoice = null;
+
+    // 1. Si el usuario seleccionó una voz en el menú desplegable
+    if (select && select.value !== "" && voices[select.value]) {
+      chosenVoice = voices[select.value];
+    }
+    // 2. Buscar voz natural o en español
+    if (!chosenVoice) {
+      chosenVoice = voices.find(v => v.lang.startsWith('es') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Sabina') || v.name.includes('Helena') || v.name.includes('Raul')));
+    }
+    if (!chosenVoice) {
+      chosenVoice = voices.find(v => v.lang.startsWith('es'));
+    }
+    // 3. Fallback crítico: si Windows no tiene voces en español, usar la voz disponible (ej. Zira/David)
+    if (!chosenVoice && voices.length > 0) {
+      chosenVoice = voices.find(v => v.default) || voices[0];
+    }
+
+    if (chosenVoice) {
+      utter.voice = chosenVoice;
+      // CRUCIAL: utter.lang debe coincidir con chosenVoice.lang para que Windows SAPI no rechace la locución
+      utter.lang = chosenVoice.lang;
     } else {
-      const esVoice = voices.find(v => v.lang.startsWith('es'));
-      if (esVoice) utter.voice = esVoice;
+      utter.lang = (navigator.language && navigator.language.startsWith('es')) ? navigator.language : 'es-ES';
     }
 
     utter.onstart = () => {
@@ -406,12 +445,24 @@ def get_voice_test_ui_html() -> str:
       isCurieSpeaking = false;
       setAudioStatus('Listo para tu consulta', '#94a3b8');
     };
-    utter.onerror = () => {
+    utter.onerror = (evt) => {
+      console.warn("TTS Event / Error:", evt);
       isCurieSpeaking = false;
+      if (evt && (evt.error === 'interrupted' || evt.error === 'canceled')) return;
       setAudioStatus('Listo para tu consulta', '#94a3b8');
     };
 
-    window.speechSynthesis.speak(utter);
+    // Guardar referencia global en window para evitar recolección de basura prematura en V8/Chrome
+    window.__curieActiveUtterance = utter;
+
+    // Cancelar cualquier audio anterior y esperar micro-delay para que Chromium no cancele el nuevo speak()
+    window.speechSynthesis.cancel();
+    setTimeout(() => {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+      window.speechSynthesis.speak(utter);
+    }, 60);
   }
 
   // Normalizador acústico y fonético para STT en tiempo real
@@ -590,7 +641,12 @@ def get_voice_test_ui_html() -> str:
       const replayBtn = document.createElement('button');
       replayBtn.className = 'replay-voice-btn';
       replayBtn.innerHTML = '<span>🔊</span> Escuchar locución';
-      replayBtn.onclick = () => speakCurie(voiceText);
+      replayBtn.onclick = () => {
+        if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+        speakCurie(voiceText);
+      };
       bubble.appendChild(document.createElement('br'));
       bubble.appendChild(replayBtn);
     }
@@ -747,7 +803,26 @@ def get_voice_test_ui_html() -> str:
     startSession();
   });
 
-  document.getElementById('startSessionBtn').addEventListener('click', startSession);
+  document.getElementById('testVoiceBtn').addEventListener('click', () => {
+    if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+    speakCurie("Hola, soy Curie. Mi sistema de locución por voz está activo y funcionando.");
+  });
+
+  // Desbloqueo universal de audio del navegador con el primer clic del usuario
+  document.addEventListener('click', () => {
+    if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+  }, { once: true });
+
+  document.getElementById('startSessionBtn').addEventListener('click', () => {
+    if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+    startSession();
+  });
   document.getElementById('sendBtn').addEventListener('click', () => sendMessage());
   document.getElementById('userInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') sendMessage();

@@ -803,12 +803,29 @@ def generate_heuristic_response(
             else:
                 q_lower = question.lower()
                 is_search_intent = bool(re.search(r"\b(mu[eé]strame|b[uú]scame|dame\s+(?:la\s+)?lista|qu[eé]\s+(?:ensayos|experimentos)|cu[aá]les\s+(?:ensayos|experimentos)|filtrar|listar|lista\s+de)\b", q_lower))
+                is_deepen_q = bool(re.search(r"\b(profundic|detall|h[aá]blame\s+m[aá]s|cu[eé]ntame\s+m[aá]s|una\s+sola|una\s+de\s+(?:ellas|esas))\b", q_lower))
                 is_o2_q = any(w in q_lower for w in ["oxigeno", "oxígeno", "o2"])
                 is_flow_q = any(w in q_lower for w in ["flujo", "ventilacion", "ventilación", "viento", "corriente", "aire"])
                 is_shape_q = any(w in q_lower for w in ["esfera", "esférica", "esferica", "azul", "forma", "aspecto", "color"])
                 is_behavior_q = any(w in q_lower for w in ["comportamiento", "microgravedad", "espacio", "gravedad", "fuego", "llama", "apaga", "extingue", "arde"])
 
-                if not is_search_intent and is_o2_q and (is_behavior_q or "afecta" in q_lower or "influye" in q_lower):
+                if not is_search_intent and is_deepen_q:
+                    inv_to_use = conditions.investigation or (evidences[0].investigation if evidences else "BRE")
+                    p_info = get_investigation_pedagogical_info(investigation=inv_to_use) or get_investigation_pedagogical_info(investigation="BRE") or {}
+                    p_title = p_info.get("title", f"{inv_to_use} (NASA PSI)")
+                    p_sum = p_info.get("summary_es", "")
+                    plain = (
+                        f"### 🔬 Profundizando en la investigación: {p_title}\n\n"
+                        f"{p_sum}\n\n"
+                        f"#### 🛰️ Relevancia en Seguridad Espacial\n"
+                        f"* **Metodología:** La NASA utilizó esta investigación para probar cómo se queman y sofocan los materiales en microgravedad controlada a bordo de la ISS.\n"
+                        f"* **Límites Críticos:** Se demostró que por debajo del 21% de O₂ las llamas son propensas a la autoextinción por asfixia radiativa, mientras que atmósferas enriquecidas (≥26% O₂) o con ventilación forzada sostienen la combustión continua.\n"
+                        f"* **Aplicación a Misiones:** Estos datos definen los estándares de inflamabilidad para hábitats lunares de la misión Artemis y módulos orbitales."
+                    )
+                    voice = f"Profundizando en {inv_to_use}: esta investigación de la NASA evaluó la extinción y estabilidad de flamas en microgravedad."
+                    tech = p_info.get("tech_es", f"Estudio de combustión orbital en proyecto {inv_to_use}.")
+
+                elif not is_search_intent and is_o2_q and (is_behavior_q or "afecta" in q_lower or "influye" in q_lower):
                     plain = (
                         "En el espacio, el porcentaje de oxígeno determina directamente si la llama puede sobrevivir o si se autoextingue por asfixia:\n\n"
                         "* **A niveles estándar de oxígeno (~21% O₂ o menor):** Como en microgravedad no existe flotabilidad térmica (el aire caliente no sube), no se generan corrientes naturales de convección. La llama queda envuelta en sus propios gases de combustión (CO₂ y vapor de agua). Al no recibir oxígeno fresco, sufre **enfriamiento radiativo y se autoextingue** en pocos segundos si no hay ventilación forzada.\n"
@@ -845,6 +862,15 @@ def generate_heuristic_response(
                     )
                     voice = "En el espacio el fuego flota como una esfera azul tenue; sin ventilación forzada tiende a apagarse solo porque sus propios humos lo asfixian."
                     tech = "Régimen difusivo puro en microgravedad (Grashof Gr = 0): balance térmico y transferencia molecular de oxidante."
+
+                elif not is_search_intent:
+                    plain = (
+                        f"En microgravedad, el fuego se rige por difusión molecular al no existir empuje boyante natural: {tendency_text}.\n\n"
+                        f"Para responder a tu duda sobre estas condiciones, la NASA llevó a cabo investigaciones clave en la Estación Espacial Internacional como **BRE (Burning Rate Emulator)** y **BASS-II (Burning and Suppression of Solids)**.\n\n"
+                        f"¿Te gustaría que profundicemos en los resultados de **BRE** (simulación de plásticos con gas), en **BASS-II** (combustión de sólidos reales), o en un factor físico como oxígeno o ventilación?"
+                    )
+                    voice = f"En microgravedad el fuego {tendency_text}. Podemos profundizar en los proyectos BRE o BASS-II de la Estación Espacial."
+                    tech = f"Comportamiento de combustión en microgravedad (Gr = 0). Tendencia física: {outcome}."
 
                 else:
                     exp_items = []
@@ -922,6 +948,15 @@ def generate_heuristic_response(
                     )
                     voice = "In space, flames at 21% oxygen self-extinguish quickly without airflow, but above 26% oxygen they maintain stable spherical burning."
                     tech = "Microgravity diffusion kinetics (Gr = 0): flammability boundaries and radiative extinction thresholds as a function of O2 mole fraction."
+                elif not is_search_intent:
+                    plain = (
+                        f"In microgravity, flame behavior is governed by molecular diffusion due to zero buoyant convection: {tendency_text}.\n\n"
+                        f"Key NASA flight research programs on the ISS include **BRE (Burning Rate Emulator)** and **BASS-II (Burning and Suppression of Solids)**.\n\n"
+                        f"Would you like to dive deeper into **BRE** (porous gas burner emulating plastics), **BASS-II** (solid acrylic combustion), or explore specific parameters like oxygen or airflow?"
+                    )
+                    voice = f"In microgravity, flame behavior {tendency_text}. We can explore NASA flight projects BRE or BASS-II."
+                    tech = f"Microgravity combustion regime (Gr = 0). Observed outcome tendency: {outcome}."
+
                 else:
                     exp_items = []
                     for ev in evidences[:3]:

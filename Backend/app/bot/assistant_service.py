@@ -686,6 +686,92 @@ def ask_fireguard_assistant(
             })
             return resp
 
+    # Manejo B.3: Solicitud de profundizar en una sola investigación
+    if intents.get("is_deepen_single_investigation"):
+        last_resp: Optional[AssistantAskResponse] = session.get("last_response")
+        if not (last_resp and last_resp.evidence_used):
+            last_resp = session.get("last_search_response")
+
+        primary_inv = "BRE"
+        primary_psi_id = "PSI-20"
+        if last_resp and last_resp.evidence_used:
+            primary_inv = (
+                last_resp.evidence_used[0].investigation or
+                (last_resp.detected_conditions.investigation if last_resp.detected_conditions else None) or
+                "BRE"
+            )
+            if last_resp.detected_conditions and last_resp.detected_conditions.investigation_psi_id:
+                primary_psi_id = last_resp.detected_conditions.investigation_psi_id
+
+        ped_info = get_investigation_pedagogical_info(investigation=primary_inv, psi_id=primary_psi_id)
+        if not ped_info:
+            ped_info = get_investigation_pedagogical_info(investigation="BRE") or {}
+
+        inv_title = ped_info.get("title", f"{primary_inv} (NASA PSI)")
+        inv_summary = ped_info.get("summary_es" if language == "es" else "summary_en", "")
+        inv_voice = ped_info.get("voice_es" if language == "es" else "voice_en", "")
+        inv_tech = ped_info.get("tech_es" if language == "es" else "tech_en", "")
+
+        if language == "es":
+            deepen_text = (
+                f"### 🔬 Profundizando en la investigación: {inv_title}\n\n"
+                f"{inv_summary}\n\n"
+                f"#### 🛰️ ¿Por qué es crucial para la seguridad espacial?\n"
+                f"* **El problema en microgravedad:** Sin corrientes ascendentes de convección natural, el calor y los gases no se disipan como en la Tierra. Si no hay ventilación, el fuego se sofoca lentamente; pero con corrientes artificiales de cabina, puede quemarse de forma invisible y continua.\n"
+                f"* **Técnica del quemador poroso:** En lugar de arriesgarse quemando trozos sólidos de plástico en órbita, los científicos inyectaron gas a través de un quemador de cobre poroso para imitar con exactitud cómo se evaporan polímeros como el polietileno (PE) y polipropileno (PP).\n"
+                f"* **Aplicación práctica:** Los resultados de esta investigación definieron los límites máximos permitidos de oxígeno (≤24%) y las velocidades de flujo para los sistemas de ventilación de los módulos de la ISS y el programa lunar Artemis.\n\n"
+                f"> 💡 *Si deseas explorar otra investigación como BASS-II (sólidos reales), CFI-G (llamas frías) o SAFFIRE (incendios a gran escala), solo pídemelo.*"
+            )
+            deepen_voice = f"Profundizando en {primary_inv}: esta investigación de la NASA simuló cómo arden los plásticos en el espacio mediante quemadores de gas poroso, demostrando la autoextinción por falta de ventilación y fijando normas de seguridad para naves tripuladas."
+        else:
+            deepen_text = (
+                f"### 🔬 Deep Dive: {inv_title}\n\n"
+                f"{inv_summary}\n\n"
+                f"#### 🛰️ Why is this critical for spacecraft fire safety?\n"
+                f"* **Microgravity dynamic:** Without natural buoyancy convection, heat and combustion gases accumulate around the flame. Without airflow, flames self-extinguish; but artificial drafts can sustain steady burning.\n"
+                f"* **Porous burner technique:** Instead of igniting real solid plastics inside the ISS, gas was injected through porous burners to emulate polymer degradation (such as polyethylene).\n"
+                f"* **Operational impact:** Data directly informed flammability safety limits (oxygen index ≤24%) for Artemis lunar habitats and the ISS.\n\n"
+                f"> 💡 *Feel free to ask for deep dives into BASS-II (solid fuels), CFI-G (cool flames), or SAFFIRE (large-scale fires).*"
+            )
+            deepen_voice = f"Diving into {primary_inv}: this NASA investigation emulated solid polymer fires in orbit using porous gas burners to establish spacecraft safety protocols."
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=DetectedConditions(investigation=primary_inv),
+            active_filters={"investigation": primary_inv},
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=deepen_text,
+            voice_text=deepen_voice,
+            technical_view=inv_tech or f"Profundización analítica en {primary_inv}.",
+            outcome_tendency="investigation_deep_dive",
+            matched_evidence_ids=last_resp.matched_evidence_ids if last_resp else [],
+            ui_action=None,
+            research_ideas=[],
+            claims=last_resp.claims if last_resp else [],
+            evidence_used=last_resp.evidence_used if last_resp else [],
+            document_citations=last_resp.document_citations if last_resp else [],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=last_resp.weaknesses_and_strengthening if last_resp else [],
+            model_used="curie-dialogue-manager",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
     # Manejo C: Fragmento vago, ruido de micrófono o texto incompleto sin concepto físico
     if intents.get("is_fragment_or_noise") and not is_science:
         if language == "en":

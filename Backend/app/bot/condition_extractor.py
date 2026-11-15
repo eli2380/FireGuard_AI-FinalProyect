@@ -330,6 +330,12 @@ def extract_user_intents(question: str) -> dict[str, bool]:
     q_lower = q_norm.lower()
     return {
         "is_chart_request": bool(re.search(r"\b(grafica|gráfica|grafico|gráfico|chart|plot|diagrama|visualiza|curva)\b", q_lower)),
+        "is_deepen_single_investigation": bool(
+            re.search(r"\b(?:profundic(?:es|e|en|ar)?|detall(?:a|ar|es|en)|h[aá]blame\s+m[aá]s|cu[eé]ntame\s+m[aá]s|m[aá]s\s+informaci[oó]n|enf[oó]cate|espec[ií]fica)\b.*?\b(?:en\s+)?(?:una\s+(?:sola\s+)?(?:de\s+(?:ellas|esas|las\s+investigaciones|los\s+experimentos))|un\s+solo|alguna|esa|este|esta)\b", q_lower) or
+            re.search(r"\b(?:una\s+sola\s+de\s+(?:esas|ellas|las)\s+(?:investigaciones|pruebas|experimentos))\b", q_lower) or
+            re.search(r"\bprofundic(?:es|e|en|ar)\s+en\s+una\b", q_lower) or
+            re.search(r"\b(?:h[aá]blame|cu[eé]ntame|expl[ií]came)\s+de\s+una\s+(?:sola|de\s+ellas|de\s+esas)\b", q_lower)
+        ),
         "is_experiment_search": bool(re.search(r"\b(proyectos?|experimentos?|ensayos?)\s+que\s+(?:tengan|cumplan|sean|arman|posean)\b", q_lower)) or bool(re.search(r"\b(centrarme|buscar|encontrar|filtrar)\s+(?:en\s+)?(?:proyectos?|experimentos?|ensayos?)\b", q_lower)),
         "is_summary_of_shown_experiments": bool(
             (

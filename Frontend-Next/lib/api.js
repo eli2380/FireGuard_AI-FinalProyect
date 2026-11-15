@@ -489,12 +489,6 @@ export async function askCurieBackend(message, lang = 'es', options = {}) {
     }
 
     let text = d.plain_language_answer || '';
-    if (d.technical_view && !text.includes(d.technical_view)) {
-      text += `\n\n🔬 ${lang === 'en' ? 'Technical View' : 'Detalle Técnico'}\n${d.technical_view}`;
-    }
-    (d.knowledge_gaps || []).forEach((g) => {
-      text += `\n⚠️ ${g}`;
-    });
 
     let drawerId = null;
     let action = null;
@@ -518,6 +512,9 @@ export async function askCurieBackend(message, lang = 'es', options = {}) {
       ui_action: d.ui_action,
       evidence_used: d.evidence_used || [],
       claims: d.claims || [],
+      technical_view: d.technical_view,
+      knowledge_gaps: d.knowledge_gaps || [],
+      session_id: d.session_id || activeSessionId,
       raw: d,
     };
   } catch (e) {

@@ -204,80 +204,93 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
   };
 
   // Reconocimiento de voz (STT)
-  useEffect(() => {
+  const isListeningRef = useRef(false);
+
+  const startListening = () => {
     if (typeof window === 'undefined') return;
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) return;
-
-    const recog = new SpeechRec();
-    recog.lang = 'es-419';
-    recog.continuous = false;
-    recog.interimResults = true;
-
-    recog.onstart = () => {
-      setIsListening(true);
-      accumulatedSpeechRef.current = '';
-      setAudioStatus({ text: '🎙️ Escuchando... habla a tu micrófono', color: '#ef4444', pulse: true });
-    };
-
-    recog.onresult = (evt) => {
-      let interim = '';
-      let final = '';
-      for (let i = evt.resultIndex; i < evt.results.length; ++i) {
-        if (evt.results[i].isFinal) final += evt.results[i][0].transcript;
-        else interim += evt.results[i][0].transcript;
-      }
-      if (final) {
-        accumulatedSpeechRef.current += (accumulatedSpeechRef.current ? ' ' : '') + final;
-      }
-      const rawDisplay = (accumulatedSpeechRef.current + ' ' + interim).trim();
-      const display = normalizeSpeech(rawDisplay);
-      setInputValue(display);
-      setAudioStatus({ text: `🎙️ Detectando: "${display}"`, color: '#38bdf8', pulse: true });
-    };
-
-    recog.onerror = (err) => {
-      console.warn('Speech recognition error:', err);
-      setIsListening(false);
-      setAudioStatus({ text: 'Listo para tu consulta', color: '#94a3b8', pulse: false });
-    };
-
-    recog.onend = () => {
-      setIsListening(false);
-      const textCandidate = normalizeSpeech(accumulatedSpeechRef.current || inputValue).trim();
-      accumulatedSpeechRef.current = '';
-      setInputValue(textCandidate);
-
-      if (textCandidate && textCandidate.length >= 3 && !isSending && !isCurieSpeaking) {
-        setAudioStatus({ text: `🚀 Enviando: "${textCandidate}"`, color: '#f59e0b', pulse: false });
-        handleSend(textCandidate);
-      } else {
-        setAudioStatus({ text: 'Listo para tu consulta', color: '#94a3b8', pulse: false });
-      }
-    };
-
-    recognitionRef.current = recog;
-  }, [inputValue, isSending, isCurieSpeaking]);
-
-  const toggleMic = () => {
-    if (!recognitionRef.current) {
+    if (!SpeechRec) {
       alert('Tu navegador no soporta reconocimiento de voz nativo (Web Speech API). Te recomendamos usar Google Chrome o Microsoft Edge.');
       return;
     }
-    if (isCurieSpeaking && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+
+    if (isCurieSpeaking && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
       setIsCurieSpeaking(false);
     }
-    if (isListening) {
-      recognitionRef.current.stop();
-    } else {
-      accumulatedSpeechRef.current = '';
-      setInputValue('');
+
+    try {
+      const recog = new SpeechRec();
+      recog.lang = 'es-ES';
+      recog.continuous = true;
+      recog.interimResults = true;
+
+      recog.onstart = () => {
+        isListeningRef.current = true;
+        setIsListening(true);
+        accumulatedSpeechRef.current = '';
+        setAudioStatus({ text: '🎙️ Escuchando... habla a tu micrófono', color: '#ef4444', pulse: true });
+      };
+
+      recog.onresult = (evt) => {
+        let interim = '';
+        let final = '';
+        for (let i = evt.resultIndex; i < evt.results.length; ++i) {
+          if (evt.results[i].isFinal) final += evt.results[i][0].transcript;
+          else interim += evt.results[i][0].transcript;
+        }
+        if (final) {
+          accumulatedSpeechRef.current += (accumulatedSpeechRef.current ? ' ' : '') + final;
+        }
+        const rawDisplay = (accumulatedSpeechRef.current + ' ' + interim).trim();
+        const display = normalizeSpeech(rawDisplay);
+        setInputValue(display);
+        setAudioStatus({ text: `🎙️ Detectando: "${display}"`, color: '#38bdf8', pulse: true });
+      };
+
+      recog.onerror = (err) => {
+        console.warn('Speech recognition error:', err);
+        if (err.error === 'not-allowed') {
+          alert('Permiso de micrófono denegado en el navegador.');
+        }
+        isListeningRef.current = false;
+        setIsListening(false);
+        setAudioStatus({ text: 'Listo para tu consulta', color: '#94a3b8', pulse: false });
+      };
+
+      recog.onend = () => {
+        isListeningRef.current = false;
+        setIsListening(false);
+        setAudioStatus({ text: 'Listo para tu consulta', color: '#94a3b8', pulse: false });
+      };
+
+      recognitionRef.current = recog;
+      recog.start();
+    } catch (err) {
+      console.warn('Error al iniciar reconocimiento:', err);
+      setIsListening(false);
+    }
+  };
+
+  const stopListening = () => {
+    if (recognitionRef.current && isListeningRef.current) {
       try {
-        recognitionRef.current.start();
-      } catch (e) {
-        console.warn('Re-iniciando recognition:', e);
+        recognitionRef.current.stop();
+      } catch (e) {}
+    }
+    isListeningRef.current = false;
+    setIsListening(false);
+  };
+
+  const toggleMic = () => {
+    if (isListening) {
+      stopListening();
+      const textCandidate = normalizeSpeech(accumulatedSpeechRef.current || inputValue).trim();
+      if (textCandidate && textCandidate.length >= 3 && !isSending) {
+        handleSend(textCandidate);
       }
+    } else {
+      startListening();
     }
   };
 

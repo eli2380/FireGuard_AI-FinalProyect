@@ -534,19 +534,19 @@ def ask_fireguard_assistant(
                 e_press = ev.key_variables.get("pressure_kpa")
                 e_out = str(ev.key_variables.get("outcome") or "observado").lower()
                 o2_str = f"{float(e_o2):.1f}% O₂" if e_o2 is not None else "O₂ de prueba"
-                p_str = f"{float(e_press):.1f} kPa" if e_press is not None else "Presión de cabina (~101.3 kPa)"
+                p_str = f"{float(e_press):.1f} kPa" if e_press is not None else "101.3 kPa"
 
                 if "extinguish" in e_out or "quench" in e_out or "apagada" in e_out or "autoextinguida" in e_out:
-                    out_desc = "Autoextinción por asfixia radiativa (la acumulación de CO₂ enfrió y sofocó la flama esférica al no haber corrientes que renueven el aire)."
+                    out_desc = "Autoextinción por enfriamiento radiativo (los productos sofocaron la flama esférica al no haber corrientes de aire)."
                 elif "sustained" in e_out or "sostenida" in e_out or "estable" in e_out:
-                    out_desc = "Combustión sostenida esférica estable (el flujo difusivo molecular fue suficiente para mantener la llama encendida)."
+                    out_desc = "Combustión sostenida estable (la difusión molecular mantuvo la llama encendida)."
                 elif "unstable" in e_out:
-                    out_desc = "Régimen oscilante o inestable cerca del límite de extinción."
+                    out_desc = "Régimen oscilante e inestable cerca del límite de extinción."
                 else:
-                    out_desc = f"Desenlace observado: {e_out}."
+                    out_desc = f"Desenlace: {e_out}."
 
                 exp_breakdown_lines.append(
-                    f"* **{e_name} ({e_fuel}):** Ensayado con {o2_str} y {p_str}. {out_desc}"
+                    f"* **{e_name}** ({e_fuel} | {o2_str} | {p_str}): {out_desc}"
                 )
             exp_breakdown_text = "\n".join(exp_breakdown_lines)
 
@@ -558,72 +558,36 @@ def ask_fireguard_assistant(
                 e_press = ev.key_variables.get("pressure_kpa")
                 e_out = str(ev.key_variables.get("outcome") or "observed").lower()
                 o2_str = f"{float(e_o2):.1f}% O₂" if e_o2 is not None else "test O₂"
-                p_str = f"{float(e_press):.1f} kPa" if e_press is not None else "standard cabin pressure"
+                p_str = f"{float(e_press):.1f} kPa" if e_press is not None else "101.3 kPa"
 
                 if "extinguish" in e_out or "quench" in e_out:
-                    out_desc = "Self-extinguished via radiative cooling (CO₂ buildup starved and cooled the spherical flame without convective draft)."
+                    out_desc = "Self-extinguished via radiative cooling (exhaust starved spherical flame without airflow)."
                 elif "sustained" in e_out:
-                    out_desc = "Stable spherical sustained combustion (molecular diffusion balanced heat losses)."
+                    out_desc = "Stable spherical sustained combustion (molecular diffusion maintained flame)."
                 elif "unstable" in e_out:
-                    out_desc = "Oscillating or unstable regime near extinction boundary."
+                    out_desc = "Oscillating regime near extinction boundary."
                 else:
                     out_desc = f"Observed outcome: {e_out}."
 
                 exp_breakdown_lines_en.append(
-                    f"* **{e_name} ({e_fuel}):** Tested with {o2_str} and {p_str}. {out_desc}"
+                    f"* **{e_name}** ({e_fuel} | {o2_str} | {p_str}): {out_desc}"
                 )
             exp_breakdown_text_en = "\n".join(exp_breakdown_lines_en)
 
             if language == "en":
-                ped_text = (
-                    ped_info.get("summary_en")
-                    if ped_info and ped_info.get("summary_en")
-                    else f"NASA's **{primary_inv}** investigation analyzed combustion kinetics, flame limits, and fire suppression in orbit."
-                )
                 summary_text = (
-                    f"### 💡 Mini Summary: What these experiments are about and why they match your search\n\n"
-                    f"#### 1. What are these trials about ({exp_names})?\n"
-                    f"{ped_text}\n\n"
-                    f"In these specific runs, NASA tested **{fuel_label}** in microgravity. Without gravitational buoyancy, "
-                    f"hot gases do not rise, forming spherical flames where oxygen transport relies exclusively on slow molecular diffusion.\n\n"
-                    f"#### 2. Specific Summary of Each Shown Trial:\n"
+                    f"### 🔬 Trial Summary ({primary_inv})\n\n"
                     f"{exp_breakdown_text_en}\n\n"
-                    f"#### 3. Why do they match your search criteria?\n"
-                    f"They directly satisfy each parameter you requested:\n"
-                    f"- **Off-Earth Environment (Microgravity):** Executed aboard the ISS in real microgravity (\\(g \\approx 0\\)), eliminating convective draft.\n"
-                    f"- **High Oxygen:** Evaluated under elevated oxygen concentrations ({o2_val} O₂) to assess flammability safety margins.\n"
-                    f"- **Medium / Cabin Pressure:** Tested around standard spacecraft cabin pressure (~{press_val} / 1 atm).\n"
-                    f"- **Low Combustion & Self-Extinction:** Without natural updrafts, combustion products (CO₂ and H₂O) accumulate around the flame, causing radiative cooling and driving the flame to gentle self-extinction or low-reactivity burning.\n\n"
-                    f"> 📌 **Key Takeaway:** Even in high-oxygen cabin atmospheres, microgravity prevents hot air from rising. Without forced airflow to sweep exhaust away, flames choke on their own gases and extinguish."
+                    f"> **Key difference:** Higher oxygen concentrations sustain combustion, whereas quiescent cabin air leads to radiative self-extinction."
                 )
-                summary_voice = (
-                    f"Here is your mini summary: these NASA {primary_inv} tests match your query by combining high oxygen at cabin pressure with low combustion and self-extinction due to the lack of natural convection."
-                )
+                summary_voice = f"Here is the summary of {len(shown_evidences)} trials: differences depend mainly on oxygen concentration and lack of airflow."
             else:
-                ped_text = (
-                    ped_info.get("summary_es")
-                    if ped_info and ped_info.get("summary_es")
-                    else f"La investigación **{primary_inv}** de la NASA estudió el comportamiento y la extinción de llamas en microgravedad."
-                )
                 summary_text = (
-                    f"### 💡 Mini Resumen: ¿De qué tratan y por qué coinciden con tu búsqueda?\n\n"
-                    f"#### 1. ¿De qué tratan en esencia estos ensayos ({exp_names})?\n"
-                    f"{ped_text}\n\n"
-                    f"En estos ensayos específicos, la NASA evaluó muestras de combustible (**{fuel_label}**) en un entorno donde **la gravedad no genera corrientes de convección**. "
-                    f"Al no subir el aire caliente, el fuego se mantiene en forma esférica y el transporte de oxígeno hacia la zona de reacción ocurre únicamente por difusión molecular muy lenta.\n\n"
-                    f"#### 2. Resumen Específico de Cada Ensayo Mostrado:\n"
+                    f"### 🔬 Resumen de los Ensayos ({primary_inv})\n\n"
                     f"{exp_breakdown_text}\n\n"
-                    f"#### 3. ¿Por qué coinciden exactamente con tus criterios de búsqueda?\n"
-                    f"Coinciden punto por punto con los parámetros que especificaste por las siguientes razones técnicas:\n"
-                    f"- **Entorno fuera de la Tierra (Microgravedad):** Todos estos ensayos se ejecutaron a bordo de la Estación Espacial Internacional (ISS) en condiciones de microgravedad real (\\(g \\approx 0\\)), anulando la flotabilidad térmica.\n"
-                    f"- **Oxígeno Alto:** Se probaron concentraciones de oxígeno elevadas ({o2_val} O₂), explorando los límites críticos donde el material podría arder con mayor facilidad en atmósferas enriquecidas.\n"
-                    f"- **Presión Media de Cabina:** Las pruebas se mantuvieron en el rango de presión atmosférica espacial estándar (~{press_val} / 1 atm), representativa de los módulos habitables de astronautas.\n"
-                    f"- **Baja Combustión y Autoextinción:** En microgravedad, al no existir corrientes de aire que retiren los humos ni aporten aire fresco continuamente, el fuego queda envuelto en sus propios productos de combustión (CO₂ y vapor de agua). Esto provoca un rápido enfriamiento radiativo que sofoca la llama hasta su autoextinción suave o la mantiene en un régimen de muy baja reactividad.\n\n"
-                    f"> 📌 **Conclusión clave:** Aunque la atmósfera tenga abundante oxígeno y presión normal de cabina, en microgravedad el fuego no puede 'respirar' por convección. Sin ventilación forzada que renueve el aire, la flama se asfixia con sus propios gases y se apaga."
+                    f"> **Diferencia clave:** Niveles mayores de oxígeno sostienen la llama esférica, mientras que a menor oxígeno y sin ventilación forzada se autoextingue."
                 )
-                summary_voice = (
-                    f"Aquí tienes el mini resumen: estos ensayos de la NASA en microgravedad coinciden con tu búsqueda porque combinan alto oxígeno a presión de cabina con un comportamiento de baja combustión y autoextinción al no haber corrientes naturales de aire."
-                )
+                summary_voice = f"Aquí tienes el resumen conciso de los {len(shown_evidences)} ensayos: las diferencias radican en el oxígeno y la ausencia de flujo."
 
             resp = AssistantAskResponse(
                 session_id=session_id,
@@ -758,6 +722,65 @@ def ask_fireguard_assistant(
             evidence_used=[],
             document_citations=[],
             knowledge_gaps=["Consulta fragmentada o sin parámetros físicos."],
+            weaknesses_and_strengthening=[],
+            model_used="curie-dialogue-manager",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo D: Consultas explícitas sobre incendios en la Tierra / 1 g
+    is_earth_query = bool(conditions.gravity_level and ("1 g" in conditions.gravity_level.lower() or "tierra" in conditions.gravity_level.lower()))
+    if is_earth_query:
+        if language == "en":
+            earth_msg = (
+                "In NASA's official flight catalog (**Physical Science Informatics - PSI**), all flight experiments "
+                "were conducted exclusively in **microgravity** (aboard the International Space Station or in drop towers) "
+                "to isolate combustion physics by removing buoyant convection.\n\n"
+                "Therefore, **there are no 1 g terrestrial fire tests** in this orbital repository. "
+                "If you would like, we can explore how those materials (such as PMMA, ethylene, or cotton) behave in microgravity."
+            )
+            earth_voice = "In NASA's database all flight tests were conducted in microgravity to eliminate buoyancy, so there are no Earth 1 g fire tests here."
+        else:
+            earth_msg = (
+                "En el catálogo oficial de la NASA (**Physical Science Informatics - PSI**), todos los experimentos de vuelo "
+                "se realizaron exclusivamente en **microgravedad** (a bordo de la Estación Espacial Internacional o en torres de caída libre) "
+                "con el objetivo de eliminar la flotabilidad térmica y estudiar la difusión pura.\n\n"
+                "Por este motivo, **no disponemos de ensayos tabulares de incendios dentro de la Tierra (1 g)** en este repositorio espacial. "
+                "Si deseas, podemos analizar cómo se comportan esos mismos materiales (como PMMA, algodón o etileno) en microgravedad."
+            )
+            earth_voice = "En el catálogo de la NASA todos los experimentos se realizaron en microgravedad para eliminar la flotabilidad, por lo que no disponemos de ensayos terrestres en este conjunto de datos."
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={},
+            sufficiency_status="NO_DATA",
+            confidence="HIGH",
+            overall_match_percentage=0,
+            plain_language_answer=earth_msg,
+            voice_text=earth_voice,
+            technical_view="Consulta de 1 g terrestre. Repositorio de NASA PSI exclusivo de microgravedad en órbita (Gr = 0).",
+            outcome_tendency="insufficient_data",
+            matched_evidence_ids=[],
+            ui_action=None,
+            research_ideas=[],
+            claims=[],
+            evidence_used=[],
+            document_citations=[],
+            knowledge_gaps=["No existen ensayos terrestres (1 g) en el repositorio de vuelos de NASA PSI."],
             weaknesses_and_strengthening=[],
             model_used="curie-dialogue-manager",
             applied_persona=session.get("applied_persona"),

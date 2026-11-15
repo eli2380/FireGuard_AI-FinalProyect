@@ -316,6 +316,20 @@ def retrieve_relevant_evidences(
     # Si es una consulta general de orientación, carrera o catálogo y no hubo coincidencia estricta
     is_earth_search = bool(conditions.gravity_level and ("1 g" in conditions.gravity_level.lower() or "tierra" in conditions.gravity_level.lower()))
     is_lunar_search = bool(conditions.gravity_level and ("1/6" in conditions.gravity_level or "lunar" in conditions.gravity_level.lower()))
+
+    # Si se solicitó explícitamente gravedad terrestre (1 g / dentro de la Tierra) o lunar,
+    # descartamos tajantemente cualquier candidato de microgravedad para evitar falsas coincidencias
+    if is_earth_search:
+        scored_candidates = [
+            c for c in scored_candidates
+            if "1 g" in str(c[2].gravity_level).lower() or "tierra" in str(c[2].gravity_level).lower()
+        ]
+    elif is_lunar_search:
+        scored_candidates = [
+            c for c in scored_candidates
+            if "1/6" in str(c[2].gravity_level).lower() or "lunar" in str(c[2].gravity_level).lower()
+        ]
+
     if not scored_candidates and all_evidences and not is_earth_search and not is_lunar_search and any(w in question.lower() for w in ["experimento", "experimentos", "investigacion", "investigaciones", "carrera", "estudio", "aplicar", "aprender"]):
         for ev in all_evidences[:max_count]:
             scored_candidates.append((30.0, 50, ev))

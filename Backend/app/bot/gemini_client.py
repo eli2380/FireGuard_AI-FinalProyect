@@ -941,8 +941,8 @@ def synthesize_with_gemini_fallback(
         )
 
     try:
-        from google import genai
-        from google.genai import types
+        from google import genai  # type: ignore # noqa: F401
+        from google.genai import types  # type: ignore # noqa: F401
     except ImportError:
         logger.warning("SDK google-genai no disponible en tiempo de ejecución. Usando motor heurístico de Curie.")
         return generate_heuristic_response(

@@ -68,6 +68,13 @@ export default function DataView() {
               </svg>
               {t('Resumen')}
             </button>
+            <button type="button" onClick={() => go('inv')}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 3a9 9 0 0 0 0 18M12 3a9 9 0 0 1 0 18M3 12h18" />
+              </svg>
+              {t('24 Investigaciones')}
+            </button>
             <button type="button" onClick={() => go('cmpv')}>
               <svg viewBox="0 0 24 24">
                 <circle cx="11" cy="11" r="7" />

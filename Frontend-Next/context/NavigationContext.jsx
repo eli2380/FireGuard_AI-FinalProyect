@@ -26,6 +26,9 @@ const VIEW_MAP = {
   '/historial': 'his',
   '/rep': 'rep',
   '/reportes': 'rep',
+  '/inv': 'inv',
+  '/investigaciones': 'inv',
+  '/catalogo': 'inv',
 };
 
 const ROUTE_MAP = {
@@ -41,6 +44,7 @@ const ROUTE_MAP = {
   cmpv: '/cmpv',
   his: '/his',
   rep: '/rep',
+  inv: '/investigaciones',
 };
 
 const NavigationContext = createContext(null);

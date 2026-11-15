@@ -8,7 +8,7 @@ export function getApiUrl() {
     // En el navegador, usar ruta relativa para que Next.js rewrite proxee a FastAPI
     return '';
   }
-  return process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
+  return process.env.NEXT_PUBLIC_API_URL || 'https://fireguard-backend-iql6.onrender.com';
 }
 
 export const API = getApiUrl();

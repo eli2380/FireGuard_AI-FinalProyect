@@ -110,7 +110,7 @@ export default function ExperimentsView({ embedded = false } = {}) {
               <h2>{t('Experimentos')}</h2>
               <p>{t('Explora los experimentos que hacen avanzar la ciencia de la combustión.')}</p>
             </div>
-            <span className="tag t-u">{t('DATOS DE MUESTRA')}</span>
+            <span className="tag t-u">{t('DATOS OFICIALES · NASA PSI')}</span>
           </div>
         </div>
 

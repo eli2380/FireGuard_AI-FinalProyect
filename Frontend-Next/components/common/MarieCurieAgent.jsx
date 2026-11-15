@@ -181,6 +181,20 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
     }
   }, [activeDrawer]);
 
+  // Corrector fonético robusto para términos científicos y NASA PSI
+  const normalizeVoiceTranscript = (raw) => {
+    if (!raw) return raw;
+    let text = raw;
+    text = text.replace(/\b(psy|pci|p\.s\.i\.|pe ese i|pesei|pesi)\b/gi, 'PSI');
+    text = text.replace(/\b(nasa psy|nasa pci)\b/gi, 'NASA PSI');
+    text = text.replace(/\b(acme bre|acme pre)\b/gi, 'ACME BRE');
+    text = text.replace(/\b(safir|safire|safier)\b/gi, 'Saffire');
+    text = text.replace(/\b(bass to|bass 2)\b/gi, 'BASS-II');
+    text = text.replace(/\b(micro gravedad)\b/gi, 'microgravedad');
+    text = text.replace(/\b(o 2|o dos|o-2)\b/gi, 'O2');
+    return text;
+  };
+
   // Web Speech Recognition setup
   useEffect(() => {
     if (typeof window !== 'undefined' && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
@@ -206,10 +220,10 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
             interimTranscript += event.results[i][0].transcript;
           }
         }
-        const text = finalTranscript || interimTranscript;
+        const text = normalizeVoiceTranscript(finalTranscript || interimTranscript);
         setSubtitle(text);
         if (finalTranscript) {
-          handleSend(finalTranscript);
+          handleSend(normalizeVoiceTranscript(finalTranscript));
         }
       };
 

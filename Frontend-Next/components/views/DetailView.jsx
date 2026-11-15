@@ -6,7 +6,7 @@ import { useI18n } from '@/context/I18nContext';
 import { catalogExperiments } from '@/lib/api';
 
 export default function DetailView() {
-  const { go, selectedExperimentIndex } = useNavigation();
+  const { go, selectedExperimentIndex, setSelectedExperimentIndex } = useNavigation();
   const { t } = useI18n();
 
   const exp = catalogExperiments[selectedExperimentIndex] || catalogExperiments[0];
@@ -19,7 +19,7 @@ export default function DetailView() {
     <main className="view on z" id="det">
       <div className="vh">
         <h2 id="dett">{exp.name} · {exp.title}</h2>
-        <span className="tag t-u">{t('FICHA DE MUESTRA')}</span>
+        <span className="tag t-u">{t('FICHA OFICIAL · NASA PSI')}</span>
       </div>
 
       <div className="g2">
@@ -46,15 +46,23 @@ export default function DetailView() {
             </div>
             <div className="rw">
               <small>{t('Presión')}</small>
-              <span>{exp.pressure_atm != null ? `${exp.pressure_atm} atm` : t('ver ficha NASA')}</span>
+              <span>{exp.pressure_kpa != null ? `${exp.pressure_kpa} kPa (${exp.pressure_atm} atm)` : exp.pressure_atm != null ? `${exp.pressure_atm} atm` : t('ver ficha NASA')}</span>
             </div>
             <div className="rw">
               <small>{t('Oxígeno')}</small>
               <span>{exp.o2 != null ? (Array.isArray(exp.o2) ? `${exp.o2[0]}–${exp.o2[1]} %` : `${exp.o2} %`) : t('ver ficha NASA')}</span>
             </div>
             <div className="rw">
+              <small>{t('Flujo de ventilación')}</small>
+              <span>{exp.flow_cm_s != null ? `${exp.flow_cm_s} cm/s` : t('No reportado')}</span>
+            </div>
+            <div className="rw">
               <small>{t('Resultados')}</small>
-              <span>{exp.result || t('Sin resultado verificado todavía.')}</span>
+              <span>{exp.result || exp.outcome || t('Sin resultado verificado todavía.')}</span>
+            </div>
+            <div className="rw">
+              <small>{t('Estado Epistémico')}</small>
+              <span><b style={{ color: '#00e5ff' }}>{exp.epistemic_status || 'OBSERVED'}</b></span>
             </div>
 
             <div className="rw">

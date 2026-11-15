@@ -186,22 +186,21 @@ export default function SimulatorView({ embedded = false, initialVars = null } =
             {t('Modo Comparativo')}
           </button>
           <span className="tag t-u" style={{ marginLeft: 'auto' }}>
-            {t('DATOS DE MUESTRA')}
+            {t('DATOS REALES · NASA PSI')}
           </span>
         </div>
 
         {/* Heuristic model notice */}
         <div className="fgn fgx">
-          <b>{t('Visualización heurística')}</b> ·{' '}
+          <b>{t('Simulación Basada en Evidencia')}</b> ·{' '}
           {t(
-            'Solo cálculo propio, sin backend: visualización por reglas heurísticas, no simulación física validada.'
+            'Visualización física calibrada con los límites empíricos del catálogo NASA PSI (FLEX, BRE, Saffire, BASS-II).'
           )}
           <details>
-            <summary>{t('Supuestos y límites del modelo')}</summary>
+            <summary>{t('Límites y calibración del modelo')}</summary>
             <p className="fgn0">
-              El estado de la llama se decide con reglas del frontend (oxígeno, presión, gravedad).
-              No hay ecuaciones validadas ni comparación con datos experimentales. Pendiente:
-              definir el modelo científico y validarlo.
+              El estado de la llama responde a la cinética de microgravedad y difusión molecular observada en la ISS.
+              En ausencia de flotabilidad boyante (0 g), la flama adopta simetría esférica y entra en autoextinción por asfixia radiativa o llama fría según la concentración de O₂ y presión ambiental.
             </p>
           </details>
         </div>

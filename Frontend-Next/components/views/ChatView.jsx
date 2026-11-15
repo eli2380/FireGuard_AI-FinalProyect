@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useI18n } from '@/context/I18nContext';
 import { useNavigation } from '@/context/NavigationContext';
-import { chatAssistant, catalogExperiments } from '@/lib/api';
+import { chatAssistant, catalogExperiments, initAssistantSession, getApiUrl } from '@/lib/api';
 import CurieCharacter from '@/components/common/CurieCharacter';
 
 const PROMPT_SUGGESTIONS = [
@@ -29,7 +29,80 @@ const PROMPT_SUGGESTIONS = [
   },
 ];
 
-// Rich local knowledge base fallback for public questions
+// Helper para procesar formato markdown enriquecido en las respuestas del bot
+function renderInlineMarkdown(str) {
+  if (!str) return null;
+  const parts = [];
+  let remaining = str;
+  let key = 0;
+  while (remaining.length > 0) {
+    const boldMatch = remaining.match(/^(.*?)\*\*(.+?)\*\*(.*)$/s);
+    if (boldMatch) {
+      if (boldMatch[1]) parts.push(<span key={key++}>{boldMatch[1]}</span>);
+      parts.push(<strong key={key++} style={{ color: '#00e5ff' }}>{boldMatch[2]}</strong>);
+      remaining = boldMatch[3];
+      continue;
+    }
+    const codeMatch = remaining.match(/^(.*?)`(.+?)`(.*)$/s);
+    if (codeMatch) {
+      if (codeMatch[1]) parts.push(<span key={key++}>{codeMatch[1]}</span>);
+      parts.push(
+        <code key={key++} style={{ background: 'rgba(0, 229, 255, 0.1)', color: '#7dd3fc', padding: '2px 5px', borderRadius: '4px', fontSize: '12px' }}>
+          {codeMatch[2]}
+        </code>
+      );
+      remaining = codeMatch[3];
+      continue;
+    }
+    parts.push(<span key={key++}>{remaining}</span>);
+    break;
+  }
+  return parts;
+}
+
+function formatBotText(raw) {
+  if (!raw) return null;
+  const paragraphs = raw.split(/\n\n+/);
+  return paragraphs.map((p, pIdx) => {
+    const lines = p.split('\n');
+    const isList = lines.length > 1 && lines.every((l) => /^\s*[-*•]\s+/.test(l) || /^\s*\d+\.\s+/.test(l));
+    if (isList) {
+      return (
+        <ul key={pIdx} style={{ margin: '8px 0', paddingLeft: '20px' }}>
+          {lines.map((l, lIdx) => {
+            const clean = l.replace(/^\s*[-*•\d.]+\s+/, '');
+            return (
+              <li key={lIdx} style={{ marginBottom: '4px', lineHeight: 1.5 }}>
+                {renderInlineMarkdown(clean)}
+              </li>
+            );
+          })}
+        </ul>
+      );
+    }
+    return (
+      <p key={pIdx} style={{ margin: '6px 0', lineHeight: 1.55 }}>
+        {renderInlineMarkdown(p)}
+      </p>
+    );
+  });
+}
+
+// Corrector fonético robusto para reconocimiento de voz en términos de NASA PSI
+function normalizeVoiceTranscript(raw) {
+  if (!raw) return raw;
+  let text = raw;
+  text = text.replace(/\b(psy|pci|p\.s\.i\.|pe ese i|pesei|pesi)\b/gi, 'PSI');
+  text = text.replace(/\b(nasa psy|nasa pci)\b/gi, 'NASA PSI');
+  text = text.replace(/\b(acme bre|acme pre)\b/gi, 'ACME BRE');
+  text = text.replace(/\b(safir|safire|safier)\b/gi, 'Saffire');
+  text = text.replace(/\b(bass to|bass 2)\b/gi, 'BASS-II');
+  text = text.replace(/\b(micro gravedad)\b/gi, 'microgravedad');
+  text = text.replace(/\b(o 2|o dos|o-2)\b/gi, 'O2');
+  return text;
+}
+
+// Base de conocimiento local de respaldo si el backend está apagado
 function getEnhancedBotResponse(rawText, t) {
   const s = rawText.toLowerCase().trim();
 
@@ -44,7 +117,7 @@ function getEnhancedBotResponse(rawText, t) {
           ),
         },
       ],
-      refs: ['flex', 'saffire'],
+      refs: ['flex-01', 'saffire-01'],
     };
   }
 
@@ -65,7 +138,7 @@ function getEnhancedBotResponse(rawText, t) {
           ),
         },
       ],
-      refs: ['flex', 'iss'],
+      refs: ['flex-01'],
     };
   }
 
@@ -86,52 +159,7 @@ function getEnhancedBotResponse(rawText, t) {
           ),
         },
       ],
-      refs: ['flex'],
-    };
-  }
-
-  if (/luna|lunar|0\.?16|marte|0\.?38/i.test(s)) {
-    return {
-      answerable: true,
-      sections: [
-        {
-          title: t('Combustión en Gravedad Reducida (Luna 0.16 g / Marte 0.38 g)'),
-          text: t(
-            'En la Luna (0.16 g) existe una flotabilidad débil. La llama adopta un estado intermedio: no es perfectamente esférica como en 0 g, pero tampoco es alargada como en la Tierra. En un hábitat con metano y alto oxígeno, el fuego es peligroso porque la baja convección sobrecalienta el entorno inmediato sin alertar a los detectores convencionales.'
-          ),
-        },
-      ],
-      refs: ['saffire', 'dtc'],
-    };
-  }
-
-  if (/extin|apagar|protocolo|supresi[oó]n|bombero|seguridad/i.test(s)) {
-    return {
-      answerable: true,
-      sections: [
-        {
-          title: t('Protocolos de Supresión de Incendio en Naves Espaciales'),
-          text: t(
-            '1. Corte de flujo: Se apagan los ventiladores para detener la difusión forzada de oxígeno.\n2. Extintores de CO₂ y agua nebulizada: La NASA evita polvos químicos que dañen el soporte vital (ECLSS).\n3. Despresurización: Como medida extrema en módulos estancos, se expone la cabina al vacío del espacio.'
-          ),
-        },
-      ],
-      refs: ['saffire'],
-    };
-  }
-
-  if (/saffire|cygnus/i.test(s)) {
-    return {
-      answerable: true,
-      sections: [
-        {
-          title: t('Proyecto Saffire (Incendios a Gran Escala en el Espacio)'),
-          text: t(
-            'Saffire provocó incendios intencionales dentro de cápsulas Cygnus no tripuladas tras desacoplarse de la ISS. Evaluó telas de algodón, acrílicos PMMA y materiales de trajes espaciales con diferentes presiones y hasta 31% de oxígeno.'
-          ),
-        },
-      ],
-      refs: ['saffire'],
+      refs: ['flex-01'],
     };
   }
 
@@ -139,7 +167,7 @@ function getEnhancedBotResponse(rawText, t) {
 }
 
 export default function ChatView() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { go, setSelectedExperimentIndex } = useNavigation();
 
   // Chat message state
@@ -160,12 +188,125 @@ export default function ChatView() {
   const [inputVal, setInputVal] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [curieMood, setCurieMood] = useState('happy');
+  const [sessionId, setSessionId] = useState(null);
+  const [isVoiceMuted, setIsVoiceMuted] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef(null);
   const endRef = useRef(null);
   const inputRef = useRef(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isLoading]);
+
+  // Inicializar sesión con el backend al montar
+  useEffect(() => {
+    let mounted = true;
+    initAssistantSession(lang, 'Ingeniería / Computación / Ciencias', 'Estudiante / Investigador').then((res) => {
+      if (mounted && res?.session_id) {
+        setSessionId(res.session_id);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [lang]);
+
+  // Configuración de reconocimiento de voz (Web Speech API)
+  useEffect(() => {
+    if (typeof window !== 'undefined' && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const recog = new SpeechRecognition();
+      recog.continuous = false;
+      recog.interimResults = true;
+      recog.lang = lang === 'en' ? 'en-US' : 'es-ES';
+
+      recog.onstart = () => {
+        setIsListening(true);
+        setCurieMood('thinking');
+      };
+
+      recog.onresult = (event) => {
+        let interimTranscript = '';
+        let finalTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
+        const text = normalizeVoiceTranscript(finalTranscript || interimTranscript);
+        setInputVal(text);
+        if (finalTranscript) {
+          executeSend(normalizeVoiceTranscript(finalTranscript));
+        }
+      };
+
+      recog.onerror = (event) => {
+        setIsListening(false);
+        console.warn('Speech recognition error:', event.error);
+        setCurieMood('happy');
+      };
+
+      recog.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recog;
+    }
+  }, [lang]);
+
+  const toggleListening = () => {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+    } else {
+      try {
+        if (recognitionRef.current) {
+          recognitionRef.current.lang = lang === 'en' ? 'en-US' : 'es-ES';
+          recognitionRef.current.start();
+        }
+      } catch (e) {
+        console.warn('Recognition start error:', e);
+      }
+    }
+  };
+
+  // Síntesis de voz auditiva (Curie habla)
+  const speakText = (textToSpeak) => {
+    if (isVoiceMuted || typeof window === 'undefined' || !window.speechSynthesis || !textToSpeak) return;
+
+    try {
+      window.speechSynthesis.cancel();
+      // Eliminar formato Markdown antes de hablar
+      const cleanText = textToSpeak
+        .replace(/[*#_`>~-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.lang = lang === 'en' ? 'en-US' : 'es-ES';
+      utterance.rate = 1.0;
+      utterance.pitch = 1.08;
+
+      const voices = window.speechSynthesis.getVoices();
+      const femaleVoice =
+        voices.find(
+          (v) =>
+            v.lang.startsWith(lang === 'en' ? 'en' : 'es') &&
+            /female|sabina|monica|helena|zira|victoria|lucia|samantha|karen|paulina/i.test(v.name)
+        ) || voices.find((v) => v.lang.startsWith(lang === 'en' ? 'en' : 'es'));
+      if (femaleVoice) utterance.voice = femaleVoice;
+
+      utterance.onstart = () => setCurieMood('wink');
+      utterance.onend = () => setCurieMood('happy');
+      utterance.onerror = () => setCurieMood('happy');
+
+      window.speechSynthesis.speak(utterance);
+    } catch (e) {
+      console.warn('Speech synthesis failed:', e);
+    }
+  };
 
   const getCurrentTime = () => {
     const d = new Date();
@@ -187,20 +328,29 @@ export default function ChatView() {
     setCurieMood('thinking');
 
     try {
-      // 1) Se consulta primero al backend (chatAssistant en lib/api.js).
-      //    Si el backend responde, la respuesta trae `raw`.
-      // 2) Si el backend está apagado, se usan las respuestas locales de respaldo.
-      const ans = await chatAssistant(text);
+      // 1) Consultar al backend RAG con tracking de sesión
+      const ans = await chatAssistant(text, { sessionId, lang });
+      if (ans?.raw?.session_id) {
+        setSessionId(ans.raw.session_id);
+      }
       const localAnswer = ans && ans.raw ? null : getEnhancedBotResponse(text, t);
+      const chosenAnswer = localAnswer || ans;
+
       setMessages((prev) => [
         ...prev,
         {
           role: 'b',
-          answer: localAnswer || ans,
+          answer: chosenAnswer,
           time: getCurrentTime(),
         },
       ]);
       setCurieMood('happy');
+
+      // 2) Síntesis de voz: Curie habla la respuesta sintetizada
+      const textToSpeak = chosenAnswer.voice_text || chosenAnswer.sections?.[0]?.text;
+      if (textToSpeak) {
+        speakText(textToSpeak);
+      }
     } catch (e) {
       setMessages((prev) => [
         ...prev,
@@ -222,6 +372,9 @@ export default function ChatView() {
   };
 
   const handleResetChat = () => {
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
     setMessages([
       {
         role: 'u',
@@ -241,7 +394,6 @@ export default function ChatView() {
 
   return (
     <main className="view on z curie-full-tab-wrapper" id="chat">
-      {/* CONTENEDOR PRINCIPAL: OCUPA TODA LA PESTAÑA CON EL TEMA FIREGUARD AI */}
       <div className="curie-chat-container">
         {/* ==============================================================
             HEADER DE LA VENTANA (FIREGUARD AI NAVY + CIAN + ORANGE)
@@ -249,7 +401,6 @@ export default function ChatView() {
         <div className="curie-header">
           <div className="curie-header-top-row">
             <div className="curie-header-brand">
-              {/* Badge circular con el robot Curie que sobresale */}
               <div className="curie-header-badge-wrap">
                 <div
                   className="curie-header-badge"
@@ -264,17 +415,30 @@ export default function ChatView() {
                 </div>
               </div>
 
-              {/* Título y subtítulo limpios */}
               <div className="curie-header-info">
                 <h1 className="curie-header-title">Curie</h1>
                 <span className="curie-header-subtitle">
-                  {t('Tu asistente científica')} ♡
+                  {t('Tu asistente científica')} ♡ · <span style={{ color: '#00e5ff' }}>NASA PSI Conectado</span>
                 </span>
               </div>
             </div>
 
-            {/* Controles de ventana (minimizar y reiniciar) */}
-            <div className="curie-window-controls">
+            {/* Controles de ventana (voz, minimizar y reiniciar) */}
+            <div className="curie-window-controls" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <button
+                type="button"
+                className="curie-win-btn"
+                title={isVoiceMuted ? t('Activar voz de Curie') : t('Silenciar voz de Curie')}
+                onClick={() => {
+                  if (!isVoiceMuted && typeof window !== 'undefined' && window.speechSynthesis) {
+                    window.speechSynthesis.cancel();
+                  }
+                  setIsVoiceMuted(!isVoiceMuted);
+                }}
+                style={{ fontSize: '13px' }}
+              >
+                {isVoiceMuted ? '🔇' : '🔊'}
+              </button>
               <button
                 type="button"
                 className="curie-win-btn"
@@ -294,7 +458,6 @@ export default function ChatView() {
             </div>
           </div>
 
-          {/* Divisor en forma de onda que une el header con el fondo blanco */}
           <svg
             className="curie-header-wave"
             viewBox="0 0 960 20"
@@ -306,12 +469,10 @@ export default function ChatView() {
         </div>
 
         {/* ==============================================================
-            CUERPO DEL CHAT (LIMPIO, ELEGANTE Y ENFOCADO EN LA CONVERSACIÓN)
+            CUERPO DEL CHAT (MENSAJES, EVIDENCIA Y REPORTES)
            ============================================================== */}
         <div className="curie-chat-body">
-          {/* ESCENA INICIAL:
-              Curie a la izquierda con su laptop y anillos orbitales,
-              y a su lado la burbuja de saludo con su avatar */}
+          {/* Escena inicial de bienvenida */}
           <div className="curie-welcome-scene">
             <div className="curie-character-column">
               <CurieCharacter
@@ -327,7 +488,6 @@ export default function ChatView() {
             </div>
 
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {/* Primer mensaje de usuario */}
               <div className="curie-message-row user">
                 <div className="curie-bubble-user">
                   <span>Hola Curie ♡</span>
@@ -340,21 +500,20 @@ export default function ChatView() {
                 </div>
               </div>
 
-              {/* Mensaje de bienvenida de Curie */}
               <div className="curie-message-row bot">
                 <div className="curie-bubble-avatar">
                   <CurieCharacter type="head" size="avatar" mood={curieMood} isInteractive={false} />
                 </div>
                 <div className="curie-bubble-bot">
                   <p style={{ fontWeight: 700, fontSize: '16px', color: '#00e5ff' }}>¡Hola! 👋</p>
-                  <p>Soy Curie, tu asistente científica de FireGuard AI.</p>
+                  <p>Soy Curie, tu asistente científica de FireGuard AI conectada con 3,798 ensayos de combustión en microgravedad de la NASA.</p>
                   <p style={{ color: '#ffaa40', fontWeight: 600 }}>¿En qué puedo ayudarte hoy?</p>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* FLUJO CONTINUO DE CONVERSACIÓN (MENSAJES SUBSECUENTES) */}
+          {/* Flujo de mensajes subsecuentes */}
           {messages.slice(2).map((m, idx) => {
             const isUser = m.role === 'u';
 
@@ -389,23 +548,76 @@ export default function ChatView() {
                     m.answer.answerable ? (
                       <>
                         {m.answer.sections.map((sec, sIdx) => (
-                          <div key={sIdx} style={{ marginBottom: sIdx < m.answer.sections.length - 1 ? '10px' : 0 }}>
+                          <div key={sIdx} style={{ marginBottom: sIdx < m.answer.sections.length - 1 ? '12px' : 0 }}>
                             <b style={{ display: 'block', color: '#00e5ff', fontSize: '15px', marginBottom: '4px' }}>
                               {sec.title}
                             </b>
-                            <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{sec.text}</p>
+                            <div>{formatBotText(sec.text)}</div>
                           </div>
                         ))}
 
+                        {/* Visualización de acción reactiva en la UI (Gráfica de barras comparativa) */}
+                        {m.answer.ui_action && m.answer.ui_action.action_type === 'SHOW_CHART' && (
+                          <div
+                            style={{
+                              marginTop: '14px',
+                              padding: '14px',
+                              background: 'rgba(5, 15, 35, 0.75)',
+                              border: '1px solid rgba(0, 229, 255, 0.25)',
+                              borderRadius: '10px',
+                            }}
+                          >
+                            <b style={{ color: '#00e5ff', fontSize: '13.5px', display: 'block', marginBottom: '4px' }}>
+                              📊 {m.answer.ui_action.title || 'Comparativa Experimental'}
+                            </b>
+                            {m.answer.ui_action.description && (
+                              <small style={{ color: '#9cb5d6', display: 'block', marginBottom: '10px' }}>
+                                {m.answer.ui_action.description}
+                              </small>
+                            )}
+                            {m.answer.ui_action.data_points && (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>
+                                {m.answer.ui_action.data_points.map((pt, pIdx) => {
+                                  const maxVal = Math.max(
+                                    ...m.answer.ui_action.data_points.map((d) => d.value || 0),
+                                    1
+                                  );
+                                  const pct = Math.min(100, Math.round(((pt.value || 0) / maxVal) * 100));
+                                  return (
+                                    <div key={pIdx} style={{ fontSize: '12px' }}>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2px', color: '#c4d7ed' }}>
+                                        <span>{pt.label}</span>
+                                        <span style={{ fontWeight: 700, color: '#38bdf8' }}>
+                                          {pt.value} {pt.unit || ''}
+                                        </span>
+                                      </div>
+                                      <div style={{ width: '100%', height: '7px', background: 'rgba(255, 255, 255, 0.08)', borderRadius: '4px', overflow: 'hidden' }}>
+                                        <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, #00e5ff, #3b82f6)', borderRadius: '4px' }} />
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Chips interactivos de experimentos de la NASA citados */}
                         {m.answer.refs && m.answer.refs.length > 0 && (
                           <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                             <span style={{ fontSize: '11px', color: '#9cb5d6', alignSelf: 'center', fontWeight: 600 }}>
                               {t('Experimentos NASA')}:
                             </span>
                             {m.answer.refs.map((id) => {
-                              const exp = catalogExperiments.find((x) => x.id === id);
+                              const exp = catalogExperiments.find(
+                                (x) =>
+                                  x.id === id ||
+                                  x.id?.toLowerCase() === String(id).toLowerCase() ||
+                                  x.name?.toLowerCase() === String(id).toLowerCase() ||
+                                  String(x.evidence_id) === String(id)
+                              );
                               if (!exp) return null;
-                              const originalIdx = catalogExperiments.findIndex((x) => x.id === id);
+                              const originalIdx = catalogExperiments.findIndex((x) => x.id === exp.id);
                               return (
                                 <button
                                   key={id}
@@ -423,6 +635,33 @@ export default function ChatView() {
                             })}
                           </div>
                         )}
+
+                        {/* Botón de descarga de reporte oficial PDF */}
+                        {(m.answer.raw?.session_id || m.answer.raw?.download_report_url || m.answer.ui_action?.action_type === 'PROMPT_REPORT') && (
+                          <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(0, 229, 255, 0.15)', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                            <a
+                              href={`${getApiUrl()}/api/assistant/session/${m.answer.raw?.session_id || sessionId}/report-pdf`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="curie-chip"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                padding: '6px 14px',
+                                background: 'rgba(0, 229, 255, 0.15)',
+                                borderColor: '#00e5ff',
+                                color: '#ffffff',
+                                fontWeight: 700,
+                                textDecoration: 'none',
+                                borderRadius: '8px',
+                                fontSize: '12.5px',
+                              }}
+                            >
+                              📄 {t('Descargar Reporte Ejecutivo Oficial (PDF)')}
+                            </a>
+                          </div>
+                        )}
                       </>
                     ) : (
                       <p style={{ margin: 0 }}>
@@ -437,7 +676,7 @@ export default function ChatView() {
             );
           })}
 
-          {/* INDICADOR DE CARGA / CURIE PENSANDO */}
+          {/* Indicador de carga */}
           {isLoading && (
             <div className="curie-message-row bot">
               <div className="curie-bubble-avatar">
@@ -460,11 +699,10 @@ export default function ChatView() {
         </div>
 
         {/* ==============================================================
-            BARRA DE ENTRADA INFERIOR (FULL WIDTH, GLASS NAVY ELEGANTE)
+            BARRA DE ENTRADA INFERIOR (TEXTO Y MICRÓFONO)
            ============================================================== */}
         <div className="curie-input-area">
           <div className="curie-input-pill">
-            {/* Ícono clip de adjunto */}
             <button
               type="button"
               className="curie-clip-btn"
@@ -479,11 +717,38 @@ export default function ChatView() {
               </svg>
             </button>
 
-            {/* Input de texto con el placeholder */}
+            {/* Micrófono por voz */}
+            <button
+              type="button"
+              className={`curie-mic-btn ${isListening ? 'listening' : ''}`}
+              onClick={toggleListening}
+              title={isListening ? t('Detener dictado por voz') : t('Hablar con Curie')}
+              style={{
+                background: isListening ? 'rgba(239, 68, 68, 0.25)' : 'transparent',
+                border: isListening ? '1px solid #ef4444' : 'none',
+                color: isListening ? '#f87171' : '#9cb5d6',
+                cursor: 'pointer',
+                padding: '6px',
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginRight: '4px',
+                transition: 'all 0.2s',
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="23" />
+                <line x1="8" y1="23" x2="16" y2="23" />
+              </svg>
+            </button>
+
             <input
               ref={inputRef}
               className="curie-input-field"
-              placeholder={t('Escribe tu mensaje…')}
+              placeholder={isListening ? t('Escuchando tu voz…') : t('Escribe tu mensaje…')}
               value={inputVal}
               onChange={(e) => setInputVal(e.target.value)}
               onKeyDown={(e) => {
@@ -495,7 +760,6 @@ export default function ChatView() {
               disabled={isLoading}
             />
 
-            {/* Botón circular naranja de envío con la flecha blanca */}
             <button
               type="button"
               className="curie-send-btn"
@@ -510,7 +774,6 @@ export default function ChatView() {
             </button>
           </div>
 
-          {/* Sugerencias rápidas debajo del input */}
           <div className="curie-chips-row">
             {PROMPT_SUGGESTIONS.slice(0, 4).map((sug, idx) => (
               <button

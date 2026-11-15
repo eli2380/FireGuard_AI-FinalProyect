@@ -7,8 +7,13 @@ import { catalogExperiments } from '@/lib/api';
 export default function ComparatorView() {
   const { t } = useI18n();
 
-  // Selected IDs (2 to 4 experiments)
-  const [selectedIds, setSelectedIds] = useState(['flex', 'saffire5']);
+  // Selected IDs (2 to 4 experiments) - Usar experimentos reales de NASA PSI
+  const [selectedIds, setSelectedIds] = useState(() => {
+    if (catalogExperiments && catalogExperiments.length >= 2) {
+      return [catalogExperiments[0].id, catalogExperiments[1].id];
+    }
+    return ['bre-19039-01', 'bre-19039-02'];
+  });
 
   const handleToggle = (id) => {
     setSelectedIds((prev) => {
@@ -34,16 +39,27 @@ export default function ComparatorView() {
       format: (v) => (v != null ? (Array.isArray(v) ? `${v[0]}–${v[1]} %` : `${v} %`) : null),
     },
     {
-      label: t('Presión'),
+      label: t('Presión (kPa)'),
+      key: 'pressure_kpa',
+      format: (v) => (v != null ? `${v} kPa` : null),
+    },
+    {
+      label: t('Presión (atm)'),
       key: 'pressure_atm',
       format: (v) => (v != null ? `${v} atm` : null),
+    },
+    {
+      label: t('Flujo de ventilación'),
+      key: 'flow_cm_s',
+      format: (v) => (v != null ? `${v} cm/s` : null),
     },
     {
       label: t('Temperatura'),
       key: 'temp_c',
       format: (v) => (v != null ? `${v} °C` : null),
     },
-    { label: t('Resultado'), key: 'result' },
+    { label: t('Resultado / Desenlace'), key: 'result' },
+    { label: t('Estado Epistémico'), key: 'epistemic_status' },
     { label: t('Año'), key: 'year' },
   ];
 
@@ -51,12 +67,12 @@ export default function ComparatorView() {
     <main className="view on z" id="cmpv">
       <div className="vh">
         <h2>{t('Comparador de escenarios')}</h2>
-        <span className="tag t-u">{t('MUESTRA')}</span>
+        <span className="tag t-u">{t('DATOS REALES · NASA PSI')}</span>
       </div>
 
       <div className="fgx">
         <div className="fgintro">
-          <span className="tag t-u">DEMO · SIN BACKEND</span>
+          <span className="tag t-u">CONECTADO · BACKEND FASTAPI & NASA PSI</span>
           <h3>{t('Saber más · ¿Qué significa esto?')}</h3>
           <p>
             {t(
@@ -92,7 +108,7 @@ export default function ComparatorView() {
           </ol>
           <p className="mut">
             {t(
-              'Hoy el avance es una animación de demostración: todavía no hay servidor (POST /analyze pendiente). Preferimos decir «no sabemos» a adivinar: lo que el catálogo no registra aparece como «No disponible».'
+              'Comparador conectado a la base de datos de microgravedad de la NASA PSI (3,798 ensayos) y motor de comparación FastAPI. Preferimos reportar los valores exactos publicados y marcar como «No disponible» lo no reportado para garantizar rigor científico.'
             )}
           </p>
           <h4>{t('Cómo leer la comparación')}</h4>

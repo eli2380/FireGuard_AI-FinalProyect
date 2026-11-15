@@ -17,7 +17,11 @@ from app.schemas.assistant import (
 from app.bot.condition_extractor import (
     extract_conditions_from_text,
     detect_user_discipline,
-    extract_user_intents
+    extract_user_intents,
+    is_combustion_science_inquiry,
+    is_greeting_only,
+    is_area_or_onboarding_declaration,
+    is_fragment_or_noise
 )
 from app.bot.retriever import retrieve_relevant_evidences
 from app.bot.gemini_client import synthesize_with_gemini_fallback
@@ -325,11 +329,187 @@ def ask_fireguard_assistant(
             models_attempted=[]
         )
 
-    # 1. Extracción de condiciones experimentales y filtros
+    # 1. Extracción de condiciones experimentales preliminares
     conditions = extract_conditions_from_text(
         question=request.question,
         overrides=request.override_conditions
     )
+    is_science = is_combustion_science_inquiry(request.question, conditions)
+
+    # Manejo A: Declaración de Área o Respuesta a la pregunta inicial de Onboarding
+    if not intents.get("is_career_link") and (
+        intents.get("is_area_declaration") or
+        (not session.get("onboarding_completed") and detected_area and not is_science)
+    ):
+        target_area = detected_area or session.get("user_area") or "Ciencia e Investigación"
+        session["user_area"] = target_area
+        persona_enum = resolve_persona_from_area(target_area, user_role)
+        session["applied_persona"] = persona_enum.value
+        session["onboarding_completed"] = True
+
+        if language == "en":
+            ack_text = (
+                f"Excellent! I have configured your learning profile for **{target_area}**.\n\n"
+                "Whenever you'd like, we can connect NASA microgravity experiments to your specialty. "
+                "You can ask me about how materials burn in spacecraft, flame extinction limits, "
+                "oxygen concentrations, or compare specific NASA tests (like BASS, CIR, FLEX or BRE).\n\n"
+                "What material or condition would you like to explore today?"
+            )
+            ack_voice = f"Excellent! I've set up your profile for {target_area}. What microgravity experiment or material would you like to explore today?"
+        else:
+            ack_text = (
+                f"¡Excelente! He configurado tu perfil de aprendizaje para el área de **{target_area}**.\n\n"
+                "A partir de ahora, cuando lo desees, podemos relacionar los experimentos de la NASA con tu disciplina. "
+                "Puedes consultarme sobre cómo arden los materiales en microgravedad, límites de extinción de llamas, "
+                "concentraciones críticas de oxígeno o pedirme comparar ensayos espaciales.\n\n"
+                "¿Qué material o fenómeno te gustaría explorar hoy?"
+            )
+            ack_voice = f"¡Excelente! He configurado tu experiencia en {target_area}. ¿Qué fenómeno o material en microgravedad te gustaría explorar hoy?"
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=target_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={},
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=ack_text,
+            voice_text=ack_voice,
+            technical_view=f"Perfil y Persona fijados a '{target_area}' ({persona_enum.value}). Esperando consulta de combustión.",
+            outcome_tendency="profile_configured",
+            matched_evidence_ids=[],
+            ui_action=None,
+            research_ideas=[],
+            claims=[],
+            evidence_used=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="curie-profile-manager",
+            applied_persona=persona_enum.value,
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo B: Saludo conversacional cordial sin consulta científica
+    if intents.get("is_greeting") and not is_science:
+        if language == "en":
+            greet_text = (
+                "Hello! I am Curie, your NASA microgravity combustion scientific assistant.\n\n"
+                "You can ask me about how materials like PMMA acrylic or cotton burn in space, "
+                "oxygen and airflow effects, or request side-by-side experiment comparisons.\n\n"
+                "How can I assist your mission today?"
+            )
+            greet_voice = "Hello! I am Curie, your NASA scientific assistant. How can I assist your mission today?"
+        else:
+            greet_text = (
+                "¡Hola! Soy Curie, tu asistente científica de seguridad contra incendios en microgravedad de la NASA.\n\n"
+                "Puedes consultarme sobre el comportamiento del fuego en el espacio, materiales como acrílico PMMA o algodón, "
+                "efectos del flujo de aire y oxígeno, o pedirme comparar ensayos.\n\n"
+                "¿En qué puedo asistirte hoy?"
+            )
+            greet_voice = "¡Hola! Soy Curie, tu asistente de la NASA. ¿Qué experimento o material te gustaría consultar?"
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={},
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=greet_text,
+            voice_text=greet_voice,
+            technical_view="Saludo cordial recibido. Esperando parámetros de consulta.",
+            outcome_tendency="greeting",
+            matched_evidence_ids=[],
+            ui_action=None,
+            research_ideas=[],
+            claims=[],
+            evidence_used=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="curie-dialogue-manager",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo C: Fragmento vago, ruido de micrófono o texto incompleto sin concepto físico
+    if intents.get("is_fragment_or_noise") and not is_science:
+        if language == "en":
+            clarify_text = (
+                "Sorry, I couldn't catch your full question. "
+                "Could you please tell me which material, gravity condition, or NASA experiment you would like to explore?"
+            )
+            clarify_voice = "Sorry, I couldn't catch your full question. Which material or experiment would you like to explore?"
+        else:
+            clarify_text = (
+                "Disculpa, no logré captar tu consulta con claridad. "
+                "¿Podrías indicarme qué material, condición de gravedad o experimento de la NASA te gustaría analizar?"
+            )
+            clarify_voice = "Disculpa, no logré captar tu consulta con claridad. ¿Podrías indicarme qué material o condición deseas analizar?"
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={},
+            sufficiency_status="INSUFFICIENT",
+            confidence="MEDIUM",
+            overall_match_percentage=0,
+            plain_language_answer=clarify_text,
+            voice_text=clarify_voice,
+            technical_view="Fragmento textual insuficiente o ruido acústico detectado. Solicitando clarificación.",
+            outcome_tendency="clarification_needed",
+            matched_evidence_ids=[],
+            ui_action=None,
+            research_ideas=[],
+            claims=[],
+            evidence_used=[],
+            document_citations=[],
+            knowledge_gaps=["Consulta fragmentada o sin parámetros físicos."],
+            weaknesses_and_strengthening=[],
+            model_used="curie-dialogue-manager",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
 
     # 2. Recuperación y ranking de evidencias y fragmentos documentales
     evidences, sufficiency, confidence, knowledge_gaps, overall_match_percentage, document_citations, ui_action = retrieve_relevant_evidences(

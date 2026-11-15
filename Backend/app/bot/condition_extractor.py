@@ -202,8 +202,95 @@ def extract_user_intents(question: str) -> dict[str, bool]:
         "is_weakness_query": bool(re.search(r"\b(debilidad|debilidades|limitacion|limitaciones|fortalecer|mejorar|carencia|fallas)\b", q_lower)),
         "is_finalize_request": bool(re.search(r"\b(finalizar|terminar|cerrar|acabar|adios|adiós|bye)\s*(?:el\s*)?(?:chat|sesion|sesión)?\b", q_lower)),
         "is_report_affirmation": bool(re.search(r"\b(si|sí|claro|por favor|genera|generar|descargar|quiero|confirmo|crea el pdf|dame el pdf|dale|ok|de acuerdo)\b", q_lower)),
-        "is_report_declined": bool(re.search(r"\b(no|no gracias|paso|as[ií] est[aá] bien|cerrar|cancelar|adi[oó]s|bye|para nada|ninguno)\b", q_lower))
+        "is_report_declined": bool(re.search(r"\b(no|no gracias|paso|as[ií] est[aá] bien|cerrar|cancelar|adi[oó]s|bye|para nada|ninguno)\b", q_lower)),
+        "is_greeting": is_greeting_only(question),
+        "is_area_declaration": is_area_or_onboarding_declaration(question),
+        "is_fragment_or_noise": is_fragment_or_noise(question)
     }
+
+
+def is_greeting_only(text: str) -> bool:
+    """Detecta si el mensaje es únicamente un saludo o cortesía (ej. 'hola', 'buenos días', 'qué tal')."""
+    t = text.lower().strip()
+    t_clean = re.sub(r"[¿?¡!.,;:()\-_]", "", t).strip()
+    greetings = [
+        "hola", "buenos dias", "buenos días", "buenas tardes", "buenas noches",
+        "saludos", "hey", "hello", "hi", "que tal", "qué tal", "como estas", "cómo estás", "buenas"
+    ]
+    if t_clean in greetings:
+        return True
+    for g in greetings:
+        if t_clean.startswith(g) and len(t_clean.split()) <= 3 and not any(k in t_clean for k in ["oxigeno", "oxígeno", "fuego", "llama", "nasa", "pmma", "algodon", "algodón", "experimento"]):
+            return True
+    return False
+
+
+def is_area_or_onboarding_declaration(text: str) -> bool:
+    """Detecta si el usuario está declarando o respondiendo cuál es su área, especialidad o rol."""
+    # Si el usuario está solicitando conectar o relacionar experimentos con su área, NO es onboarding
+    if is_career_or_discipline_connection_requested(text):
+        return False
+
+    t = text.lower().strip()
+    t_clean = re.sub(r"[¿?¡!.,;:()\-_]", "", t).strip()
+    patterns = [
+        r"^(estoy\s+)?(especializad[oa]\s+(?:en\s+)?)",
+        r"^(mi\s+)?(?:[aá]rea|especialidad|carrera|profesi[oó]n|campo)\s+(?:es\s+|de\s+|en\s+)",
+        r"^(trabajo|laboro|estudio|investigo)\s+(?:en\s+|como\s+)",
+        r"^(soy\s+)?(docente|profesor|profesora|maestr[oa]|estudiante|alumno|alumna|investigador|investigadora|qu[ií]mic[oa]|f[ií]sic[oa]|ingenier[oa])\b",
+        r"^(en\s+el\s+[aá]rea\s+de\s+)",
+        r"^(en\s+)?(?:lo\s+que\s+es\s+)?(?:el\s+[aá]rea\s+de\s+)?(qu[ií]mica|f[ií]sica|docencia|investigaci[oó]n|carrera|estudiantil|computaci[oó]n|materiales|medicina)",
+        r"^(docencia|estudiantil|carrera|investigaci[oó]n|qu[ií]mica|f[ií]sica|ingenier[ií]a)$"
+    ]
+    for p in patterns:
+        if re.search(p, t_clean):
+            return True
+    disc = detect_user_discipline(text)
+    if disc and len(t_clean.split()) <= 8:
+        if not re.search(r"\b(pasa|ocurre|arde|quema|prende|compara|cu[aá]l|c[oó]mo|qu[eé]\s+es|por\s+qu[eé]|grafica|ensayo|experimento|ox[ií]geno|flujo)\b", t_clean):
+            return True
+    return False
+
+
+def is_fragment_or_noise(text: str) -> bool:
+    """Detecta si el texto es un fragmento truncado, ruido de audio o palabras vacías sin sentido físico."""
+    t = text.lower().strip()
+    t_clean = re.sub(r"[¿?¡!.,;:()\-_]", "", t).strip()
+    if len(t_clean) < 3:
+        return True
+    noise_phrases = [
+        "estoy", "estoy especia", "estoy especializa",
+        "todos", "todos los", "todos los dias", "todos los días",
+        "el", "la", "los", "las", "un", "una", "de", "en", "para", "por",
+        "si", "no", "bueno", "pues", "a ver", "probando", "hola si", "1 2 3", "probando probando"
+    ]
+    if t_clean in noise_phrases:
+        return True
+    return False
+
+
+def is_combustion_science_inquiry(text: str, conditions: DetectedConditions) -> bool:
+    """Verifica si el mensaje contiene una consulta de combustión, física, seguridad o experimentos NASA."""
+    if (
+        conditions.fuel or conditions.oxygen_percentage is not None or
+        conditions.gravity_level or conditions.flow_velocity is not None or
+        conditions.pressure_kpa is not None or conditions.safety_pillar
+    ):
+        return True
+    t = text.lower()
+    science_keywords = [
+        "fuego", "llama", "flama", "incendio", "combustion", "combustión", "ard", "quem", "prend",
+        "apag", "extinc", "extinción", "oxigeno", "oxígeno", "microgravedad", "gravedad", "gravedad cero",
+        "flujo", "viento", "presion", "presión", "temperatura", "humo", "radiacion", "radiación",
+        "ignicion", "ignición", "pmma", "algodon", "algodón", "acrilico", "acrílico", "polimero", "polímero",
+        "propano", "metano", "etileno", "combustible", "quemador", "bass", "cir", "flex", "bre", "slice",
+        "nasa", "psi", "espacio", "iss", "estacion", "estación", "nave", "modulo", "módulo", "astronauta",
+        "limite", "límite", "seguridad", "experimento", "ensayo", "compar", "grafic"
+    ]
+    for kw in science_keywords:
+        if re.search(r"\b" + re.escape(kw) + r"\b", t):
+            return True
+    return False
 
 
 def extract_conditions_from_text(

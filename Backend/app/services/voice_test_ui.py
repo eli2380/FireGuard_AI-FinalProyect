@@ -264,6 +264,11 @@ def get_voice_test_ui_html() -> str:
       <!-- Los mensajes se inyectan dinámicamente -->
     </div>
 
+    <div id="audioStatusIndicator" style="font-size:11.5px; color:#38bdf8; margin: 4px 20px 8px 20px; font-weight:600; min-height:16px; display:flex; align-items:center; gap:6px;">
+      <span id="audioStatusDot" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#94a3b8;"></span>
+      <span id="audioStatusText">Listo para tu consulta</span>
+    </div>
+
     <div class="chat-input-bar">
       <button class="mic-btn" id="micBtn" title="Haz clic y habla por tu micrófono">🎙️</button>
       <input type="text" id="userInput" class="chat-input" placeholder="Pregúntale a Curie por voz o texto (ej: ¿por qué el fuego flota en el espacio?)...">
@@ -326,7 +331,24 @@ def get_voice_test_ui_html() -> str:
   let selectedArea = null;
   let recognition = null;
   let isListening = false;
+  let isSending = false;
+  let isCurieSpeaking = false;
+  let accumulatedSpeech = '';
   let currentLanguage = 'es';
+
+  function setAudioStatus(text, color = '#38bdf8', pulse = false) {
+    const textEl = document.getElementById('audioStatusText');
+    const dotEl = document.getElementById('audioStatusDot');
+    if (textEl) textEl.textContent = text;
+    if (dotEl) {
+      dotEl.style.background = color;
+      if (pulse) {
+        dotEl.style.boxShadow = `0 0 10px ${color}`;
+      } else {
+        dotEl.style.boxShadow = 'none';
+      }
+    }
+  }
 
   // Inicialización de síntesis de voz (TTS)
   function populateVoiceList() {
@@ -352,6 +374,14 @@ def get_voice_test_ui_html() -> str:
 
   function speakCurie(text) {
     if (!voiceEnabled || !('speechSynthesis' in window) || !text) return;
+
+    // Detener micrófono para evitar eco acústico
+    if (recognition && isListening) {
+      try { recognition.abort(); } catch(e){}
+      isListening = false;
+      document.getElementById('micBtn').classList.remove('listening');
+    }
+
     window.speechSynthesis.cancel(); // Cancelar locución previa
     const cleanText = text.replace(/[*_#`\\[\\]]/g, ' ').replace(/\\s+/g, ' ').trim();
     const utter = new SpeechSynthesisUtterance(cleanText);
@@ -367,33 +397,78 @@ def get_voice_test_ui_html() -> str:
       const esVoice = voices.find(v => v.lang.startsWith('es'));
       if (esVoice) utter.voice = esVoice;
     }
+
+    utter.onstart = () => {
+      isCurieSpeaking = true;
+      setAudioStatus('🔊 Curie hablando... (micrófono en pausa para evitar eco)', '#38bdf8', true);
+    };
+    utter.onend = () => {
+      isCurieSpeaking = false;
+      setAudioStatus('Listo para tu consulta', '#94a3b8');
+    };
+    utter.onerror = () => {
+      isCurieSpeaking = false;
+      setAudioStatus('Listo para tu consulta', '#94a3b8');
+    };
+
     window.speechSynthesis.speak(utter);
   }
 
-  // Inicialización de Reconocimiento de Voz (STT)
+  // Inicialización de Reconocimiento de Voz (STT) con prevención de duplicados
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (SpeechRec) {
     recognition = new SpeechRec();
     recognition.lang = 'es-ES';
-    recognition.continuous = false;
-    recognition.interimResults = false;
+    recognition.continuous = false; // Detiene al pausar la voz
+    recognition.interimResults = true; // Muestra transcripción en vivo
 
     recognition.onstart = () => {
       isListening = true;
+      accumulatedSpeech = '';
       document.getElementById('micBtn').classList.add('listening');
+      setAudioStatus('🎙️ Escuchando... habla a tu micrófono', '#ef4444', true);
     };
+
     recognition.onresult = (evt) => {
-      const transcript = evt.results[0][0].transcript;
-      document.getElementById('userInput').value = transcript;
-      sendMessage(transcript);
+      // NO enviar mensajes parciales aquí
+      let interim = '';
+      let final = '';
+      for (let i = evt.resultIndex; i < evt.results.length; ++i) {
+        if (evt.results[i].isFinal) {
+          final += evt.results[i][0].transcript;
+        } else {
+          interim += evt.results[i][0].transcript;
+        }
+      }
+      if (final) {
+        accumulatedSpeech += (accumulatedSpeech ? ' ' : '') + final;
+      }
+      const display = (accumulatedSpeech + ' ' + interim).trim();
+      document.getElementById('userInput').value = display;
+      setAudioStatus(`🎙️ Detectando: "${display}"`, '#38bdf8', true);
     };
-    recognition.onerror = () => {
+
+    recognition.onerror = (err) => {
+      console.warn("Speech recognition error:", err);
       isListening = false;
       document.getElementById('micBtn').classList.remove('listening');
+      setAudioStatus('Listo para tu consulta', '#94a3b8');
     };
+
     recognition.onend = () => {
       isListening = false;
       document.getElementById('micBtn').classList.remove('listening');
+
+      const textCandidate = (accumulatedSpeech || document.getElementById('userInput').value).trim();
+      accumulatedSpeech = '';
+
+      // Auto-enviar una sola vez al terminar la frase
+      if (textCandidate && textCandidate.length >= 3 && !isSending && !isCurieSpeaking) {
+        setAudioStatus(`🚀 Enviando: "${textCandidate}"`, '#f59e0b');
+        sendMessage(textCandidate);
+      } else {
+        setAudioStatus('Listo para tu consulta', '#94a3b8');
+      }
     };
   } else {
     document.getElementById('micBtn').title = "Reconocimiento de voz no soportado en este navegador. Usa Chrome o Edge.";
@@ -404,10 +479,20 @@ def get_voice_test_ui_html() -> str:
       alert("Tu navegador no soporta reconocimiento de voz nativo (Web Speech API). Te recomendamos usar Google Chrome o Microsoft Edge.");
       return;
     }
+    if (isCurieSpeaking) {
+      window.speechSynthesis.cancel();
+      isCurieSpeaking = false;
+    }
     if (isListening) {
       recognition.stop();
     } else {
-      recognition.start();
+      accumulatedSpeech = '';
+      document.getElementById('userInput').value = '';
+      try {
+        recognition.start();
+      } catch(e) {
+        console.warn("Re-iniciando recognition:", e);
+      }
     }
   });
 
@@ -425,13 +510,19 @@ def get_voice_test_ui_html() -> str:
     }
   });
 
-  // Selector de áreas
+  // Selector de áreas: al hacer clic, fija el área y opcionalmente notifica a Curie
   document.querySelectorAll('.area-chip').forEach(chip => {
     chip.addEventListener('click', () => {
       document.querySelectorAll('.area-chip').forEach(c => c.classList.remove('selected'));
       chip.classList.add('selected');
       selectedArea = chip.getAttribute('data-area');
       document.getElementById('statArea').textContent = chip.textContent;
+
+      // Si está respondiendo al onboarding, enviar el área seleccionada
+      const currentInput = document.getElementById('userInput').value.trim();
+      if (!currentInput && !isSending) {
+        sendMessage(chip.textContent.trim());
+      }
     });
   });
 
@@ -482,18 +573,30 @@ def get_voice_test_ui_html() -> str:
       if (data.applied_persona) {
         document.getElementById('statPersona').textContent = data.applied_persona;
       }
+      setAudioStatus('Listo para tu consulta', '#94a3b8');
     } catch (err) {
       console.error("Error iniciando sesión:", err);
     }
   }
 
   async function sendMessage(textToSend = null) {
+    if (isSending) return; // Mutex anti-duplicados estricto
     const input = document.getElementById('userInput');
-    const question = textToSend || input.value.trim();
+    const question = (textToSend || input.value).trim();
     if (!question) return;
+
+    isSending = true;
     input.value = '';
+    accumulatedSpeech = '';
+
+    if (recognition && isListening) {
+      try { recognition.abort(); } catch(e){}
+      isListening = false;
+      document.getElementById('micBtn').classList.remove('listening');
+    }
 
     appendMessage('user', question);
+    setAudioStatus(' Curie analizando datos de NASA...', '#38bdf8', true);
 
     try {
       const res = await fetch('/api/v1/assistant/ask', {
@@ -536,6 +639,11 @@ def get_voice_test_ui_html() -> str:
       }
     } catch (err) {
       appendMessage('bot', 'Hubo un error de comunicación con el motor de Curie. Por favor intenta de nuevo.');
+    } finally {
+      isSending = false;
+      if (!isCurieSpeaking) {
+        setAudioStatus('Listo para tu consulta', '#94a3b8');
+      }
     }
   }
 

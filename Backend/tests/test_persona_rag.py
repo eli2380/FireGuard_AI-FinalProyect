@@ -207,3 +207,43 @@ def test_session_finalize_via_chat_message():
     )
     assert res2.status_code == 200
     assert "report-pdf" in res2.json()["plain_language_answer"] or res2.json()["ui_action"]["action_type"] == "DOWNLOAD_REPORT"
+
+
+def test_onboarding_specialty_declaration_response():
+    """Verifica que decir 'estoy especializada en lo que el área de química' configure el perfil cálidamente sin error de catálogo."""
+    init_res = client.post("/api/v1/assistant/session/start", json={"language": "es"})
+    session_id = init_res.json()["session_id"]
+
+    res = client.post(
+        "/api/v1/assistant/ask",
+        json={
+            "question": "estoy especializada en lo que el área de química",
+            "session_id": session_id
+        }
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["applied_persona"] == "chemist"
+    assert "configurado tu perfil" in data["plain_language_answer"].lower()
+    assert "no poseo la información" not in data["plain_language_answer"].lower()
+
+
+def test_conversational_greetings_and_noise_handling():
+    """Verifica que 'hola' y fragmentos como 'todos los días' respondan con cortesía y solicitud de clarificación."""
+    # Saludo cordial
+    res_greet = client.post(
+        "/api/v1/assistant/ask",
+        json={"question": "¡Hola buenos días!"}
+    )
+    assert res_greet.status_code == 200
+    assert "soy curie" in res_greet.json()["plain_language_answer"].lower()
+    assert "no poseo la información" not in res_greet.json()["plain_language_answer"].lower()
+
+    # Fragmento vago / ruido
+    res_noise = client.post(
+        "/api/v1/assistant/ask",
+        json={"question": "todos los días"}
+    )
+    assert res_noise.status_code == 200
+    assert "claridad" in res_noise.json()["plain_language_answer"].lower() or "disculpa" in res_noise.json()["plain_language_answer"].lower()
+    assert "no poseo la información" not in res_noise.json()["plain_language_answer"].lower()

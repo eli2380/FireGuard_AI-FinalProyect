@@ -98,8 +98,16 @@ def home():
         "version": settings.PROJECT_VERSION,
         "message": "FIREGUARD AI backend is running",
         "documentation": "/docs",
-        "redoc": "/redoc"
+        "redoc": "/redoc",
+        "curie_voice_test_ui": "/api/v1/assistant/test-ui"
     }
+
+
+@app.get("/curie", tags=["General"], include_in_schema=False)
+@app.get("/test-ui", tags=["General"], include_in_schema=False)
+def test_ui_shortcut():
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(url="/api/v1/assistant/test-ui")
 
 
 @app.get("/api/health", tags=["General"])

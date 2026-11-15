@@ -29,6 +29,7 @@ from app.services.pdf_report_service import (
     generate_executive_learning_pdf,
     generate_executive_learning_html
 )
+from app.services.voice_test_ui import get_voice_test_ui_html
 
 logger = logging.getLogger(__name__)
 
@@ -210,8 +211,22 @@ def view_executive_report_html(
 
 
 # ==================================================
-# 5. ESTADO DE MODELOS
+# 5. ESTADO DE MODELOS Y TEST COCKPIT
 # ==================================================
+
+@router.get("/test-ui", response_class=FastAPIResponse)
+def get_voice_and_rag_test_ui():
+    """
+    Interfaz interactiva en navegador para pruebas de voz en tiempo real:
+    - Reconocimiento de voz por micrófono (STT).
+    - Síntesis de voz natural en español (TTS).
+    - Selección interactiva de áreas de especialización.
+    - Detección de variables físicas y lenguaje coloquial.
+    - Descarga de reportes ejecutivos en PDF y reseteo de sesión.
+    """
+    html_content = get_voice_test_ui_html()
+    return FastAPIResponse(content=html_content, media_type="text/html; charset=utf-8")
+
 
 @router.get("/models")
 def get_assistant_models():

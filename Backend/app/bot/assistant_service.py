@@ -1,7 +1,10 @@
+import logging
 from typing import Optional, Any
 from uuid import uuid4
 from datetime import datetime, timezone
 from sqlalchemy.orm import Session
+
+logger = logging.getLogger(__name__)
 
 from app.schemas.assistant import (
     AssistantAskRequest,

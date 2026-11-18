@@ -214,7 +214,7 @@ function renderInlineMarkdown(str) {
 }
 
 export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const { go } = useNavigation();
 
   // Estado del recuadro flotante

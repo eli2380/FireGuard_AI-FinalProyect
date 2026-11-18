@@ -19,7 +19,7 @@ import { splitTextIntoChunks, streamChunks, PROCESSING_STAGES } from '@/lib/chun
 
 const POSES = {
   quieta: '/assets/Margaret_Quieta.gif',
-  hablando: '/assets/Margaret_Saludando.gif',
+  hablando: '/assets/Margaret_Explicando.gif',
   saludando: '/assets/Margaret_Saludando.gif',
   explicando: '/assets/Margaret_Explicando.gif',
   pensando: '/assets/Margaret_Pensando.gif',
@@ -272,12 +272,12 @@ export default function ChatView() {
       sender: 'curie',
       text:
         lang === 'en'
-          ? 'Hello! I am **Margaret**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
-          : '¡Hola! Soy **Margaret**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
+          ? 'Hello! I am **Margaret Hamilton**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
+          : '¡Hola! Soy **Margaret Hamilton**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
       speech:
         lang === 'en'
-          ? 'Hello! I am Margaret, your NASA scientific assistant. How can I help your mission today?'
-          : '¡Hola! Soy Margaret, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
+          ? 'Hello! I am Margaret Hamilton, your NASA scientific assistant. How can I help your mission today?'
+          : '¡Hola! Soy Margaret Hamilton, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
       pose: 'saludando',
       time: '00:01',
     },
@@ -400,13 +400,13 @@ export default function ChatView() {
       utter.onend = () => {
         clearInterval(keepAliveTimer);
         setIsCurieSpeaking(false);
-        setPose('hablando');
+        setPose('quieta');
       };
 
       utter.onerror = () => {
         clearInterval(keepAliveTimer);
         setIsCurieSpeaking(false);
-        setPose('hablando');
+        setPose('quieta');
       };
 
       window.speechSynthesis.speak(utter);
@@ -456,13 +456,13 @@ export default function ChatView() {
       recog.onerror = () => {
         isListeningRef.current = false;
         setIsListening(false);
-        setPose('hablando');
+        setPose('quieta');
       };
 
       recog.onend = () => {
         isListeningRef.current = false;
         setIsListening(false);
-        setPose('hablando');
+        setPose('quieta');
       };
 
       recognitionRef.current = recog;
@@ -542,6 +542,10 @@ export default function ChatView() {
       stopSpeechRecognition();
     }
 
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsCurieSpeaking(false);
     setInputValue('');
     setIsSending(true);
     setPose('pensando');
@@ -651,6 +655,11 @@ export default function ChatView() {
               )
             );
             activeStreamRef.current = null;
+            setIsSending(false);
+            if (typeof window !== 'undefined' && (!window.speechSynthesis || !window.speechSynthesis.speaking)) {
+              setIsCurieSpeaking(false);
+              setPose('quieta');
+            }
             if (chatViewportRef.current) {
               const el = chatViewportRef.current;
               if (el.scrollHeight - el.scrollTop - el.clientHeight > 70) {
@@ -696,10 +705,10 @@ export default function ChatView() {
   };
 
   const avatarSrc = isCurieSpeaking
-    ? POSES.explicando
-    : (pose === 'pensando'
+    ? (pose === 'saludando' ? POSES.saludando : POSES.explicando)
+    : (isSending || pose === 'pensando'
         ? POSES.pensando
-        : (pose === 'saludando' ? POSES.saludando : (POSES[pose] || POSES.quieta)));
+        : (pose === 'saludando' ? POSES.saludando : POSES.quieta));
 
   return (
     <div
@@ -779,7 +788,7 @@ export default function ChatView() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <h2 style={{ margin: 0, fontSize: '20px', color: '#ffffff', fontWeight: 800 }}>
-                Margaret
+                Margaret Hamilton
               </h2>
               <span
                 style={{
@@ -895,8 +904,8 @@ export default function ChatView() {
               >
                 {isCurie ? (
                   <img
-                    src={POSES[msg.pose] || POSES.quieta}
-                    alt="Margaret"
+                    src={avatarSrc}
+                    alt="Margaret Hamilton"
                     style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center' }}
                   />
                 ) : (
@@ -917,7 +926,7 @@ export default function ChatView() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                   <span style={{ fontSize: '11px', fontWeight: 800, color: isCurie ? '#00e5ff' : '#38bdf8' }}>
-                    {isCurie ? 'Margaret' : 'Tú'}
+                    {isCurie ? 'Margaret Hamilton' : 'Tú'}
                   </span>
                   <span style={{ fontSize: '10.5px', color: '#64748b' }}>{msg.time}</span>
                 </div>

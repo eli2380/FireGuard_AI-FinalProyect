@@ -29,7 +29,7 @@ function getFlameColorName(exp) {
 
 const POSES = {
   quieta: '/assets/Margaret_Quieta.gif',
-  hablando: '/assets/Margaret_Saludando.gif',
+  hablando: '/assets/Margaret_Explicando.gif',
   saludando: '/assets/Margaret_Saludando.gif',
   explicando: '/assets/Margaret_Explicando.gif',
   pensando: '/assets/Margaret_Pensando.gif',
@@ -244,11 +244,11 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       id: 1,
       sender: 'curie',
       text: lang === 'en'
-        ? 'Hello! I am **Margaret**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
-        : '¡Hola! Soy **Margaret**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
+        ? 'Hello! I am **Margaret Hamilton**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
+        : '¡Hola! Soy **Margaret Hamilton**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
       speech: lang === 'en'
-        ? 'Hello! I am Margaret, your NASA scientific assistant. How can I help your mission today?'
-        : '¡Hola! Soy Margaret, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
+        ? 'Hello! I am Margaret Hamilton, your NASA scientific assistant. How can I help your mission today?'
+        : '¡Hola! Soy Margaret Hamilton, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
       pose: 'saludando',
       time: '00:01'
     }
@@ -278,6 +278,20 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       })
       .catch(() => {});
   }, [lang]);
+
+  // Avatar visual unificado y sincronizado en todos los elementos del agente (orbe exterior, header y mensajes)
+  const currentBotAvatar = useMemo(() => {
+    if (isCurieSpeaking) {
+      return pose === 'saludando' ? POSES.saludando : POSES.explicando;
+    }
+    if (isSending || pose === 'pensando') {
+      return POSES.pensando;
+    }
+    if (pose === 'saludando') {
+      return POSES.saludando;
+    }
+    return POSES.quieta;
+  }, [isCurieSpeaking, isSending, pose]);
 
   // Manejo de scroll estilo Gemini (libre, sin tirones continuos durante la generación)
   const handleScroll = (e) => {
@@ -557,6 +571,11 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       stopSpeechRecognition();
     }
 
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsCurieSpeaking(false);
+    setSpeakingMsgId(null);
     setInputValue('');
     setIsSending(true);
     setPose('pensando');
@@ -681,6 +700,12 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
               )
             );
             activeStreamRef.current = null;
+            setIsSending(false);
+            if (typeof window !== 'undefined' && (!window.speechSynthesis || !window.speechSynthesis.speaking)) {
+              setIsCurieSpeaking(false);
+              setSpeakingMsgId(null);
+              setPose('quieta');
+            }
             if (chatViewportRef.current) {
               const el = chatViewportRef.current;
               if (el.scrollHeight - el.scrollTop - el.clientHeight > 70) {
@@ -817,11 +842,11 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
             </div>
           )}
 
-          {/* Avatar principal circular de Margaret */}
+          {/* Avatar principal circular de Margaret Hamilton */}
           <div className={`curie-avatar-circle ${isCurieSpeaking ? 'curie-avatar-talking' : ''}`}>
             <img
-              src={isCurieSpeaking ? POSES.explicando : (pose === 'pensando' ? POSES.pensando : POSES.quieta)}
-              alt="Margaret"
+              src={currentBotAvatar}
+              alt="Margaret Hamilton"
               className={`curie-avatar-img ${isCurieSpeaking ? 'img-talking' : ''}`}
             />
             <span className={`curie-pulse-dot ${isCurieSpeaking ? 'speaking-dot' : ''}`} />
@@ -866,21 +891,15 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                   )}
                   <div className={`curie-header-avatar ${isCurieSpeaking ? 'curie-avatar-talking' : ''}`}>
                     <img
-                      src={
-                        isCurieSpeaking
-                          ? POSES.explicando
-                          : (pose === 'pensando'
-                              ? POSES.pensando
-                              : (pose === 'saludando' ? POSES.saludando : (POSES[pose] || POSES.quieta)))
-                      }
-                      alt="Margaret"
+                      src={currentBotAvatar}
+                      alt="Margaret Hamilton"
                       className={`curie-avatar-img ${isCurieSpeaking ? 'img-talking' : ''}`}
                     />
                     <span className={`curie-status-dot ${isCurieSpeaking ? 'speaking' : 'online'}`} />
                   </div>
 
                   {isCurieSpeaking && (
-                    <div className="curie-mini-eq" title="Margaret transmitiendo voz">
+                    <div className="curie-mini-eq" title="Margaret Hamilton transmitiendo voz">
                       <span className="eq-bar b1" />
                       <span className="eq-bar b2" />
                       <span className="eq-bar b3" />
@@ -890,7 +909,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                 </div>
                 <div className="curie-header-info">
                   <div className="curie-title-row">
-                    <h4 className="curie-agent-name">Margaret</h4>
+                    <h4 className="curie-agent-name">Margaret Hamilton</h4>
                     <span className={`curie-badge-tag ${isCurieSpeaking ? 'badge-speaking' : ''}`}>
                       {isCurieSpeaking ? 'HABLANDO' : 'NASA PSI AI'}
                     </span>
@@ -1018,17 +1037,13 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                       }`}
                     >
                       <img
-                        src={
-                          isCurieSpeaking && (speakingMsgId === msg.id || (!speakingMsgId && msg.id === messages[messages.length - 1]?.id))
-                            ? POSES.explicando
-                            : (POSES[msg.pose] || POSES.quieta)
-                        }
-                        alt="Margaret"
-                        className={
+                        src={currentBotAvatar}
+                        alt="Margaret Hamilton"
+                        className={`curie-avatar-img ${
                           isCurieSpeaking && (speakingMsgId === msg.id || (!speakingMsgId && msg.id === messages[messages.length - 1]?.id))
                             ? 'img-talking'
                             : ''
-                        }
+                        }`}
                       />
                     </div>
                   </div>

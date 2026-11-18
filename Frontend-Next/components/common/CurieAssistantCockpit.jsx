@@ -641,7 +641,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
         <div className="brand">
           <div className="logo-orb">⚡</div>
           <div className="brand-text">
-            <h1>FireGuard Margaret • Centro de Voz</h1>
+            <h1>FireGuard Margaret Hamilton • Centro de Voz</h1>
             <p>NASA Space Apps Challenge &bull; Flame in Freefall</p>
           </div>
         </div>
@@ -686,7 +686,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
               if (typeof window !== 'undefined' && window.speechSynthesis && window.speechSynthesis.paused) {
                 window.speechSynthesis.resume();
               }
-              speakCurie('Hola, soy Margaret. Mi sistema de locución por voz está activo y funcionando.');
+              speakCurie('Hola, soy Margaret Hamilton. Mi sistema de locución por voz está activo y funcionando.');
             }}
             title="Prueba el audio del sintetizador"
           >

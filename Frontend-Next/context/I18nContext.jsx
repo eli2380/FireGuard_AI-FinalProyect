@@ -6,7 +6,7 @@ import { SUPPORTED_LANGUAGES, TRANSLATIONS } from '@/lib/data/i18nData';
 const I18nContext = createContext(null);
 
 export function I18nProvider({ children }) {
-  const [lang, setLangState] = useState('es');
+  const [lang, setLangState] = useState('en');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [anchorRect, setAnchorRect] = useState(null);
 
@@ -17,6 +17,10 @@ export function I18nProvider({ children }) {
       if (saved && isValid) {
         setLangState(saved);
         document.documentElement.lang = saved;
+      } else {
+        setLangState('en');
+        document.documentElement.lang = 'en';
+        localStorage.setItem('fg_lang', 'en');
       }
     } catch (e) {
       // ignore
@@ -24,18 +28,19 @@ export function I18nProvider({ children }) {
   }, []);
 
   const setLang = (l) => {
-    setLangState(l);
+    const targetLang = SUPPORTED_LANGUAGES.some((item) => item.code === l) ? l : 'en';
+    setLangState(targetLang);
     try {
-      localStorage.setItem('fg_lang', l);
+      localStorage.setItem('fg_lang', targetLang);
     } catch (e) {
       // ignore
     }
-    document.documentElement.lang = l;
+    document.documentElement.lang = targetLang;
   };
 
   const t = (key, fallback) => {
     if (!key && key !== 0) return '';
-    const strKey = String(key);
+    const strKey = String(key).trim();
     if (lang === 'es') return strKey;
 
     const currentDict = TRANSLATIONS[lang];

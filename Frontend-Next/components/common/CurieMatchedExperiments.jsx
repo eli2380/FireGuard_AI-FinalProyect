@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useI18n } from '@/context/I18nContext';
 
 // Colores de distintivo según la investigación oficial de la NASA
 const INV_COLORS = {
@@ -25,6 +26,7 @@ export default function CurieMatchedExperiments({
   onOpenDetail,
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const { t } = useI18n();
 
   if (!experiments || experiments.length === 0) return null;
 
@@ -65,16 +67,16 @@ export default function CurieMatchedExperiments({
           userSelect: 'none',
           transition: 'background 0.2s',
         }}
-        title={isExpanded ? 'Ocultar experimentos coincidentes' : 'Ver experimentos coincidentes'}
+        title={isExpanded ? t('Ocultar') : t('Ver ensayos')}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span style={{ fontSize: '14px' }}>🔬</span>
           <div>
             <b style={{ fontSize: '12.5px', color: '#f8fafc', letterSpacing: '-0.2px' }}>
-              Ensayos NASA PSI Coincidentes ({expsToShow.length})
+              {t('Ensayos NASA PSI Coincidentes')} ({expsToShow.length})
             </b>
             <div style={{ fontSize: '10.5px', color: '#94a3b8' }}>
-              Filtrados según las condiciones físicas de tu consulta
+              {t('Filtrados según las condiciones físicas de tu consulta')}
             </div>
           </div>
         </div>
@@ -92,7 +94,7 @@ export default function CurieMatchedExperiments({
               letterSpacing: '0.04em',
             }}
           >
-            FILTRO ACTIVO
+            {t('FILTRO ACTIVO')}
           </span>
           <span
             style={{
@@ -105,7 +107,7 @@ export default function CurieMatchedExperiments({
               borderRadius: '6px',
             }}
           >
-            {isExpanded ? 'Ocultar ▲' : 'Ver ensayos ▼'}
+            {isExpanded ? `${t('Ocultar')} ▲` : `${t('Ver ensayos')} ▼`}
           </span>
         </div>
       </button>

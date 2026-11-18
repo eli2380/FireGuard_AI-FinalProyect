@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useI18n } from '@/context/I18nContext';
 
 export default function CurieCollapsibleChart({ uiAction }) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const { t } = useI18n();
 
   if (!uiAction || !uiAction.data_points || uiAction.data_points.length === 0) {
     return null;
@@ -18,16 +20,16 @@ export default function CurieCollapsibleChart({ uiAction }) {
         type="button"
         className={`curie-chart-toggle-header ${isExpanded ? 'expanded' : ''}`}
         onClick={() => setIsExpanded(!isExpanded)}
-        title={isExpanded ? 'Ocultar gráfica comparativa' : 'Ver gráfica comparativa'}
+        title={isExpanded ? t('Ocultar') : t('Ver gráfica')}
       >
         <div className="curie-chart-toggle-left">
           <span className="chart-icon">📊</span>
-          <span className="chart-title-text">{title}</span>
-          <span className="chart-count-badge">{dataPoints.length} datos</span>
+          <span className="chart-title-text">{t(title)}</span>
+          <span className="chart-count-badge">{dataPoints.length} {t('datos')}</span>
         </div>
 
         <div className="curie-chart-toggle-btn">
-          <span>{isExpanded ? 'Ocultar' : 'Ver gráfica'}</span>
+          <span>{isExpanded ? t('Ocultar') : t('Ver gráfica')}</span>
           <span className="toggle-chevron">{isExpanded ? '▲' : '▼'}</span>
         </div>
       </button>
@@ -40,7 +42,7 @@ export default function CurieCollapsibleChart({ uiAction }) {
               const isSust = dp.category?.toLowerCase().includes('sustain');
               const barColor = isExt ? '#ef4444' : isSust ? '#22c55e' : '#00e5ff';
               const widthPct = Math.min(Math.max((dp.value / 40) * 100, 18), 100);
-              const outcomeLabel = isExt ? 'Autoextinguida' : isSust ? 'Sostenida' : dp.category;
+              const outcomeLabel = isExt ? t('Autoextinción') : isSust ? t('Combustión Sostenida') : t(dp.category);
 
               return (
                 <div key={idx} className="curie-chart-row">

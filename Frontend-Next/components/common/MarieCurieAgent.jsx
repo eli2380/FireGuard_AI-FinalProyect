@@ -903,7 +903,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                   <div className="curie-title-row">
                     <h4 className="curie-agent-name">Margaret Hamilton</h4>
                     <span className={`curie-badge-tag ${isCurieSpeaking ? 'badge-speaking' : ''}`}>
-                      {isCurieSpeaking ? 'HABLANDO' : 'NASA PSI AI'}
+                      {isCurieSpeaking ? t('Hablando por voz...') : 'NASA PSI AI'}
                     </span>
                   </div>
                   <span className="curie-status-label">
@@ -914,14 +914,14 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                           <span className="mini-bar mb2" />
                           <span className="mini-bar mb3" />
                         </span>
-                        {lang === 'en' ? 'Speaking...' : 'Hablando por voz...'}
+                        {t('Hablando por voz...')}
                       </span>
                     ) : isSending ? (
-                      lang === 'en' ? 'Consulting NASA catalog...' : 'Consultando catálogo NASA...'
+                      t('Consultando catálogo NASA...')
                     ) : isListening ? (
-                      lang === 'en' ? 'Listening...' : 'Escuchando tu voz...'
+                      t('Escuchando tu voz...')
                     ) : (
-                      lang === 'en' ? 'Online • Voice Enabled' : 'En línea • Voz Activa'
+                      t('En línea • Voz Activa')
                     )}
                   </span>
                 </div>
@@ -933,8 +933,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                   type="button"
                   className="curie-control-btn"
                   onClick={() => setIsVoiceMuted(!isVoiceMuted)}
-                  title={isVoiceMuted ? 'Activar voz' : 'Silenciar voz'}
-                  aria-label={isVoiceMuted ? 'Activar voz' : 'Silenciar voz'}
+                  title={isVoiceMuted ? t('Activar voz') : t('Silenciar voz')}
+                  aria-label={isVoiceMuted ? t('Activar voz') : t('Silenciar voz')}
                 >
                   {isVoiceMuted ? '🔇' : '🔊'}
                 </button>
@@ -944,8 +944,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                   type="button"
                   className="curie-control-btn"
                   onClick={handleReset}
-                  title="Reiniciar conversación"
-                  aria-label="Reiniciar conversación"
+                  title={t('Reiniciar conversación')}
+                  aria-label={t('Reiniciar conversación')}
                 >
                   🔄
                 </button>
@@ -956,8 +956,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                     type="button"
                     className="curie-control-btn curie-minimize-btn"
                     onClick={() => setIsMaximized(false)}
-                    title={lang === 'en' ? 'Restore window size' : 'Minimizar a tamaño normal'}
-                    aria-label="Minimizar chat"
+                    title={t('Minimizar a tamaño normal')}
+                    aria-label={t('Minimizar a tamaño normal')}
                   >
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2">
                       <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7" />
@@ -968,8 +968,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                     type="button"
                     className="curie-control-btn curie-expand-btn"
                     onClick={() => setIsMaximized(true)}
-                    title={lang === 'en' ? 'Expand chat window' : 'Agrandar chat'}
-                    aria-label="Agrandar chat"
+                    title={t('Agrandar chat')}
+                    aria-label={t('Agrandar chat')}
                   >
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2">
                       <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
@@ -989,8 +989,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                     setIsOpen(false);
                     setIsMaximized(false);
                   }}
-                  title={lang === 'en' ? 'Close chat' : 'Quitar chat'}
-                  aria-label="Quitar chat"
+                  title={t('Quitar chat')}
+                  aria-label={t('Quitar chat')}
                 >
                   ✕
                 </button>
@@ -1184,7 +1184,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={isListening ? 'Escuchando tu voz...' : 'Escribe tu pregunta para Margaret...'}
+              placeholder={isListening ? t('Escuchando tu voz...') : t('Escribe tu pregunta para Margaret...')}
               disabled={isSending}
             />
 
@@ -1193,7 +1193,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
               type="button"
               className={`curie-mic-btn ${isListening ? 'recording' : ''}`}
               onClick={toggleMic}
-              title={isListening ? 'Detener micrófono' : 'Hablar por micrófono'}
+              title={isListening ? t('Detener micrófono') : t('Hablar por micrófono')}
               disabled={isSending}
             >
               {isListening ? '🛑' : '🎙️'}
@@ -1205,7 +1205,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
               className="curie-send-btn"
               onClick={() => handleSend()}
               disabled={isSending || !inputValue.trim()}
-              title="Enviar mensaje"
+              title={t('Enviar mensaje')}
             >
               ➤
             </button>

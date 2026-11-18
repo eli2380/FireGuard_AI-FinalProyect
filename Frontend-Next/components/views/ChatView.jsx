@@ -1062,7 +1062,7 @@ export default function ChatView() {
               handleSend();
             }
           }}
-          placeholder={isListening ? 'Escuchando tu voz por micrófono...' : 'Haz tu pregunta científica a Margaret...'}
+          placeholder={isListening ? t('Escuchando tu voz...') : t('Escribe tu pregunta para Margaret...')}
           disabled={isSending}
           style={{
             flex: 1,
@@ -1077,7 +1077,7 @@ export default function ChatView() {
         <button
           type="button"
           onClick={toggleMic}
-          title={isListening ? 'Detener micrófono' : 'Hablar por micrófono'}
+          title={isListening ? t('Detener micrófono') : t('Hablar por micrófono')}
           style={{
             background: isListening ? 'rgba(244, 63, 94, 0.25)' : 'rgba(255, 255, 255, 0.08)',
             border: isListening ? '1px solid #f43f5e' : '1px solid rgba(255, 255, 255, 0.2)',
@@ -1099,6 +1099,7 @@ export default function ChatView() {
           type="button"
           onClick={() => handleSend()}
           disabled={isSending || !inputValue.trim()}
+          title={t('Enviar mensaje')}
           style={{
             background: 'linear-gradient(135deg, #00e5ff 0%, #0284c7 100%)',
             border: 'none',

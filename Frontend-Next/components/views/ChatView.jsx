@@ -18,11 +18,13 @@ import { searchExperimentsByVariables, applyCurieFilterToFrontend } from '@/lib/
 import { splitTextIntoChunks, streamChunks, PROCESSING_STAGES } from '@/lib/chunkStreamer';
 
 const POSES = {
-  hablando: '/assets/curie-hablando.png',
-  explicando: '/assets/curie-explicando.png',
-  pensando: '/assets/curie-pensando.png',
-  senalando: '/assets/curie-senalando.png',
-  sorprendida: '/assets/curie-sorprendida.png',
+  quieta: '/assets/Margaret_Quieta.gif',
+  hablando: '/assets/Margaret_Saludando.gif',
+  saludando: '/assets/Margaret_Saludando.gif',
+  explicando: '/assets/Margaret_Explicando.gif',
+  pensando: '/assets/Margaret_Pensando.gif',
+  senalando: '/assets/Margaret_Explicando.gif',
+  sorprendida: '/assets/Margaret_Explicando.gif',
 };
 
 // Normalizador fonético para términos de la NASA y combustión espacial
@@ -249,7 +251,7 @@ export default function ChatView() {
   const { lang, t } = useI18n();
   const { go } = useNavigation();
 
-  const [pose, setPose] = useState('hablando');
+  const [pose, setPose] = useState('quieta');
   const [talkingFrame, setTalkingFrame] = useState(0);
   const [isCurieSpeaking, setIsCurieSpeaking] = useState(false);
   const [isVoiceMuted, setIsVoiceMuted] = useState(false);
@@ -270,13 +272,13 @@ export default function ChatView() {
       sender: 'curie',
       text:
         lang === 'en'
-          ? 'Hello! I am **Marie Curie**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
-          : '¡Hola! Soy **Marie Curie**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
+          ? 'Hello! I am **Margaret**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
+          : '¡Hola! Soy **Margaret**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
       speech:
         lang === 'en'
-          ? 'Hello! I am Marie Curie, your NASA scientific assistant. How can I help your mission today?'
-          : '¡Hola! Soy Marie Curie, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
-      pose: 'hablando',
+          ? 'Hello! I am Margaret, your NASA scientific assistant. How can I help your mission today?'
+          : '¡Hola! Soy Margaret, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
+      pose: 'saludando',
       time: '00:01',
     },
   ]);
@@ -662,7 +664,7 @@ export default function ChatView() {
         const errorMsg = {
           id: Date.now() + 1,
           sender: 'curie',
-          text: 'No pude conectar con el módulo de Curie. Por favor verifica que el backend FastAPI esté ejecutándose.',
+          text: 'No pude conectar con el módulo de Margaret. Por favor verifica que el backend FastAPI esté ejecutándose.',
           speech: 'No pude conectar con el servidor.',
           pose: 'sorprendida',
           time: timeStr,
@@ -694,10 +696,10 @@ export default function ChatView() {
   };
 
   const avatarSrc = isCurieSpeaking
-    ? talkingFrame === 0
-      ? POSES.hablando
-      : POSES.explicando
-    : POSES[pose] || POSES.hablando;
+    ? POSES.explicando
+    : (pose === 'pensando'
+        ? POSES.pensando
+        : (pose === 'saludando' ? POSES.saludando : (POSES[pose] || POSES.quieta)));
 
   return (
     <div
@@ -711,7 +713,7 @@ export default function ChatView() {
         overflow: 'hidden',
       }}
     >
-      {/* HEADER DE MARIE CURIE */}
+      {/* HEADER DE MARGARET */}
       <div
         style={{
           display: 'flex',
@@ -729,7 +731,7 @@ export default function ChatView() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          {/* Avatar Animado de Marie Curie */}
+          {/* Avatar Animado de Margaret */}
           <div
             style={{
               position: 'relative',
@@ -749,11 +751,12 @@ export default function ChatView() {
           >
             <img
               src={avatarSrc}
-              alt="Marie Curie"
+              alt="Margaret"
               style={{
                 width: '100%',
                 height: '100%',
                 objectFit: 'cover',
+                objectPosition: 'top center',
                 transform: isCurieSpeaking ? 'scale(1.05)' : 'scale(1)',
                 transition: 'transform 0.15s ease',
               }}
@@ -776,7 +779,7 @@ export default function ChatView() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <h2 style={{ margin: 0, fontSize: '20px', color: '#ffffff', fontWeight: 800 }}>
-                Marie Curie
+                Margaret
               </h2>
               <span
                 style={{
@@ -892,9 +895,9 @@ export default function ChatView() {
               >
                 {isCurie ? (
                   <img
-                    src={POSES[msg.pose] || POSES.hablando}
-                    alt="Curie"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    src={POSES[msg.pose] || POSES.quieta}
+                    alt="Margaret"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center' }}
                   />
                 ) : (
                   <span style={{ fontSize: '15px' }}>👨‍🚀</span>
@@ -914,7 +917,7 @@ export default function ChatView() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                   <span style={{ fontSize: '11px', fontWeight: 800, color: isCurie ? '#00e5ff' : '#38bdf8' }}>
-                    {isCurie ? 'Marie Curie' : 'Tú'}
+                    {isCurie ? 'Margaret' : 'Tú'}
                   </span>
                   <span style={{ fontSize: '10.5px', color: '#64748b' }}>{msg.time}</span>
                 </div>
@@ -1048,7 +1051,7 @@ export default function ChatView() {
                 flexShrink: 0,
               }}
             >
-              <img src={POSES.pensando} alt="Pensando" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img src={POSES.pensando} alt="Margaret Pensando" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center' }} />
             </div>
             <div className="curie-processing-box">
               <span className="curie-processing-spinner" />
@@ -1138,7 +1141,7 @@ export default function ChatView() {
               handleSend();
             }
           }}
-          placeholder={isListening ? 'Escuchando tu voz por micrófono...' : 'Haz tu pregunta científica a Marie Curie...'}
+          placeholder={isListening ? 'Escuchando tu voz por micrófono...' : 'Haz tu pregunta científica a Margaret...'}
           disabled={isSending}
           style={{
             flex: 1,

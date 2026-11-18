@@ -477,7 +477,7 @@ export default function ExperimentsView({ embedded = false } = {}) {
               <span style={{ fontSize: '16px' }}>🔬</span>
               <div>
                 <b style={{ color: '#00e5ff', fontSize: '13px' }}>
-                  Filtro activo de Marie Curie:
+                  Filtro activo de Margaret:
                 </b>{' '}
                 <span style={{ color: '#f8fafc', fontSize: '13px' }}>
                   {curieFilter.query || 'Ensayos coincidentes con tus parámetros de búsqueda'}
@@ -713,8 +713,8 @@ export default function ExperimentsView({ embedded = false } = {}) {
                         gap: '6px',
                       }}
                     >
-                      <img src="/assets/curie-hablando.png" alt="Curie" style={{ width: '18px', height: '18px', borderRadius: '50%' }} />
-                      Preguntar a Curie
+                      <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '18px', height: '18px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center' }} />
+                      Preguntar a Margaret
                     </button>
 
                     <button
@@ -902,8 +902,8 @@ export default function ExperimentsView({ embedded = false } = {}) {
                   gap: '8px',
                 }}
               >
-                <img src="/assets/curie-hablando.png" alt="Curie" style={{ width: '22px', height: '22px', borderRadius: '50%' }} />
-                Consultar con Curie
+                <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center' }} />
+                Consultar con Margaret
               </button>
             </div>
           </div>

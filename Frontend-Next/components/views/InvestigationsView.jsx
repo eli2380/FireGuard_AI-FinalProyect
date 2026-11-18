@@ -500,7 +500,7 @@ export default function InvestigationsView() {
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <b style={{ color: '#00e5ff', fontSize: '15.5px', letterSpacing: '-0.2px' }}>
-                  Filtro activo de Marie Curie: "{curieFilter.query || 'Variables experimentales'}"
+                  Filtro activo de Margaret: "{curieFilter.query || 'Variables experimentales'}"
                 </b>
                 <span
                   style={{
@@ -519,7 +519,7 @@ export default function InvestigationsView() {
                 </span>
               </div>
               <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: '#cbd5e1', lineHeight: 1.4 }}>
-                Curie filtró el catálogo según las variables o investigaciones que consultaste en el chat. Las investigaciones correspondientes se desplegaron automáticamente y los ensayos coincidentes están destacados con borde cian resplandeciente.
+                Margaret filtró el catálogo según las variables o investigaciones que consultaste en el chat. Las investigaciones correspondientes se desplegaron automáticamente y los ensayos coincidentes están destacados con borde cian resplandeciente.
               </p>
             </div>
           </div>
@@ -548,7 +548,7 @@ export default function InvestigationsView() {
             onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(244, 63, 94, 0.25)')}
             onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)')}
           >
-            ✕ Quitar Filtro de Curie
+            ✕ Quitar Filtro de Margaret
           </button>
 
           {/* Listado Directo de Ensayos Filtrados por Curie */}
@@ -1159,7 +1159,7 @@ export default function InvestigationsView() {
                           cursor: 'pointer',
                         }}
                       >
-                        💬 {t('Consultar a Curie sobre esta investigación')}
+                        💬 {t('Consultar a Margaret sobre esta investigación')}
                       </button>
                     </div>
 
@@ -1285,7 +1285,7 @@ export default function InvestigationsView() {
                                             letterSpacing: '0.3px',
                                           }}
                                         >
-                                          ✨ Coincide con Curie
+                                          ✨ Coincide con Margaret
                                         </span>
                                       )}
                                       <span
@@ -1411,7 +1411,7 @@ export default function InvestigationsView() {
                                         cursor: 'pointer',
                                       }}
                                     >
-                                      💬 {t('Consultar a Curie')}
+                                      💬 {t('Consultar a Margaret')}
                                     </button>
                                   </div>
                                 </div>
@@ -1716,7 +1716,7 @@ export default function InvestigationsView() {
                     cursor: 'pointer',
                   }}
                 >
-                  💬 {t('Consultar a Curie')}
+                  💬 {t('Consultar a Margaret')}
                 </button>
 
                 {selectedExpModal.data_url && (

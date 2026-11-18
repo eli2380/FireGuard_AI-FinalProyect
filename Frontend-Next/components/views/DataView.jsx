@@ -541,8 +541,8 @@ export default function DataView() {
                         gap: '8px',
                       }}
                     >
-                      <img src="/assets/curie-hablando.png" alt="Curie" style={{ width: '22px', height: '22px', borderRadius: '50%' }} />
-                      Preguntar a Marie Curie sobre este gráfico
+                      <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center' }} />
+                      Preguntar a Margaret sobre este gráfico
                     </button>
                   </div>
                 </div>

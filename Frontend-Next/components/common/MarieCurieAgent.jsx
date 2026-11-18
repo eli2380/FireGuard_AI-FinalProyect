@@ -28,11 +28,13 @@ function getFlameColorName(exp) {
 }
 
 const POSES = {
-  hablando: '/assets/curie-hablando.png',
-  explicando: '/assets/curie-explicando.png',
-  pensando: '/assets/curie-pensando.png',
-  senalando: '/assets/curie-senalando.png',
-  sorprendida: '/assets/curie-sorprendida.png',
+  quieta: '/assets/Margaret_Quieta.gif',
+  hablando: '/assets/Margaret_Saludando.gif',
+  saludando: '/assets/Margaret_Saludando.gif',
+  explicando: '/assets/Margaret_Explicando.gif',
+  pensando: '/assets/Margaret_Pensando.gif',
+  senalando: '/assets/Margaret_Explicando.gif',
+  sorprendida: '/assets/Margaret_Explicando.gif',
 };
 
 // Normalizador fonético para términos de la NASA y combustión espacial
@@ -216,7 +218,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
 
   // Estado del recuadro flotante
   const [isOpen, setIsOpen] = useState(false);
-  const [pose, setPose] = useState('hablando');
+  const [pose, setPose] = useState('quieta');
   const [isVoiceMuted, setIsVoiceMuted] = useState(false);
   const [isCurieSpeaking, setIsCurieSpeaking] = useState(false);
   const [speakingMsgId, setSpeakingMsgId] = useState(null);
@@ -242,12 +244,12 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       id: 1,
       sender: 'curie',
       text: lang === 'en'
-        ? 'Hello! I am **Marie Curie**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
-        : '¡Hola! Soy **Marie Curie**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
+        ? 'Hello! I am **Margaret**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
+        : '¡Hola! Soy **Margaret**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
       speech: lang === 'en'
-        ? 'Hello! I am Marie Curie, your NASA scientific assistant. How can I help your mission today?'
-        : '¡Hola! Soy Marie Curie, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
-      pose: 'hablando',
+        ? 'Hello! I am Margaret, your NASA scientific assistant. How can I help your mission today?'
+        : '¡Hola! Soy Margaret, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
+      pose: 'saludando',
       time: '00:01'
     }
   ]);
@@ -373,14 +375,14 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         clearInterval(keepAliveTimer);
         setIsCurieSpeaking(false);
         setSpeakingMsgId(null);
-        setPose('hablando');
+        setPose('quieta');
       };
 
       utter.onerror = () => {
         clearInterval(keepAliveTimer);
         setIsCurieSpeaking(false);
         setSpeakingMsgId(null);
-        setPose('hablando');
+        setPose('quieta');
       };
 
       window.speechSynthesis.speak(utter);
@@ -443,13 +445,13 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         isListeningRef.current = false;
         setIsListening(false);
         setAudioFeedback('');
-        setPose('hablando');
+        setPose('quieta');
       };
 
       recog.onend = () => {
         isListeningRef.current = false;
         setIsListening(false);
-        setPose('hablando');
+        setPose('quieta');
       };
 
       recognitionRef.current = recog;
@@ -797,14 +799,14 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
 
   return (
     <>
-      {/* Botón Flotante Redondo de Marie Curie (Solo la foto) */}
+      {/* Botón Flotante Redondo de Margaret (Solo la foto animada) */}
       {!isOpen && (
         <button
           type="button"
           className={`curie-floating-orb ${isCurieSpeaking ? 'orb-speaking' : ''}`}
-          aria-label="Hablar con Marie Curie"
+          aria-label="Hablar con Margaret"
           onClick={handleOpenChat}
-          title="Marie Curie · IA Científica de la NASA (Haz clic para hablar)"
+          title="Margaret · IA Científica de la NASA (Haz clic para hablar)"
         >
           {/* Ondas externas de voz al hablar */}
           {isCurieSpeaking && (
@@ -815,11 +817,11 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
             </div>
           )}
 
-          {/* Avatar principal circular de Marie Curie */}
+          {/* Avatar principal circular de Margaret */}
           <div className={`curie-avatar-circle ${isCurieSpeaking ? 'curie-avatar-talking' : ''}`}>
             <img
-              src={isCurieSpeaking ? (talkingFrame === 0 ? POSES.hablando : POSES.explicando) : POSES.hablando}
-              alt="Marie Curie"
+              src={isCurieSpeaking ? POSES.explicando : (pose === 'pensando' ? POSES.pensando : POSES.quieta)}
+              alt="Margaret"
               className={`curie-avatar-img ${isCurieSpeaking ? 'img-talking' : ''}`}
             />
             <span className={`curie-pulse-dot ${isCurieSpeaking ? 'speaking-dot' : ''}`} />
@@ -827,7 +829,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
 
           {/* Mini ecualizador de voz sobre el avatar */}
           {isCurieSpeaking && (
-            <div className="curie-mini-eq" title="Curie transmitiendo voz">
+            <div className="curie-mini-eq" title="Margaret transmitiendo voz">
               <span className="eq-bar b1" />
               <span className="eq-bar b2" />
               <span className="eq-bar b3" />
@@ -849,9 +851,9 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           <div
             ref={windowContainerRef}
             className={`curie-chat-window ${isMaximized ? 'curie-maximized' : ''}`}
-            aria-label="Ventana de Chat Marie Curie"
+            aria-label="Ventana de Chat Margaret"
           >
-            {/* Header con Avatar de Marie Curie y Controles */}
+            {/* Header con Avatar de Margaret y Controles */}
             <header className="curie-window-header">
               <div className="curie-header-left">
                 <div className="curie-header-avatar-box">
@@ -864,15 +866,21 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                   )}
                   <div className={`curie-header-avatar ${isCurieSpeaking ? 'curie-avatar-talking' : ''}`}>
                     <img
-                      src={isCurieSpeaking ? (talkingFrame === 0 ? POSES.hablando : POSES.explicando) : (POSES[pose] || POSES.hablando)}
-                      alt="Marie Curie"
+                      src={
+                        isCurieSpeaking
+                          ? POSES.explicando
+                          : (pose === 'pensando'
+                              ? POSES.pensando
+                              : (pose === 'saludando' ? POSES.saludando : (POSES[pose] || POSES.quieta)))
+                      }
+                      alt="Margaret"
                       className={`curie-avatar-img ${isCurieSpeaking ? 'img-talking' : ''}`}
                     />
                     <span className={`curie-status-dot ${isCurieSpeaking ? 'speaking' : 'online'}`} />
                   </div>
 
                   {isCurieSpeaking && (
-                    <div className="curie-mini-eq" title="Curie transmitiendo voz">
+                    <div className="curie-mini-eq" title="Margaret transmitiendo voz">
                       <span className="eq-bar b1" />
                       <span className="eq-bar b2" />
                       <span className="eq-bar b3" />
@@ -882,7 +890,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                 </div>
                 <div className="curie-header-info">
                   <div className="curie-title-row">
-                    <h4 className="curie-agent-name">Marie Curie</h4>
+                    <h4 className="curie-agent-name">Margaret</h4>
                     <span className={`curie-badge-tag ${isCurieSpeaking ? 'badge-speaking' : ''}`}>
                       {isCurieSpeaking ? 'HABLANDO' : 'NASA PSI AI'}
                     </span>
@@ -1012,10 +1020,10 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                       <img
                         src={
                           isCurieSpeaking && (speakingMsgId === msg.id || (!speakingMsgId && msg.id === messages[messages.length - 1]?.id))
-                            ? (talkingFrame === 0 ? POSES.hablando : POSES.explicando)
-                            : (POSES[msg.pose] || POSES.hablando)
+                            ? POSES.explicando
+                            : (POSES[msg.pose] || POSES.quieta)
                         }
-                        alt="Curie"
+                        alt="Margaret"
                         className={
                           isCurieSpeaking && (speakingMsgId === msg.id || (!speakingMsgId && msg.id === messages[messages.length - 1]?.id))
                             ? 'img-talking'
@@ -1149,7 +1157,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                             speakVoice(msg.speech || msg.text, msg.id);
                           }
                         }}
-                        title={isCurieSpeaking && speakingMsgId === msg.id ? 'Detener voz' : 'Escuchar a Marie Curie hablar'}
+                        title={isCurieSpeaking && speakingMsgId === msg.id ? 'Detener voz' : 'Escuchar a Margaret hablar'}
                       >
                         {isCurieSpeaking && speakingMsgId === msg.id ? '⏹️ Detener' : '🔊 Escuchar'}
                       </button>
@@ -1163,7 +1171,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
             {isSending && (
               <div className="curie-msg-row bot-row">
                 <div className="curie-msg-avatar">
-                  <img src={POSES.pensando} alt="Curie Pensando" />
+                  <img src={POSES.pensando} alt="Margaret Pensando" />
                 </div>
                 <div className="curie-msg-bubble bot-bubble curie-processing-box" style={{ maxWidth: '85%' }}>
                   <span className="curie-processing-spinner" />
@@ -1227,7 +1235,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={isListening ? 'Escuchando tu voz...' : 'Escribe tu pregunta para Marie Curie...'}
+              placeholder={isListening ? 'Escuchando tu voz...' : 'Escribe tu pregunta para Margaret...'}
               disabled={isSending}
             />
 
@@ -1437,6 +1445,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: top center;
           transition: transform 0.15s ease-out;
         }
 
@@ -1631,6 +1640,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: top center;
         }
 
         .curie-status-dot {
@@ -1836,6 +1846,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           width: 100%;
           height: 100%;
           object-fit: cover;
+          object-position: top center;
           transition: transform 0.15s ease-out;
         }
 

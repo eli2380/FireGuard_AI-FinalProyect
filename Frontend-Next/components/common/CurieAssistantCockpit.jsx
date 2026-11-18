@@ -164,7 +164,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
 
     utter.onstart = () => {
       setIsCurieSpeaking(true);
-      setAudioStatus({ text: '🔊 Curie hablando... (micrófono en pausa)', color: '#38bdf8', pulse: true });
+      setAudioStatus({ text: '🔊 Margaret hablando... (micrófono en pausa)', color: '#38bdf8', pulse: true });
     };
 
     utter.onend = () => {
@@ -317,7 +317,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
   // Iniciar / Reiniciar sesión de Curie
   const handleStartSession = async (area = selectedArea) => {
     try {
-      setAudioStatus({ text: 'Iniciando sesión con Curie...', color: '#38bdf8', pulse: true });
+      setAudioStatus({ text: 'Iniciando sesión con Margaret...', color: '#38bdf8', pulse: true });
       const data = await initAssistantSession('es', area);
       if (data) {
         setSessionId(data.session_id);
@@ -474,7 +474,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
       const errMsg = {
         id: Date.now() + 1,
         sender: 'bot',
-        text: 'Hubo un error de comunicación con el motor de Curie. Por favor intenta de nuevo.',
+        text: 'Hubo un error de comunicación con el motor de Margaret. Por favor intenta de nuevo.',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, errMsg]);
@@ -641,7 +641,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
         <div className="brand">
           <div className="logo-orb">⚡</div>
           <div className="brand-text">
-            <h1>FireGuard Curie-X • Centro de Voz</h1>
+            <h1>FireGuard Margaret • Centro de Voz</h1>
             <p>NASA Space Apps Challenge &bull; Flame in Freefall</p>
           </div>
         </div>
@@ -658,10 +658,10 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
                 window.speechSynthesis.cancel();
               }
             }}
-            title="Activa o desactiva la voz automática de Curie"
+            title="Activa o desactiva la voz automática de Margaret"
           >
             <span>{voiceEnabled ? '🔊' : '🔇'}</span>
-            <span>{voiceEnabled ? 'Voz de Curie: Activa' : 'Voz de Curie: Silenciada'}</span>
+            <span>{voiceEnabled ? 'Voz de Margaret: Activa' : 'Voz de Margaret: Silenciada'}</span>
           </button>
 
           {/* Selector de voces */}
@@ -686,7 +686,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
               if (typeof window !== 'undefined' && window.speechSynthesis && window.speechSynthesis.paused) {
                 window.speechSynthesis.resume();
               }
-              speakCurie('Hola, soy Curie. Mi sistema de locución por voz está activo y funcionando.');
+              speakCurie('Hola, soy Margaret. Mi sistema de locución por voz está activo y funcionando.');
             }}
             title="Prueba el audio del sintetizador"
           >
@@ -708,7 +708,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
         <section className="chat-panel">
           <div className="chat-header">
             <div>
-              <strong style={{ fontSize: '14px', color: '#fff' }}>Mini-Chat de Curie</strong>
+              <strong style={{ fontSize: '14px', color: '#fff' }}>Mini-Chat de Margaret</strong>
               <span className="session-status">
                 {sessionId ? `ID: ${sessionId.substring(0, 8)}...` : 'Iniciando...'}
               </span>
@@ -753,7 +753,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
 
               return (
                 <div key={m.id} className={`message ${m.sender}`}>
-                  <div className="avatar">{isBot ? 'C' : 'Tú'}</div>
+                  <div className="avatar">{isBot ? 'M' : 'Tú'}</div>
                   <div className="bubble">
                     <div className="bubble-text">
                       {isBot ? renderFormattedMarkdown(m.text) : m.text}
@@ -790,7 +790,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
                           href={pdfUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          download="Reporte_Curie_NASA.pdf"
+                          download="Reporte_Margaret_NASA.pdf"
                           className="pdf-btn"
                         >
                           ⬇️ Descargar Reporte en PDF
@@ -909,7 +909,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleSend();
               }}
-              placeholder="Pregúntale a Curie por voz o texto (ej: ¿por qué el fuego flota en el espacio?)..."
+              placeholder="Pregúntale a Margaret por voz o texto (ej: ¿por qué el fuego flota en el espacio?)..."
               disabled={isSending}
             />
             <button
@@ -988,7 +988,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
             <div style={{ fontSize: '36px', marginBottom: '8px' }}>📄</div>
             <h3>¿Generar Reporte Ejecutivo en PDF?</h3>
             <p>
-              Curie puede compilar todos los materiales analizados, experimentos de la NASA y recomendaciones
+              Margaret puede compilar todos los materiales analizados, experimentos de la NASA y recomendaciones
               discutidas en un documento estructurado.
             </p>
             <div className="modal-btns">

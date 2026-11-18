@@ -902,9 +902,6 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                 <div className="curie-header-info">
                   <div className="curie-title-row">
                     <h4 className="curie-agent-name">Margaret Hamilton</h4>
-                    <span className={`curie-badge-tag ${isCurieSpeaking ? 'badge-speaking' : ''}`}>
-                      {isCurieSpeaking ? t('Hablando por voz...') : 'NASA PSI AI'}
-                    </span>
                   </div>
                   <span className="curie-status-label">
                     {isCurieSpeaking ? (

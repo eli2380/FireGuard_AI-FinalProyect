@@ -274,14 +274,19 @@ def retrieve_relevant_evidences(
     for ev in all_evidences:
         score = 0.0
 
-        # -1. Filtro estricto por Pilar de Seguridad (si fue especificado en la consulta)
-        if allowed_pillar_invs:
+        # -1. Filtro estricto por Pilar de Seguridad (solo si no se especificó una investigación concreta)
+        if allowed_pillar_invs and not (conditions.investigation or conditions.investigation_psi_id):
             ev_inv_up = str(ev.investigation or "").upper()
             if not any(a in ev_inv_up for a in allowed_pillar_invs):
                 continue  # Aislamiento estricto: descartar tajantemente experimentos de otros pilares
             score += 40.0
 
-        # 0. Coincidencia de Investigación / Proyecto NASA (peso prioritario)
+        # 0. Coincidencia directa de nombre o código de experimento (peso supremo: 80 puntos)
+        ev_exp_name = str(ev.experiment_name or "").lower()
+        if ev_exp_name and (ev_exp_name in question.lower() or ev_exp_name.replace("-", "") in question.lower().replace("-", "")):
+            score += 80.0
+
+        # 0.1. Coincidencia de Investigación / Proyecto NASA (peso prioritario)
         if conditions.investigation and ev.investigation:
             if conditions.investigation.lower() == ev.investigation.lower():
                 score += 50.0

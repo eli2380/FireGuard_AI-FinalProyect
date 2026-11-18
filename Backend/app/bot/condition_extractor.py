@@ -138,12 +138,33 @@ NASA_PSI_PROJECTS = {
     "psi 69": ("FLEX", "PSI-69", "Flame Extinguishment Experiment (FLEX-I)"),
     "flex": ("FLEX", "PSI-69", "Flame Extinguishment Experiment (FLEX-I)"),
 
+    "98": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "psi-98": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "psi 98": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "saffire-i": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "saffire i": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "saffire-1": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "saffire 1": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "saffire1": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+
     "99": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
     "psi-99": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
     "psi 99": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
-    "saffire": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety (SAFFIRE)"),
     "saffire-ii": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
     "saffire ii": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
+    "saffire-2": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
+    "saffire 2": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
+    "saffire2": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
+
+    "100": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "psi-100": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "psi 100": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "saffire-iii": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "saffire iii": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "saffire-3": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "saffire 3": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "saffire3": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "saffire": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety (SAFFIRE)"),
 
     "101": ("SAME-R", "PSI-101", "Smoke Aerosol Measurement Experiment - Reflight (SAME-R)"),
     "psi-101": ("SAME-R", "PSI-101", "Smoke Aerosol Measurement Experiment - Reflight (SAME-R)"),
@@ -419,17 +440,36 @@ def detect_pillar_experiments_request(text: str) -> Optional[dict[str, Any]]:
         return None
     t = normalize_speech_query(text).lower()
 
-    # Identificar pilar solicitado
-    target_pillar = None
-    if re.search(r"\b(supresi[oó]n|extinci[oó]n)\b", t):
-        target_pillar = "Suppression"
-    elif re.search(r"\b(prevenci[oó]n|inflamab\w*)\b", t):
-        target_pillar = "Prevention & Flammability"
-    elif re.search(r"\b(detecci[oó]n|humo|aerosol\w*)\b", t):
-        target_pillar = "Detection"
+    # Si el usuario solicita analizar, explicar o consultar un experimento o ensayo específico,
+    # O si el texto contiene el código de un ensayo específico (ej: SAFFIRE1-S1, BRE-19039-01, BASS-T037),
+    # NO es una solicitud genérica de listar ensayos de un pilar.
+    if re.search(r"\b(?:analicemos|analizar?|expl[ií]came|explica|cu[eé]ntame|h[aá]blame|qu[eé]\s+ocurri[oó]|de\s+qu[eé]\s+trata)\b", t):
+        return None
+
+    if re.search(r"\b[A-Za-z0-9]+-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?\b", t):
+        return None
+
+    # Requiere intención explícita de listado, búsqueda o despliegue de múltiples ensayos
+    has_list_intent = bool(
+        re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|ense[ñn]\w*|listar?|busc\w*|cu[aá]les|cu[aá]ntos|filtr\w*)\b", t)
+    )
+    if not has_list_intent:
+        return None
 
     has_exp_keyword = bool(re.search(r"\b(experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b", t))
-    if not target_pillar or not has_exp_keyword:
+    if not has_exp_keyword:
+        return None
+
+    # Identificar pilar solicitado con precisión: no confundir "mecanismo de extinción" con el pilar de supresión
+    target_pillar = None
+    if re.search(r"\b(?:pilar\s+(?:de\s+)?|investigaci[oó]n(?:es)?\s+de\s+|ensayos?\s+de\s+|experimentos?\s+de\s+|pruebas?\s+de\s+)?(?:supresi[oó]n)\b|\b(?:pilar\s+(?:de\s+)?extinci[oó]n)\b", t):
+        target_pillar = "Suppression"
+    elif re.search(r"\b(?:pilar\s+(?:de\s+)?|investigaci[oó]n(?:es)?\s+de\s+|ensayos?\s+de\s+|experimentos?\s+de\s+|pruebas?\s+de\s+)?(?:prevenci[oó]n|inflamab\w*)\b", t):
+        target_pillar = "Prevention & Flammability"
+    elif re.search(r"\b(?:pilar\s+(?:de\s+)?|investigaci[oó]n(?:es)?\s+de\s+|ensayos?\s+de\s+|experimentos?\s+de\s+|pruebas?\s+de\s+)?(?:detecci[oó]n|humo|aerosol\w*)\b", t):
+        target_pillar = "Detection"
+
+    if not target_pillar:
         return None
 
     words_to_num = {
@@ -467,13 +507,22 @@ def is_pillar_investigations_request(text: str) -> Optional[dict[str, Any]]:
         return None
     t = normalize_speech_query(text).lower()
 
-    # Identificar pilar solicitado
+    # Si el usuario solicita analizar o explicar un ensayo o experimento específico,
+    # O si el texto contiene el código de un ensayo específico (ej: SAFFIRE1-S1, BRE-19039-01),
+    # NO es una solicitud de investigaciones de un pilar.
+    if re.search(r"\b(?:analicemos|analizar?)\s+(?:el\s+)?(?:experimento|ensayo|caso|prueba)\b", t):
+        return None
+
+    if re.search(r"\b[A-Za-z0-9]+-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?\b", t):
+        return None
+
+    # Identificar pilar solicitado con precisión
     target_pillar = None
-    if re.search(r"\b(supresi[oó]n|extinci[oó]n)\b", t):
+    if re.search(r"\b(?:pilar\s+(?:de\s+)?|investigaci[oó]n(?:es)?\s+de\s+|ensayos?\s+de\s+|experimentos?\s+de\s+|pruebas?\s+de\s+)?(?:supresi[oó]n)\b|\b(?:pilar\s+(?:de\s+)?extinci[oó]n)\b", t):
         target_pillar = "Suppression"
-    elif re.search(r"\b(prevenci[oó]n|inflamab\w*)\b", t):
+    elif re.search(r"\b(?:pilar\s+(?:de\s+)?|investigaci[oó]n(?:es)?\s+de\s+|ensayos?\s+de\s+|experimentos?\s+de\s+|pruebas?\s+de\s+)?(?:prevenci[oó]n|inflamab\w*)\b", t):
         target_pillar = "Prevention & Flammability"
-    elif re.search(r"\b(detecci[oó]n|humo|aerosol\w*)\b", t):
+    elif re.search(r"\b(?:pilar\s+(?:de\s+)?|investigaci[oó]n(?:es)?\s+de\s+|ensayos?\s+de\s+|experimentos?\s+de\s+|pruebas?\s+de\s+)?(?:detecci[oó]n|humo|aerosol\w*)\b", t):
         target_pillar = "Detection"
 
     # Detectar si es una corrección conversacional o seguimiento de cantidad (ej: "sólo te pedí que me mostraras dos", "eran dos", "te dije dos", "solo 2")
@@ -838,8 +887,13 @@ def extract_conditions_from_text(
             items.append(ConditionItem(variable="investigation", value=f"{inv_name} ({psi_code})", source="user"))
 
     if not detected_investigation:
-        for kw, (inv_name, psi_code, inv_desc) in NASA_PSI_PROJECTS.items():
-            if not kw.isdigit() and re.search(r"\b" + re.escape(kw) + r"\b", normalized_text):
+        sorted_projects = sorted(
+            [(k, v) for k, v in NASA_PSI_PROJECTS.items() if not k.isdigit()],
+            key=lambda x: len(x[0]),
+            reverse=True
+        )
+        for kw, (inv_name, psi_code, inv_desc) in sorted_projects:
+            if re.search(r"\b" + re.escape(kw) + r"\b", normalized_text):
                 detected_investigation = inv_name
                 detected_psi_id = psi_code
                 items.append(ConditionItem(variable="investigation", value=f"{inv_name} ({psi_code})", source="user"))
@@ -985,10 +1039,22 @@ def extract_conditions_from_text(
         detected_outcome = "unstable"
         items.append(ConditionItem(variable="outcome_filter", value="unstable", source="user"))
 
-    # 7. Detección de Pilar de Seguridad (solo si no es pregunta conceptual sobre pilares)
-    if not is_pillars_explanation_request(question):
+    # 7. Detección de Pilar de Seguridad
+    if detected_investigation:
+        inv_up = detected_investigation.upper()
+        if any(x in inv_up for x in ["BASS", "FLEX", "PSI-25", "PSI-26", "PSI-68", "PSI-69"]):
+            detected_pillar = "Suppression"
+        elif any(x in inv_up for x in ["SAME", "DAFT", "SPICE", "PSI-101", "PSI-102"]):
+            detected_pillar = "Detection"
+        else:
+            detected_pillar = "Prevention & Flammability"
+        items.append(ConditionItem(variable="safety_pillar", value=detected_pillar, source="derived"))
+    elif not is_pillars_explanation_request(question):
         for term, pillar in SAFETY_PILLAR_MAP.items():
             if re.search(r"\b" + re.escape(term) + r"\b", normalized_text):
+                if term in ("fuego", "flama", "llama", "incendio", "extinción", "extinguir", "humo"):
+                    if not re.search(r"\b(?:pilar|seguridad|categor[ií]a|eje|investigaci[oó]n)\b", normalized_text):
+                        continue
                 detected_pillar = pillar
                 items.append(ConditionItem(variable="safety_pillar", value=pillar, source="user"))
                 break

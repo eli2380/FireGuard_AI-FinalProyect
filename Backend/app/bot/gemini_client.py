@@ -312,6 +312,24 @@ INVESTIGATION_PEDAGOGICAL_DESCRIPTIONS: dict[str, dict[str, str]] = {
         "voice_en": "FLEX-1 established the effectiveness of gaseous suppressants like nitrogen and CO2 on space flames.",
         "tech_en": "FLEX (PSI-69): Inert gas suppression limits for droplet flames in microgravity."
     },
+    "SAFFIRE-I": {
+        "title": "SAFFIRE-I: Spacecraft Fire Safety Experiment-I (PSI-98)",
+        "summary_es": (
+            "La investigación **PSI-98 (SAFFIRE-I)** marcó un hito histórico en la NASA al ejecutar el primer experimento "
+            "de fuego a gran escala dentro de una nave espacial en órbita real (la nave de carga Cygnus tras desacoplarse de la ISS). "
+            "Se quemó una muestra extensa de tela SIBAL (0.4 m × 1.0 m) bajo microgravedad y flujo forzado bajo de 20 cm/s, "
+            "demostrando que el fuego sólido no se autoextingue pasivamente en el espacio sino que puede propagarse sostenidamente."
+        ),
+        "voice_es": (
+            "SAFFIRE uno, investigación PSI noventa y ocho, fue el primer experimento de fuego a escala real en el espacio, demostrando cómo se propaga una llama en telas dentro de la nave Cygnus."
+        ),
+        "tech_es": (
+            "Proyecto SAFFIRE-I (PSI-98): Propagación de llama a gran escala en telas compuestas SIBAL (algodón/fibra de vidrio) en microgravedad con flujo forzado de 20 cm/s y 21.5% O₂."
+        ),
+        "summary_en": "NASA investigation **PSI-98 (SAFFIRE-I)** conducted the first large-scale solid fire experiment in space aboard the uncrewed Cygnus cargo vehicle, burning SIBAL composite fabric (0.4 m × 1.0 m).",
+        "voice_en": "SAFFIRE-1 tested large-scale flames on SIBAL fabric aboard Cygnus, proving solid fire propagates steadily even in zero gravity.",
+        "tech_en": "SAFFIRE-I (PSI-98): Large-scale solid flame spread on SIBAL fabric under 20 cm/s forced flow in microgravity."
+    },
     "SAFFIRE-II": {
         "title": "SAFFIRE-II: Spacecraft Fire Safety - II (PSI-99)",
         "summary_es": (

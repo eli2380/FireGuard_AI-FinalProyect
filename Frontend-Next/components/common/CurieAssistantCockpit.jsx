@@ -10,6 +10,7 @@ import {
   getReportPdfDownloadUrl,
   getApiUrl
 } from '@/lib/api';
+import { splitTextIntoChunks, streamChunks, PROCESSING_STAGES } from '@/lib/chunkStreamer';
 
 const AREA_CHIPS = [
   { id: 'docencia', label: '🍎 Docencia' },
@@ -61,6 +62,16 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
   const [pdfDownloadUrl, setPdfDownloadUrl] = useState(null);
 
   const messagesEndRef = useRef(null);
+  const activeStreamRef = useRef(null);
+  const processingIntervalRef = useRef(null);
+
+  // Limpieza al desmontar
+  useEffect(() => {
+    return () => {
+      if (activeStreamRef.current) activeStreamRef.current.abort();
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+    };
+  }, []);
 
   // Auto-scroll al final del chat
   useEffect(() => {
@@ -331,6 +342,11 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
     const question = (textToSend || inputValue).trim();
     if (!question || isSending) return;
 
+    if (activeStreamRef.current) {
+      activeStreamRef.current.fastForward();
+      activeStreamRef.current = null;
+    }
+
     setIsSending(true);
     setInputValue('');
     accumulatedSpeechRef.current = '';
@@ -347,7 +363,14 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
     setMessages((prev) => [...prev, userMsg]);
-    setAudioStatus({ text: 'Curie analizando datos de NASA...', color: '#38bdf8', pulse: true });
+    setAudioStatus({ text: PROCESSING_STAGES.es[0], color: '#38bdf8', pulse: true });
+
+    let pIdx = 0;
+    if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+    processingIntervalRef.current = setInterval(() => {
+      pIdx = (pIdx + 1) % 4;
+      setAudioStatus({ text: PROCESSING_STAGES.es[pIdx], color: '#38bdf8', pulse: true });
+    }, 1300);
 
     try {
       const url = getApiUrl();
@@ -362,6 +385,8 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
         }),
       });
 
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+
       if (!res.ok) throw new Error('Error en ask API');
       const data = await res.json();
 
@@ -369,16 +394,35 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
         setSessionId(data.session_id);
       }
 
+      const botMsgId = Date.now() + 1;
       const botMsg = {
-        id: Date.now() + 1,
+        id: botMsgId,
         sender: 'bot',
-        text: data.plain_language_answer,
+        text: '',
+        fullText: data.plain_language_answer,
         voiceText: data.voice_text,
         uiAction: data.ui_action,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isStreaming: true,
       };
       setMessages((prev) => [...prev, botMsg]);
       speakCurie(data.voice_text);
+
+      const chunks = splitTextIntoChunks(data.plain_language_answer);
+      activeStreamRef.current = streamChunks(chunks, {
+        onChunk: (accumulated) => {
+          setMessages((prev) =>
+            prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulated } : m))
+          );
+        },
+        onComplete: (fullText) => {
+          setMessages((prev) =>
+            prev.map((m) => (m.id === botMsgId ? { ...m, text: fullText, isStreaming: false } : m))
+          );
+          activeStreamRef.current = null;
+        },
+        chunkDelay: 28,
+      });
 
       // Actualizar métricas del sidebar
       if (data.applied_persona) setStatPersona(data.applied_persona);
@@ -697,7 +741,25 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
                   <div className="bubble">
                     <div className="bubble-text">
                       {isBot ? renderFormattedMarkdown(m.text) : m.text}
+                      {m.isStreaming && <span className="curie-streaming-cursor">▋</span>}
                     </div>
+
+                    {/* Controles de chunks en streaming */}
+                    {m.isStreaming && (
+                      <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span className="curie-chunk-badge" style={{ fontSize: '9.5px' }}>
+                          ⚡ Recibiendo chunks...
+                        </span>
+                        <button
+                          type="button"
+                          className="curie-fastforward-btn"
+                          onClick={() => activeStreamRef.current?.fastForward()}
+                          style={{ fontSize: '10.5px' }}
+                        >
+                          ⏩ Mostrar todo
+                        </button>
+                      </div>
+                    )}
 
                     {/* Tarjeta de descarga de reporte PDF */}
                     {pdfUrl && (

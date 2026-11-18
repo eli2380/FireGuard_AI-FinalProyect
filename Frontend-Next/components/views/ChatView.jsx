@@ -15,6 +15,7 @@ import {
 } from '@/lib/flame3dProfiles';
 import CurieMatchedExperiments from '@/components/common/CurieMatchedExperiments';
 import { searchExperimentsByVariables, applyCurieFilterToFrontend } from '@/lib/curieSearchService';
+import { splitTextIntoChunks, streamChunks, PROCESSING_STAGES } from '@/lib/chunkStreamer';
 
 const POSES = {
   hablando: '/assets/curie-hablando.png',
@@ -256,6 +257,10 @@ export default function ChatView() {
   const [inputValue, setInputValue] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [sessionId, setSessionId] = useState(null);
+  const [processingStageIndex, setProcessingStageIndex] = useState(0);
+
+  const activeStreamRef = useRef(null);
+  const processingIntervalRef = useRef(null);
 
   const [messages, setMessages] = useState([
     {
@@ -303,6 +308,29 @@ export default function ChatView() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isSending]);
+
+  // Ciclo de etapas de procesamiento dinámicas mientras Curie consulta la base de datos
+  useEffect(() => {
+    if (isSending) {
+      setProcessingStageIndex(0);
+      processingIntervalRef.current = setInterval(() => {
+        setProcessingStageIndex((prev) => (prev + 1) % 4);
+      }, 1300);
+    } else {
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+    }
+    return () => {
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+    };
+  }, [isSending]);
+
+  // Limpieza al desmontar para evitar fugas de memoria o timeouts colgados
+  useEffect(() => {
+    return () => {
+      if (activeStreamRef.current) activeStreamRef.current.abort();
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+    };
+  }, []);
 
   // Revisar si había una consulta guardada en sessionStorage
   useEffect(() => {
@@ -494,6 +522,11 @@ export default function ChatView() {
     const query = (textToSend || inputValue).trim();
     if (!query || isSending) return;
 
+    if (activeStreamRef.current) {
+      activeStreamRef.current.fastForward();
+      activeStreamRef.current = null;
+    }
+
     if (isListening) {
       stopSpeechRecognition();
     }
@@ -569,10 +602,12 @@ export default function ChatView() {
           }
         }
 
+        const botMsgId = Date.now() + 1;
         const botMsg = {
-          id: Date.now() + 1,
+          id: botMsgId,
           sender: 'curie',
-          text: res.text,
+          text: '',
+          fullText: res.text,
           speech: res.speech || res.text,
           pose: res.pose || 'explicando',
           evidence_used: evidenceList,
@@ -581,6 +616,7 @@ export default function ChatView() {
           sufficiency_status: res.sufficiency_status,
           sim_experiment: isNoData ? null : simExp,
           time: timeStr,
+          isStreaming: true,
         };
         setMessages((prev) => [...prev, botMsg]);
         setPose('hablando');
@@ -588,6 +624,24 @@ export default function ChatView() {
         if (res.speech) {
           speakVoice(res.speech);
         }
+
+        const chunks = splitTextIntoChunks(res.text);
+        activeStreamRef.current = streamChunks(chunks, {
+          onChunk: (accumulated) => {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulated } : m))
+            );
+          },
+          onComplete: (fullText) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === botMsgId ? { ...m, text: fullText, isStreaming: false } : m
+              )
+            );
+            activeStreamRef.current = null;
+          },
+          chunkDelay: 28,
+        });
       } else {
         const errorMsg = {
           id: Date.now() + 1,
@@ -847,9 +901,26 @@ export default function ChatView() {
                 </div>
 
                 <FormattedMessage text={msg.text} />
+                {msg.isStreaming && <span className="curie-streaming-cursor">▋</span>}
+
+                {/* Controles de chunks en streaming */}
+                {msg.isStreaming && (
+                  <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span className="curie-chunk-badge">
+                      ⚡ {lang === 'en' ? 'Streaming response chunks...' : 'Recibiendo información en chunks...'}
+                    </span>
+                    <button
+                      type="button"
+                      className="curie-fastforward-btn"
+                      onClick={() => activeStreamRef.current?.fastForward()}
+                    >
+                      ⏩ {lang === 'en' ? 'Show all' : 'Mostrar todo'}
+                    </button>
+                  </div>
+                )}
 
                 {/* Experimentos Encontrados / Evidencia con Origen de Investigación y Variables */}
-                {msg.evidence_used && msg.evidence_used.length > 0 && (
+                {!msg.isStreaming && msg.evidence_used && msg.evidence_used.length > 0 && (
                   <CurieMatchedExperiments
                     experiments={msg.evidence_used}
                     detectedConditions={msg.detected_conditions}
@@ -859,7 +930,7 @@ export default function ChatView() {
                 )}
 
                 {/* Tarjeta de Simulación 3D sugerida si no hay lista de evidencia */}
-                {(!msg.evidence_used || msg.evidence_used.length === 0) && msg.sim_experiment && !msg.model_used?.toLowerCase().includes('guide') && msg.sufficiency_status !== 'NO_DATA' && (
+                {!msg.isStreaming && (!msg.evidence_used || msg.evidence_used.length === 0) && msg.sim_experiment && !msg.model_used?.toLowerCase().includes('guide') && msg.sufficiency_status !== 'NO_DATA' && (
                   <div
                     style={{
                       marginTop: '12px',
@@ -921,21 +992,11 @@ export default function ChatView() {
             >
               <img src={POSES.pensando} alt="Pensando" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
-            <div
-              style={{
-                padding: '10px 16px',
-                borderRadius: '4px 16px 16px 16px',
-                background: 'rgba(11, 23, 48, 0.95)',
-                border: '1px solid rgba(0, 229, 255, 0.25)',
-                color: '#38bdf8',
-                fontSize: '12.5px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
-            >
-              <span className="typing-dot" style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#00e5ff' }} />
-              Marie Curie está analizando el catálogo de la NASA...
+            <div className="curie-processing-box">
+              <span className="curie-processing-spinner" />
+              <span>
+                {PROCESSING_STAGES[lang]?.[processingStageIndex] || PROCESSING_STAGES.es[processingStageIndex % 4]}
+              </span>
             </div>
           </div>
         )}

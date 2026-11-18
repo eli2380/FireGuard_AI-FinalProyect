@@ -2234,5 +2234,96 @@ main.view, #home, #lib, #sim, #ana, #data, #set {
   box-sizing: border-box !important;
 }
 
+/* ==========================================================================
+   AI Streaming & Chunk Delivery Styles
+   ========================================================================== */
+.curie-streaming-cursor {
+  display: inline-block;
+  margin-left: 3px;
+  color: #00e5ff;
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1;
+  text-shadow: 0 0 8px rgba(0, 229, 255, 0.8);
+  animation: curieBlink 0.75s infinite;
+  vertical-align: middle;
+}
+
+@keyframes curieBlink {
+  0%, 100% { opacity: 1; transform: scaleY(1); }
+  50% { opacity: 0.15; transform: scaleY(0.95); }
+}
+
+.curie-processing-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 4px 16px 16px 16px;
+  background: rgba(11, 23, 48, 0.95);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  box-shadow: 0 4px 16px rgba(0, 229, 255, 0.12);
+  color: #38bdf8;
+  font-size: 13px;
+  animation: curiePulseBorder 2s infinite ease-in-out;
+}
+
+@keyframes curiePulseBorder {
+  0%, 100% { border-color: rgba(0, 229, 255, 0.35); box-shadow: 0 4px 16px rgba(0, 229, 255, 0.1); }
+  50% { border-color: rgba(0, 229, 255, 0.75); box-shadow: 0 4px 22px rgba(0, 229, 255, 0.3); }
+}
+
+.curie-processing-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(0, 229, 255, 0.25);
+  border-top-color: #00e5ff;
+  border-radius: 50%;
+  animation: curieSpin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes curieSpin {
+  to { transform: rotate(360deg); }
+}
+
+.curie-fastforward-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #38bdf8;
+  background: rgba(0, 229, 255, 0.08);
+  border: 1px solid rgba(0, 229, 255, 0.3);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.curie-fastforward-btn:hover {
+  background: rgba(0, 229, 255, 0.2);
+  color: #ffffff;
+  border-color: #00e5ff;
+}
+
+.curie-chunk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(0, 229, 255, 0.12);
+  border: 1px solid rgba(0, 229, 255, 0.3);
+  color: #00e5ff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+
 
 

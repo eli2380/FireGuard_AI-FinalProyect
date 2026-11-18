@@ -229,10 +229,12 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   const [sessionId, setSessionId] = useState(null);
   const [processingStageIndex, setProcessingStageIndex] = useState(0);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(false);
 
   const activeStreamRef = useRef(null);
   const processingIntervalRef = useRef(null);
   const chatViewportRef = useRef(null);
+  const windowContainerRef = useRef(null);
 
   // Historial de mensajes
   const [messages, setMessages] = useState([
@@ -311,6 +313,25 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
     };
   }, []);
+
+  // Aislar scroll: cuando el mouse está dentro del chat (pequeño o grande), sólo scrollea el chat y no la página
+  useEffect(() => {
+    const windowEl = windowContainerRef.current;
+    if (!windowEl || !isOpen) return;
+
+    const onWheel = (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (chatViewportRef.current) {
+        chatViewportRef.current.scrollTop += e.deltaY;
+      }
+    };
+
+    windowEl.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      windowEl.removeEventListener('wheel', onWheel);
+    };
+  }, [isOpen, isMaximized]);
 
   // Síntesis de voz (TTS) fluida y continua con keepalive heartbeat anti-corte Chromium
   const speakVoice = (text, msgId = null) => {
@@ -816,104 +837,146 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         </button>
       )}
 
-      {/* Recuadro flotante en la parte inferior derecha (NO tapa toda la pantalla) */}
+      {/* Recuadro flotante en la parte inferior derecha o maximizado */}
       {isOpen && (
-        <div className="curie-chat-window" aria-label="Ventana de Chat Marie Curie">
-          {/* Header con Avatar de Marie Curie y Controles */}
-          <header className="curie-window-header">
-            <div className="curie-header-left">
-              <div className="curie-header-avatar-box">
-                {isCurieSpeaking && (
-                  <>
-                    <span className="curie-voice-ring ring-1" />
-                    <span className="curie-voice-ring ring-2" />
-                    <span className="curie-voice-ring ring-3" />
-                  </>
-                )}
-                <div className={`curie-header-avatar ${isCurieSpeaking ? 'curie-avatar-talking' : ''}`}>
-                  <img
-                    src={isCurieSpeaking ? (talkingFrame === 0 ? POSES.hablando : POSES.explicando) : (POSES[pose] || POSES.hablando)}
-                    alt="Marie Curie"
-                    className={`curie-avatar-img ${isCurieSpeaking ? 'img-talking' : ''}`}
-                  />
-                  <span className={`curie-status-dot ${isCurieSpeaking ? 'speaking' : 'online'}`} />
-                </div>
-
-                {isCurieSpeaking && (
-                  <div className="curie-mini-eq" title="Curie transmitiendo voz">
-                    <span className="eq-bar b1" />
-                    <span className="eq-bar b2" />
-                    <span className="eq-bar b3" />
-                    <span className="eq-bar b4" />
+        <>
+          {isMaximized && (
+            <div
+              className="curie-maximized-backdrop"
+              onClick={() => setIsMaximized(false)}
+            />
+          )}
+          <div
+            ref={windowContainerRef}
+            className={`curie-chat-window ${isMaximized ? 'curie-maximized' : ''}`}
+            aria-label="Ventana de Chat Marie Curie"
+          >
+            {/* Header con Avatar de Marie Curie y Controles */}
+            <header className="curie-window-header">
+              <div className="curie-header-left">
+                <div className="curie-header-avatar-box">
+                  {isCurieSpeaking && (
+                    <>
+                      <span className="curie-voice-ring ring-1" />
+                      <span className="curie-voice-ring ring-2" />
+                      <span className="curie-voice-ring ring-3" />
+                    </>
+                  )}
+                  <div className={`curie-header-avatar ${isCurieSpeaking ? 'curie-avatar-talking' : ''}`}>
+                    <img
+                      src={isCurieSpeaking ? (talkingFrame === 0 ? POSES.hablando : POSES.explicando) : (POSES[pose] || POSES.hablando)}
+                      alt="Marie Curie"
+                      className={`curie-avatar-img ${isCurieSpeaking ? 'img-talking' : ''}`}
+                    />
+                    <span className={`curie-status-dot ${isCurieSpeaking ? 'speaking' : 'online'}`} />
                   </div>
-                )}
-              </div>
-              <div className="curie-header-info">
-                <div className="curie-title-row">
-                  <h4 className="curie-agent-name">Marie Curie</h4>
-                  <span className={`curie-badge-tag ${isCurieSpeaking ? 'badge-speaking' : ''}`}>
-                    {isCurieSpeaking ? 'HABLANDO' : 'NASA PSI AI'}
+
+                  {isCurieSpeaking && (
+                    <div className="curie-mini-eq" title="Curie transmitiendo voz">
+                      <span className="eq-bar b1" />
+                      <span className="eq-bar b2" />
+                      <span className="eq-bar b3" />
+                      <span className="eq-bar b4" />
+                    </div>
+                  )}
+                </div>
+                <div className="curie-header-info">
+                  <div className="curie-title-row">
+                    <h4 className="curie-agent-name">Marie Curie</h4>
+                    <span className={`curie-badge-tag ${isCurieSpeaking ? 'badge-speaking' : ''}`}>
+                      {isCurieSpeaking ? 'HABLANDO' : 'NASA PSI AI'}
+                    </span>
+                  </div>
+                  <span className="curie-status-label">
+                    {isCurieSpeaking ? (
+                      <span className="curie-speaking-text">
+                        <span className="curie-eq-inline">
+                          <span className="mini-bar mb1" />
+                          <span className="mini-bar mb2" />
+                          <span className="mini-bar mb3" />
+                        </span>
+                        {lang === 'en' ? 'Speaking...' : 'Hablando por voz...'}
+                      </span>
+                    ) : isSending ? (
+                      lang === 'en' ? 'Consulting NASA catalog...' : 'Consultando catálogo NASA...'
+                    ) : isListening ? (
+                      lang === 'en' ? 'Listening...' : 'Escuchando tu voz...'
+                    ) : (
+                      lang === 'en' ? 'Online • Voice Enabled' : 'En línea • Voz Activa'
+                    )}
                   </span>
                 </div>
-                <span className="curie-status-label">
-                  {isCurieSpeaking ? (
-                    <span className="curie-speaking-text">
-                      <span className="curie-eq-inline">
-                        <span className="mini-bar mb1" />
-                        <span className="mini-bar mb2" />
-                        <span className="mini-bar mb3" />
-                      </span>
-                      {lang === 'en' ? 'Speaking...' : 'Hablando por voz...'}
-                    </span>
-                  ) : isSending ? (
-                    lang === 'en' ? 'Consulting NASA catalog...' : 'Consultando catálogo NASA...'
-                  ) : isListening ? (
-                    lang === 'en' ? 'Listening...' : 'Escuchando tu voz...'
-                  ) : (
-                    lang === 'en' ? 'Online • Voice Enabled' : 'En línea • Voz Activa'
-                  )}
-                </span>
               </div>
-            </div>
 
-            <div className="curie-header-controls">
-              {/* Botón Silenciar / Activar Voz */}
-              <button
-                type="button"
-                className="curie-control-btn"
-                onClick={() => setIsVoiceMuted(!isVoiceMuted)}
-                title={isVoiceMuted ? 'Activar voz' : 'Silenciar voz'}
-              >
-                {isVoiceMuted ? '🔇' : '🔊'}
-              </button>
+              <div className="curie-header-controls">
+                {/* Botón Silenciar / Activar Voz */}
+                <button
+                  type="button"
+                  className="curie-control-btn"
+                  onClick={() => setIsVoiceMuted(!isVoiceMuted)}
+                  title={isVoiceMuted ? 'Activar voz' : 'Silenciar voz'}
+                  aria-label={isVoiceMuted ? 'Activar voz' : 'Silenciar voz'}
+                >
+                  {isVoiceMuted ? '🔇' : '🔊'}
+                </button>
 
-              {/* Botón Reiniciar Chat */}
-              <button
-                type="button"
-                className="curie-control-btn"
-                onClick={handleReset}
-                title="Reiniciar conversación"
-              >
-                🔄
-              </button>
+                {/* Botón Reiniciar Chat */}
+                <button
+                  type="button"
+                  className="curie-control-btn"
+                  onClick={handleReset}
+                  title="Reiniciar conversación"
+                  aria-label="Reiniciar conversación"
+                >
+                  🔄
+                </button>
 
-              {/* Botón Cerrar Recuadro */}
-              <button
-                type="button"
-                className="curie-control-btn curie-close-btn"
-                onClick={() => {
-                  stopSpeechRecognition();
-                  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                  }
-                  setIsOpen(false);
-                }}
-                title="Cerrar chat"
-              >
-                ✕
-              </button>
-            </div>
-          </header>
+                {/* Botón Agrandar / Minimizar */}
+                {isMaximized ? (
+                  <button
+                    type="button"
+                    className="curie-control-btn curie-minimize-btn"
+                    onClick={() => setIsMaximized(false)}
+                    title={lang === 'en' ? 'Restore window size' : 'Minimizar a tamaño normal'}
+                    aria-label="Minimizar chat"
+                  >
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7" />
+                    </svg>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="curie-control-btn curie-expand-btn"
+                    onClick={() => setIsMaximized(true)}
+                    title={lang === 'en' ? 'Expand chat window' : 'Agrandar chat'}
+                    aria-label="Agrandar chat"
+                  >
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                    </svg>
+                  </button>
+                )}
+
+                {/* Botón Quitar / Cerrar Chat */}
+                <button
+                  type="button"
+                  className="curie-control-btn curie-close-btn"
+                  onClick={() => {
+                    stopSpeechRecognition();
+                    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                      window.speechSynthesis.cancel();
+                    }
+                    setIsOpen(false);
+                    setIsMaximized(false);
+                  }}
+                  title={lang === 'en' ? 'Close chat' : 'Quitar chat'}
+                  aria-label="Quitar chat"
+                >
+                  ✕
+                </button>
+              </div>
+            </header>
 
           {/* Subtítulo / Indicador de Audio en Vivo */}
           {audioFeedback && (
@@ -1191,7 +1254,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
             </button>
           </div>
         </div>
-      )}
+      </>
+    )}
 
       {/* Estilos encapsulados para el recuadro flotante y el lanzador */}
       <style jsx>{`
@@ -1456,6 +1520,22 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         }
 
 
+        /* Fondo difuminado al maximizar el chat */
+        .curie-maximized-backdrop {
+          position: fixed;
+          inset: 0;
+          background: rgba(3, 8, 20, 0.72);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          z-index: 99985;
+          animation: curieBackdropFade 0.25s ease-out;
+        }
+
+        @keyframes curieBackdropFade {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+
         /* Ventana / Recuadro Flotante en la Esquina Inferior Derecha */
         .curie-chat-window {
           position: fixed;
@@ -1475,8 +1555,37 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           display: flex;
           flex-direction: column;
           overflow: hidden;
+          overscroll-behavior: contain !important;
           font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
           animation: slideUpIn 0.25s ease-out;
+          transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1), height 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.28s ease;
+        }
+
+        /* Estado Maximizado / Agrandado del Chat */
+        .curie-chat-window.curie-maximized {
+          bottom: auto;
+          right: auto;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          width: min(1200px, calc(100vw - 48px));
+          max-width: calc(100vw - 48px);
+          height: min(840px, calc(100vh - 48px));
+          max-height: calc(100vh - 48px);
+          border-radius: 22px;
+          border: 1.5px solid rgba(0, 229, 255, 0.5);
+          box-shadow: 0 25px 80px rgba(0, 0, 0, 0.95), 0 0 60px rgba(0, 229, 255, 0.3);
+        }
+
+        .curie-chat-window.curie-maximized .curie-msg-bubble {
+          max-width: 80%;
+          font-size: 14.5px;
+          line-height: 1.6;
+        }
+
+        .curie-chat-window.curie-maximized .curie-messages-viewport {
+          padding: 24px 32px;
+          gap: 16px;
         }
 
         @keyframes slideUpIn {
@@ -1640,6 +1749,20 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           border-color: rgba(56, 189, 248, 0.4);
         }
 
+        .curie-expand-btn:hover {
+          background: rgba(0, 240, 255, 0.2);
+          color: #00f0ff;
+          border-color: rgba(0, 240, 255, 0.5);
+          box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+        }
+
+        .curie-minimize-btn:hover {
+          background: rgba(168, 85, 247, 0.2);
+          color: #c084fc;
+          border-color: rgba(168, 85, 247, 0.5);
+          box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
+        }
+
         .curie-close-btn:hover {
           background: rgba(239, 68, 68, 0.25);
           color: #ef4444;
@@ -1678,6 +1801,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         .curie-messages-viewport {
           flex: 1;
           overflow-y: auto;
+          overscroll-behavior: contain !important;
           padding: 14px;
           display: flex;
           flex-direction: column;

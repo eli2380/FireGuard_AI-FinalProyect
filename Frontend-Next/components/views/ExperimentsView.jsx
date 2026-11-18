@@ -693,8 +693,9 @@ export default function ExperimentsView({ embedded = false } = {}) {
                       onClick={(e) => {
                         e.stopPropagation();
                         const query = `Explícame el ensayo ${exp.name} de ${exp.investigation} con combustible ${exp.fuel} a ${exp.o2}% de O2 y desenlace ${exp.outcome}.`;
-                        sessionStorage.setItem('fg_initial_scenario', query);
-                        go('chat');
+                        if (typeof window !== 'undefined') {
+                          window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query } }));
+                        }
                       }}
                       style={{
                         flex: 1,
@@ -882,9 +883,10 @@ export default function ExperimentsView({ embedded = false } = {}) {
                 type="button"
                 onClick={() => {
                   const query = `Explícame en detalle qué se observó en el ensayo ${detailExp.name} de ${detailExp.investigation}.`;
-                  sessionStorage.setItem('fg_initial_scenario', query);
                   setDetailExp(null);
-                  go('chat');
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query } }));
+                  }
                 }}
                 style={{
                   padding: '10px 18px',

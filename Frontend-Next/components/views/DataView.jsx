@@ -522,9 +522,10 @@ export default function DataView() {
                       type="button"
                       onClick={() => {
                         const prompt = `Explícame qué significa el gráfico '${modalFigure.title}' de la investigación ${modalFigure.investigation} y cómo afecta a las misiones espaciales.`;
-                        sessionStorage.setItem('fg_initial_scenario', prompt);
                         setModalFigure(null);
-                        go('chat');
+                        if (typeof window !== 'undefined') {
+                          window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt } }));
+                        }
                       }}
                       style={{
                         padding: '10px 18px',

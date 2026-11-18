@@ -16,7 +16,7 @@ import {
   FUEL_PROFILES
 } from '@/lib/flame3dProfiles';
 import CurieMatchedExperiments from '@/components/common/CurieMatchedExperiments';
-import { searchExperimentsByVariables, applyCurieFilterToFrontend } from '@/lib/curieSearchService';
+import { searchExperimentsByVariables, applyCurieFilterToFrontend, shouldShowExperimentsList } from '@/lib/curieSearchService';
 import { splitTextIntoChunks, streamChunks, PROCESSING_STAGES } from '@/lib/chunkStreamer';
 
 function getFlameColorName(exp) {
@@ -619,11 +619,18 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           }
         }
 
+        const reqCount = res.detected_conditions?.requested_count || res.active_filters?.count;
+        if (reqCount && reqCount > 0 && evidenceList.length > reqCount) {
+          evidenceList = evidenceList.slice(0, reqCount);
+        }
+
+        const showExperiments = shouldShowExperimentsList(query, res.detected_conditions, res.ui_action);
+
         const isResetOrShowAll = /\b(todas?\s+las?\s+investigaciones|ver\s+todas?|mostrar\s+todas?|todas\s+las\s+24|todas\s+las\s+pruebas|limpiar\s+filtros?|quitar\s+filtros?|sin\s+filtros?|restablecer|reset(?:ear)?\s+filtros?)\b/i.test(queryLower);
 
         if (isResetOrShowAll) {
           clearCurieFilter();
-        } else if ((explicitInvs && explicitInvs.length > 0) || filterPillar || (evidenceList && evidenceList.length > 0)) {
+        } else if (showExperiments && ((explicitInvs && explicitInvs.length > 0) || filterPillar || (evidenceList && evidenceList.length > 0))) {
           // Sincronizar inmediatamente el catálogo con la nueva petición del usuario
           applyCurieFilterToFrontend({
             query: filterPillar && explicitInvs.length > 0
@@ -672,6 +679,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           pose: res.pose || 'explicando',
           ui_action: res.ui_action,
           evidence_used: evidenceList,
+          should_show_experiments: showExperiments,
           detected_conditions: res.detected_conditions,
           active_filters: res.active_filters || null,
           sufficiency_status: res.sufficiency_status,
@@ -1121,7 +1129,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                   )}
 
                   {/* Experimentos Encontrados / Evidencia con Origen de Investigación y Variables */}
-                  {!msg.isStreaming && msg.evidence_used && msg.evidence_used.length > 0 && (
+                  {!msg.isStreaming && msg.should_show_experiments && msg.evidence_used && msg.evidence_used.length > 0 && (
                     <CurieMatchedExperiments
                       experiments={msg.evidence_used}
                       detectedConditions={msg.detected_conditions}

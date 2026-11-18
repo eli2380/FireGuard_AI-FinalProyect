@@ -675,13 +675,13 @@ def init_curie_session(
         initial_persona = resolve_persona_from_area(user_area=user_area, user_role=user_role).value
 
     if lang == "es":
-        greeting = "¡Hola! Gusto en conocerte, soy Curie."
+        greeting = "¡Hola! Gusto en conocerte, soy Margaret Hamilton."
         prompt_q = "Para proporcionarte una mejor experiencia personalizada de aprendizaje, ¿me podrías decir en qué área estás trabajando o estudiando? (docencia, estudiantil, carrera o investigación)"
-        voice_text = "Hola, gusto en conocerte, soy Curie. Para proporcionarte una mejor experiencia de aprendizaje, ¿me podrías decir en qué área estás trabajando o estudiando?"
+        voice_text = "Hola, gusto en conocerte, soy Margaret Hamilton. Para proporcionarte una mejor experiencia de aprendizaje, ¿me podrías decir en qué área estás trabajando o estudiando?"
     else:
-        greeting = "Hello! Nice to meet you, I'm Curie."
+        greeting = "Hello! Nice to meet you, I'm Margaret Hamilton."
         prompt_q = "To provide you with a personalized learning experience, could you tell me what area you are working in or studying? (teaching, student, career, or research)"
-        voice_text = "Hello, nice to meet you, I'm Curie. To provide you with a better learning experience, could you tell me what area you are working in or studying?"
+        voice_text = "Hello, nice to meet you, I'm Margaret Hamilton. To provide you with a better learning experience, could you tell me what area you are working in or studying?"
 
     ACTIVE_SESSIONS[session_id] = {
         "session_id": session_id,
@@ -1006,20 +1006,20 @@ def ask_fireguard_assistant(
     if intents.get("is_greeting") and not is_science:
         if language == "en":
             greet_text = (
-                "Hello! I am Curie, your NASA microgravity combustion scientific assistant.\n\n"
+                "Hello! I am Margaret Hamilton, your NASA microgravity combustion scientific assistant.\n\n"
                 "You can ask me about how materials like PMMA acrylic or cotton burn in space, "
                 "oxygen and airflow effects, or request side-by-side experiment comparisons.\n\n"
                 "How can I assist your mission today?"
             )
-            greet_voice = "Hello! I am Curie, your NASA scientific assistant. How can I assist your mission today?"
+            greet_voice = "Hello! I am Margaret Hamilton, your NASA scientific assistant. How can I assist your mission today?"
         else:
             greet_text = (
-                "¡Hola! Soy Curie, tu asistente científica de seguridad contra incendios en microgravedad de la NASA.\n\n"
+                "¡Hola! Soy Margaret Hamilton, tu asistente científica de seguridad contra incendios en microgravedad de la NASA.\n\n"
                 "Puedes consultarme sobre el comportamiento del fuego en el espacio, materiales como acrílico PMMA o algodón, "
                 "efectos del flujo de aire y oxígeno, o pedirme comparar ensayos.\n\n"
                 "¿En qué puedo asistirte hoy?"
             )
-            greet_voice = "¡Hola! Soy Curie, tu asistente de la NASA. ¿Qué experimento o material te gustaría consultar?"
+            greet_voice = "¡Hola! Soy Margaret Hamilton, tu asistente de la NASA. ¿Qué experimento o material te gustaría consultar?"
 
         resp = AssistantAskResponse(
             session_id=session_id,
@@ -1204,7 +1204,7 @@ def ask_fireguard_assistant(
             knowledge_gaps=[],
             weaknesses_and_strengthening=[],
             model_used="FIREGUARD-PillarExperimentsGuide",
-            applied_persona="Marie Curie - Asistente Científica de la NASA",
+            applied_persona="Margaret Hamilton - Asistente Científica de la NASA",
             fallback_occurred=False,
             models_attempted=[]
         )
@@ -1398,7 +1398,7 @@ def ask_fireguard_assistant(
             knowledge_gaps=[],
             weaknesses_and_strengthening=[],
             model_used="FIREGUARD-PillarInvestigationsGuide",
-            applied_persona="Marie Curie - Asistente Científica de la NASA",
+            applied_persona="Margaret Hamilton - Asistente Científica de la NASA",
             fallback_occurred=False,
             models_attempted=[]
         )
@@ -1484,7 +1484,7 @@ def ask_fireguard_assistant(
             f"Física en microgravedad: {analogy_info.get('discovery_es')}\n"
             f"Impacto en misiones Artemis/ISS: {analogy_info.get('missions_es')}\n"
             f"Pregunta del usuario: '{request.question}'.\n"
-            f"Explica como Marie Curie con tono cálido, entusiasta, accesible y sumamente interactivo. "
+            f"Explica como Margaret Hamilton con tono cálido, entusiasta, accesible y sumamente interactivo. "
             f"Ofrece opciones concretas para continuar explorando (Simulador 3D, Comparador, Catálogo)."
         )
 
@@ -1573,7 +1573,7 @@ def ask_fireguard_assistant(
                 knowledge_gaps=[],
                 weaknesses_and_strengthening=[],
                 model_used="FIREGUARD-PedagogicalInteractiveAnalogy",
-                applied_persona="Marie Curie - Asistente Científica de la NASA",
+                applied_persona="Margaret Hamilton - Asistente Científica de la NASA",
                 fallback_occurred=False,
                 models_attempted=[]
             )
@@ -1699,7 +1699,7 @@ def ask_fireguard_assistant(
                     "1. **Priority Level Filter**: Quick buttons at the top let you isolate 'Core Flight' (orbital flight runs) from 'Modeling & Catalog' (CFD numerical models).\n"
                     "2. **Safety Pillar Filter**: Segment projects by NASA's 3 pillars: Prevention (13), Suppression (6), and Detection (5).\n"
                     "3. **Free Search Bar**: Type any NASA PSI ID (e.g. `PSI-159`, `PSI-20`), mission acronym (`BRE`, `BASS`, `CFI-G`, `SAFFIRE`), fuel name (`Ethylene`, `PMMA`, `Methane`), or keyword to filter cards in real time.\n"
-                    "4. **Curie Reactive Filter**: When you ask me for specific experimental variables in chat, I automatically highlight matching trials with a glowing cyan border in the catalog."
+                    "4. **Margaret Reactive Filter**: When you ask me for specific experimental variables in chat, I automatically highlight matching trials with a glowing cyan border in the catalog."
                 )
             else:
                 topic_titles.append("Filtros del Catálogo")
@@ -1712,7 +1712,7 @@ def ask_fireguard_assistant(
                     "1. **Nivel de Prioridad**: Botones para alternar entre 'Todas (24)', '★ Prioridad 1: Core Flight (12)' (datos reales de vuelo orbital) y '✦ Prioridad 2: Modelado (12)' (modelos numéricos CFD).\n"
                     "2. **Pilar de Seguridad**: Filtros directos para aislar 'Prevención (13)', 'Supresión (6)' o 'Detección (5)'.\n"
                     "3. **Barra de Búsqueda Libre**: Permite escribir cualquier código oficial (ej. `PSI-159`, `PSI-20`), nombre de misión (`BRE`, `BASS`, `CFI-G`, `SAFFIRE`), combustible (`Etileno`, `PMMA`, `Metano`, `Algodón`) o palabra clave para filtrar al instante.\n"
-                    "4. **Filtro Reactivo de Marie Curie (Búsqueda Asistida)**: Cuando me pides en el chat buscar ensayos con ciertas variables (ej. *'ensayos con 21% de O2'*), activo automáticamente una franja en el Catálogo, despliego las investigaciones y resalto los ensayos coincidentes con borde cian resplandeciente."
+                    "4. **Filtro Reactivo de Margaret (Búsqueda Asistida)**: Cuando me pides en el chat buscar ensayos con ciertas variables (ej. *'ensayos con 21% de O2'*), activo automáticamente una franja en el Catálogo, despliego las investigaciones y resalto los ensayos coincidentes con borde cian resplandeciente."
                 )
 
         # Bloque 4: Criterios de Selección de Datos y Módulos de la Aplicación
@@ -1742,7 +1742,7 @@ def ask_fireguard_assistant(
                         "   * Allows you to compare two NASA spaceflight runs side-by-side to evaluate how variations in oxygen concentration, flow speed, and pressure alter flammability boundaries.\n\n"
                         "4. **📄 Scientific PDF Report Generator**:\n"
                         "   * Generates formal technical dossiers with authentic NASA document citations (report names, exact page numbers, and sensor logs) for flight certification.\n\n"
-                        "5. **👩‍🔬 Marie Curie (AI Scientific Assistant)**:\n"
+                        "5. **👩‍💻 Margaret Hamilton (AI Scientific Assistant)**:\n"
                         "   * I assist you in real time via voice or text to explain physical mechanisms, query trials, or guide you through any tool in the platform."
                     )
                 else:
@@ -1780,7 +1780,7 @@ def ask_fireguard_assistant(
                         "   * Permite contrastar dos corridas espaciales frente a frente (variables de O₂, flujo de aire, presión y si la flama se sostuvo o se autoextinguió).\n\n"
                         "4. **📄 Generador de Reportes PDF**:\n"
                         "   * Genera informes ejecutivos de misión con citas textuales y números de página exactos de los reportes oficiales de la NASA.\n\n"
-                        "5. **👩‍🔬 Marie Curie (Tu Asistente Científica)**:\n"
+                        "5. **👩‍💻 Margaret Hamilton (Tu Asistente Científica)**:\n"
                         "   * Puedes consultarme por voz o texto en cualquier momento tanto sobre conceptos de combustión como sobre el uso de la aplicación o de dónde provienen los datos."
                     )
                 else:

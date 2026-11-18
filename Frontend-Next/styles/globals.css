@@ -2324,6 +2324,148 @@ main.view, #home, #lib, #sim, #ana, #data, #set {
   text-transform: uppercase;
 }
 
+/* ==========================================================================
+   Animaciones Naturales para Gráficas, Tarjetas y Evidencias
+   ========================================================================== */
+@keyframes curieNaturalSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.96);
+  }
+  65% {
+    opacity: 0.95;
+    transform: translateY(-2px) scale(1.005);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes curieBarGrow {
+  0% {
+    width: 0% !important;
+    opacity: 0.2;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes curieBadgePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes curieBounceDown {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
+/* Tarjetas y Contenedores con Entrada Natural Suave */
+.curie-natural-enter,
+.curie-matched-panel,
+.curie-inline-chart-card,
+.chat-chart-card,
+.curie-sim-card-animated,
+.curie-inline-sim-card {
+  animation: curieNaturalSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Animación de Cascada Escalonada (Stagger) para Tarjetas de Experimentos */
+.curie-exp-card-enter {
+  animation: curieNaturalSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.curie-stagger-1 { animation-delay: 0.06s; }
+.curie-stagger-2 { animation-delay: 0.16s; }
+.curie-stagger-3 { animation-delay: 0.26s; }
+.curie-stagger-4 { animation-delay: 0.36s; }
+.curie-stagger-5 { animation-delay: 0.46s; }
+
+/* Barras de Gráficas Animadas con Expansión Fluida */
+.curie-chart-bars .bar-fill,
+.chart-bar-container .chart-bar,
+.curie-match-progress-fill {
+  animation: curieBarGrow 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: left;
+}
+
+/* ==========================================================================
+   Línea y Botón Flotante para Bajar al Final (Estilo Gemini)
+   ========================================================================== */
+.curie-scroll-bottom-container {
+  position: sticky;
+  bottom: 8px;
+  left: 0;
+  right: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  margin-bottom: 4px;
+  z-index: 30;
+  animation: curieNaturalSlideUp 0.35s ease-out both;
+  pointer-events: none;
+}
+
+.curie-scroll-bottom-line {
+  width: 90%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.35), rgba(56, 189, 248, 0.8), rgba(0, 229, 255, 0.35), transparent);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+  margin-bottom: -15px;
+}
+
+.curie-scroll-bottom-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 18px;
+  border-radius: 20px;
+  background: rgba(10, 22, 48, 0.94);
+  border: 1.5px solid #00e5ff;
+  color: #00e5ff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  box-shadow: 0 4px 18px rgba(0, 229, 255, 0.35), 0 0 8px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.curie-scroll-bottom-btn:hover {
+  background: rgba(0, 229, 255, 0.2);
+  color: #ffffff;
+  border-color: #38bdf8;
+  box-shadow: 0 6px 24px rgba(0, 229, 255, 0.55);
+  transform: translateY(-2px);
+}
+
+.curie-scroll-bottom-btn .scroll-btn-arrow {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 900;
+  animation: curieBounceDown 1.2s infinite ease-in-out;
+}
+
+
 
 
 

@@ -228,9 +228,11 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   const [isSending, setIsSending] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [processingStageIndex, setProcessingStageIndex] = useState(0);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
 
   const activeStreamRef = useRef(null);
   const processingIntervalRef = useRef(null);
+  const chatViewportRef = useRef(null);
 
   // Historial de mensajes
   const [messages, setMessages] = useState([
@@ -273,12 +275,19 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       .catch(() => {});
   }, [lang]);
 
-  // Auto-scroll del feed de chat
-  useEffect(() => {
+  // Manejo de scroll estilo Gemini (libre, sin tirones continuos durante la generación)
+  const handleScroll = (e) => {
+    const el = e.currentTarget;
+    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 80;
+    setShowScrollBottom(isFar);
+  };
+
+  const scrollToBottom = () => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages, isSending, audioFeedback]);
+    setShowScrollBottom(false);
+  };
 
   // Ciclo de etapas de procesamiento dinámicas mientras Curie consulta la base de datos
   useEffect(() => {
@@ -540,6 +549,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       time: timeStr
     };
     setMessages(prev => [...prev, userMsg]);
+    setTimeout(scrollToBottom, 60);
 
     try {
       const res = await askCurieBackend(query, lang, { sessionId });
@@ -648,6 +658,12 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
               )
             );
             activeStreamRef.current = null;
+            if (chatViewportRef.current) {
+              const el = chatViewportRef.current;
+              if (el.scrollHeight - el.scrollTop - el.clientHeight > 70) {
+                setShowScrollBottom(true);
+              }
+            }
           },
           chunkDelay: 28,
         });
@@ -908,7 +924,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           )}
 
           {/* Feed de Mensajes */}
-          <div className="curie-messages-viewport">
+          <div className="curie-messages-viewport" ref={chatViewportRef} onScroll={handleScroll}>
             {messages.map((msg) => (
               <div
                 key={msg.id}
@@ -970,7 +986,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
 
                   {/* Tarjeta de Gráfica Comparativa de la NASA (si la respuesta incluye ui_action) */}
                   {!msg.isStreaming && msg.ui_action?.action_type === 'SHOW_CHART' && msg.ui_action?.data_points && (
-                    <div className="curie-inline-chart-card">
+                    <div className="curie-inline-chart-card curie-natural-enter">
                       <div className="curie-chart-header">
                         <span className="chart-icon">📊</span>
                         <span className="chart-title">{msg.ui_action.title || 'Comparativa de Ensayos NASA'}</span>
@@ -992,7 +1008,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                               </div>
                               <div className="bar-track">
                                 <div
-                                  className="bar-fill"
+                                  className="bar-fill curie-animated-bar"
                                   style={{ width: `${widthPct}%`, background: barColor }}
                                 />
                                 <span className="bar-val">{dp.value}% O₂</span>
@@ -1006,7 +1022,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
 
                   {/* Botón de Descarga de Reporte PDF */}
                   {!msg.isStreaming && msg.ui_action?.action_type === 'DOWNLOAD_REPORT' && msg.ui_action?.description && (
-                    <div className="curie-inline-pdf-card">
+                    <div className="curie-inline-pdf-card curie-natural-enter">
                       <a
                         href={msg.ui_action.description}
                         target="_blank"
@@ -1030,7 +1046,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
 
                   {/* Tarjeta de Lanzamiento de Simulación 3D solo si el usuario preguntó por simulación o hay experimento específico */}
                   {!msg.isStreaming && (!msg.evidence_used || msg.evidence_used.length === 0) && msg.sim_experiment && !msg.model_used?.toLowerCase().includes('guide') && msg.sufficiency_status !== 'NO_DATA' && (
-                    <div className="curie-inline-sim-card">
+                    <div className="curie-inline-sim-card curie-natural-enter">
                       <div className="curie-sim-header">
                         <span className="sim-fire-icon">🔥</span>
                         <div className="sim-header-info">
@@ -1092,6 +1108,23 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                     {PROCESSING_STAGES[lang]?.[processingStageIndex] || PROCESSING_STAGES.es[processingStageIndex % 4]}
                   </span>
                 </div>
+              </div>
+            )}
+
+            {/* Línea e indicador para ir hasta el final estilo Gemini */}
+            {showScrollBottom && (
+              <div className="curie-scroll-bottom-container">
+                <div className="curie-scroll-bottom-line" />
+                <button
+                  type="button"
+                  className="curie-scroll-bottom-btn"
+                  onClick={scrollToBottom}
+                  title="Ir hasta el final del chat"
+                >
+                  <span className="scroll-btn-arrow">↓</span>
+                  <span>{lang === 'en' ? 'Scroll to bottom' : 'Ir hasta el final'}</span>
+                  <span className="scroll-btn-arrow">↓</span>
+                </button>
               </div>
             )}
 

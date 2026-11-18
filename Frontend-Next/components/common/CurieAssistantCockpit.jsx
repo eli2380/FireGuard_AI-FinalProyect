@@ -61,7 +61,9 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
   const [showFinalizeModal, setShowFinalizeModal] = useState(false);
   const [pdfDownloadUrl, setPdfDownloadUrl] = useState(null);
 
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
   const messagesEndRef = useRef(null);
+  const chatViewportRef = useRef(null);
   const activeStreamRef = useRef(null);
   const processingIntervalRef = useRef(null);
 
@@ -73,10 +75,17 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
     };
   }, []);
 
-  // Auto-scroll al final del chat
-  useEffect(() => {
+  // Manejo de scroll estilo Gemini (libre, sin forzar scroll continuo)
+  const handleScroll = (e) => {
+    const el = e.currentTarget;
+    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 80;
+    setShowScrollBottom(isFar);
+  };
+
+  const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, audioStatus]);
+    setShowScrollBottom(false);
+  };
 
   // Inicializar voces del navegador (TTS)
   useEffect(() => {
@@ -363,6 +372,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
     setMessages((prev) => [...prev, userMsg]);
+    setTimeout(scrollToBottom, 60);
     setAudioStatus({ text: PROCESSING_STAGES.es[0], color: '#38bdf8', pulse: true });
 
     let pIdx = 0;
@@ -420,6 +430,12 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
             prev.map((m) => (m.id === botMsgId ? { ...m, text: fullText, isStreaming: false } : m))
           );
           activeStreamRef.current = null;
+          if (chatViewportRef.current) {
+            const el = chatViewportRef.current;
+            if (el.scrollHeight - el.scrollTop - el.clientHeight > 70) {
+              setShowScrollBottom(true);
+            }
+          }
         },
         chunkDelay: 28,
       });
@@ -724,7 +740,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
           </div>
 
           {/* Feed de mensajes */}
-          <div className="chat-messages">
+          <div className="chat-messages" ref={chatViewportRef} onScroll={handleScroll}>
             {messages.map((m) => {
               const isBot = m.sender === 'bot';
               let pdfUrl = null;
@@ -784,7 +800,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
 
                     {/* Tarjeta de gráfica de barras comparativa de la NASA */}
                     {m.uiAction && m.uiAction.action_type === 'SHOW_CHART' && m.uiAction.data_points && (
-                      <div className="chat-chart-card">
+                      <div className="chat-chart-card curie-natural-enter">
                         <div className="chart-header">
                           <div className="chart-title">📊 {m.uiAction.title || 'Comparativa de Ensayos de la NASA'}</div>
                           <div className="chart-desc">{m.uiAction.description || 'Nivel de oxígeno y desenlace observado.'}</div>
@@ -814,7 +830,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
                                   <span className={`chart-badge ${badgeClass}`}>{badgeLabel}</span>
                                 </div>
                                 <div className="chart-bar-container">
-                                  <div className="chart-bar" style={{ width: `${barWidth}%` }} />
+                                  <div className="chart-bar curie-animated-bar" style={{ width: `${barWidth}%` }} />
                                   <span className="chart-bar-label">{o2Val}% O2</span>
                                 </div>
                                 <div className="chart-item-meta">
@@ -842,6 +858,24 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
                 </div>
               );
             })}
+
+            {/* Línea e indicador para ir hasta el final estilo Gemini */}
+            {showScrollBottom && (
+              <div className="curie-scroll-bottom-container">
+                <div className="curie-scroll-bottom-line" />
+                <button
+                  type="button"
+                  className="curie-scroll-bottom-btn"
+                  onClick={scrollToBottom}
+                  title="Ir hasta el final del chat"
+                >
+                  <span className="scroll-btn-arrow">↓</span>
+                  <span>Ir hasta el final</span>
+                  <span className="scroll-btn-arrow">↓</span>
+                </button>
+              </div>
+            )}
+
             <div ref={messagesEndRef} />
           </div>
 

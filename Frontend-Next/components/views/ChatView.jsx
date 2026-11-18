@@ -258,9 +258,11 @@ export default function ChatView() {
   const [isSending, setIsSending] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [processingStageIndex, setProcessingStageIndex] = useState(0);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
 
   const activeStreamRef = useRef(null);
   const processingIntervalRef = useRef(null);
+  const chatViewportRef = useRef(null);
 
   const [messages, setMessages] = useState([
     {
@@ -304,10 +306,17 @@ export default function ChatView() {
       .catch(() => {});
   }, [lang]);
 
-  // Auto-scroll del feed de chat
-  useEffect(() => {
+  // Manejo de scroll estilo Gemini (libre, sin forzar scroll continuo en cada chunk)
+  const handleScroll = (e) => {
+    const el = e.currentTarget;
+    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 80;
+    setShowScrollBottom(isFar);
+  };
+
+  const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isSending]);
+    setShowScrollBottom(false);
+  };
 
   // Ciclo de etapas de procesamiento dinámicas mientras Curie consulta la base de datos
   useEffect(() => {
@@ -545,6 +554,7 @@ export default function ChatView() {
       time: timeStr,
     };
     setMessages((prev) => [...prev, userMsg]);
+    setTimeout(scrollToBottom, 60);
 
     try {
       const res = await askCurieBackend(query, lang, { sessionId });
@@ -639,6 +649,12 @@ export default function ChatView() {
               )
             );
             activeStreamRef.current = null;
+            if (chatViewportRef.current) {
+              const el = chatViewportRef.current;
+              if (el.scrollHeight - el.scrollTop - el.clientHeight > 70) {
+                setShowScrollBottom(true);
+              }
+            }
           },
           chunkDelay: 28,
         });
@@ -830,9 +846,12 @@ export default function ChatView() {
 
       {/* FEED DE MENSAJES */}
       <div
+        ref={chatViewportRef}
+        onScroll={handleScroll}
         style={{
           flex: 1,
           overflowY: 'auto',
+          position: 'relative',
           background: 'rgba(5, 11, 24, 0.75)',
           border: '1px solid rgba(255, 255, 255, 0.08)',
           borderRadius: '16px',
@@ -919,6 +938,44 @@ export default function ChatView() {
                   </div>
                 )}
 
+                {/* Gráfica de Barras Comparativa de la NASA con animación natural */}
+                {!msg.isStreaming && msg.ui_action?.action_type === 'SHOW_CHART' && msg.ui_action?.data_points && (
+                  <div className="curie-inline-chart-card curie-natural-enter" style={{ marginTop: '12px', padding: '12px', background: 'rgba(10, 18, 36, 0.95)', border: '1px solid rgba(0, 229, 255, 0.35)', borderRadius: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+                      <span style={{ fontSize: '15px' }}>📊</span>
+                      <b style={{ fontSize: '13px', color: '#00e5ff' }}>{msg.ui_action.title || 'Comparativa de Ensayos NASA'}</b>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      {msg.ui_action.data_points.slice(0, 5).map((dp, dpIdx) => {
+                        const isExt = dp.category?.toLowerCase().includes('extinguish');
+                        const isSust = dp.category?.toLowerCase().includes('sustain');
+                        const barColor = isExt ? '#ef4444' : isSust ? '#22c55e' : '#38bdf8';
+                        const widthPct = Math.min(Math.max((dp.value / 40) * 100, 15), 100);
+
+                        return (
+                          <div key={dpIdx} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
+                              <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{dp.label}</span>
+                              <span style={{ color: barColor, fontWeight: 700 }}>
+                                {isExt ? 'Autoextinguida' : isSust ? 'Sostenida' : dp.category}
+                              </span>
+                            </div>
+                            <div style={{ position: 'relative', height: '16px', background: 'rgba(255, 255, 255, 0.08)', borderRadius: '4px', overflow: 'hidden', display: 'flex', alignItems: 'center' }}>
+                              <div
+                                className="curie-match-progress-fill"
+                                style={{ width: `${widthPct}%`, background: barColor, height: '100%', borderRadius: '4px' }}
+                              />
+                              <span style={{ position: 'absolute', right: '6px', fontSize: '10px', fontWeight: 700, color: '#f8fafc', textShadow: '0 1px 2px rgba(0, 0, 0, 0.8)' }}>
+                                {dp.value}% O₂
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Experimentos Encontrados / Evidencia con Origen de Investigación y Variables */}
                 {!msg.isStreaming && msg.evidence_used && msg.evidence_used.length > 0 && (
                   <CurieMatchedExperiments
@@ -932,6 +989,7 @@ export default function ChatView() {
                 {/* Tarjeta de Simulación 3D sugerida si no hay lista de evidencia */}
                 {!msg.isStreaming && (!msg.evidence_used || msg.evidence_used.length === 0) && msg.sim_experiment && !msg.model_used?.toLowerCase().includes('guide') && msg.sufficiency_status !== 'NO_DATA' && (
                   <div
+                    className="curie-sim-card-animated curie-natural-enter"
                     style={{
                       marginTop: '12px',
                       padding: '10px 14px',
@@ -998,6 +1056,23 @@ export default function ChatView() {
                 {PROCESSING_STAGES[lang]?.[processingStageIndex] || PROCESSING_STAGES.es[processingStageIndex % 4]}
               </span>
             </div>
+          </div>
+        )}
+
+        {/* Línea e indicador para ir hasta el final estilo Gemini */}
+        {showScrollBottom && (
+          <div className="curie-scroll-bottom-container">
+            <div className="curie-scroll-bottom-line" />
+            <button
+              type="button"
+              className="curie-scroll-bottom-btn"
+              onClick={scrollToBottom}
+              title="Ir hasta el final del chat"
+            >
+              <span className="scroll-btn-arrow">↓</span>
+              <span>{lang === 'en' ? 'Scroll to bottom' : 'Ir hasta el final'}</span>
+              <span className="scroll-btn-arrow">↓</span>
+            </button>
           </div>
         )}
 

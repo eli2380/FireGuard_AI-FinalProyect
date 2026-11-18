@@ -507,7 +507,7 @@ export default function Flame3DSimulatorView() {
           setTransferredNotice({
             name: parsed.title || parsed.name || parsed.id,
             fuel: parsed.fuel || 'Combustible NASA',
-            source: 'Margaret',
+            source: 'Marie Curie',
           });
         }
       }
@@ -2135,9 +2135,8 @@ export default function Flame3DSimulatorView() {
             type="button"
             onClick={() => {
               const query = `Explícame por qué la llama de ${activeExp?.fuel || physics.profile.name} en ${currentEnv.name} (${currentEnv.gravityLabel}) adopta ese color (${physics.profile.baseColorName}) y comportamiento a ${o2Level}% O2.`;
-              if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query } }));
-              }
+              sessionStorage.setItem('fg_initial_scenario', query);
+              go('chat');
             }}
             style={{
               padding: '13px',
@@ -2155,8 +2154,8 @@ export default function Flame3DSimulatorView() {
               transition: 'all 0.2s',
             }}
           >
-            <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '26px', height: '26px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center' }} />
-            Preguntar a Margaret sobre esta Llama 3D
+            <img src="/assets/curie-hablando.png" alt="Curie" style={{ width: '26px', height: '26px', borderRadius: '50%' }} />
+            Preguntar a Marie Curie sobre esta Llama 3D
           </button>
         </div>
       </div>

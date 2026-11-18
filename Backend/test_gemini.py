@@ -9,26 +9,12 @@ import json
 from pathlib import Path
 
 # Cargar variables de entorno desde .env
-env_path = Path(__file__).resolve().parent / ".env"
 try:
     from dotenv import load_dotenv
+    env_path = Path(__file__).resolve().parent / ".env"
     load_dotenv(env_path)
 except ImportError:
-    # Fallback nativo si python-dotenv no está instalado en este entorno virtual
-    if env_path.is_file():
-        try:
-            with open(env_path, "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line or line.startswith("#") or "=" not in line:
-                        continue
-                    k, v = line.split("=", 1)
-                    k = k.strip()
-                    v = v.strip().strip("'\"")
-                    if k and k not in os.environ:
-                        os.environ[k] = v
-        except Exception:
-            pass
+    pass
 
 def test_gemini_connection():
     print("=" * 65)

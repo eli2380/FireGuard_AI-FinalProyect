@@ -10,7 +10,6 @@ import {
   getReportPdfDownloadUrl,
   getApiUrl
 } from '@/lib/api';
-import { splitTextIntoChunks, streamChunks, PROCESSING_STAGES } from '@/lib/chunkStreamer';
 
 const AREA_CHIPS = [
   { id: 'docencia', label: '🍎 Docencia' },
@@ -61,31 +60,12 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
   const [showFinalizeModal, setShowFinalizeModal] = useState(false);
   const [pdfDownloadUrl, setPdfDownloadUrl] = useState(null);
 
-  const [showScrollBottom, setShowScrollBottom] = useState(false);
   const messagesEndRef = useRef(null);
-  const chatViewportRef = useRef(null);
-  const activeStreamRef = useRef(null);
-  const processingIntervalRef = useRef(null);
 
-  // Limpieza al desmontar
+  // Auto-scroll al final del chat
   useEffect(() => {
-    return () => {
-      if (activeStreamRef.current) activeStreamRef.current.abort();
-      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
-    };
-  }, []);
-
-  // Manejo de scroll estilo Gemini (libre, sin forzar scroll continuo)
-  const handleScroll = (e) => {
-    const el = e.currentTarget;
-    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 80;
-    setShowScrollBottom(isFar);
-  };
-
-  const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    setShowScrollBottom(false);
-  };
+  }, [messages, audioStatus]);
 
   // Inicializar voces del navegador (TTS)
   useEffect(() => {
@@ -164,7 +144,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
 
     utter.onstart = () => {
       setIsCurieSpeaking(true);
-      setAudioStatus({ text: '🔊 Margaret hablando... (micrófono en pausa)', color: '#38bdf8', pulse: true });
+      setAudioStatus({ text: '🔊 Curie hablando... (micrófono en pausa)', color: '#38bdf8', pulse: true });
     };
 
     utter.onend = () => {
@@ -317,7 +297,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
   // Iniciar / Reiniciar sesión de Curie
   const handleStartSession = async (area = selectedArea) => {
     try {
-      setAudioStatus({ text: 'Iniciando sesión con Margaret...', color: '#38bdf8', pulse: true });
+      setAudioStatus({ text: 'Iniciando sesión con Curie...', color: '#38bdf8', pulse: true });
       const data = await initAssistantSession('es', area);
       if (data) {
         setSessionId(data.session_id);
@@ -351,11 +331,6 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
     const question = (textToSend || inputValue).trim();
     if (!question || isSending) return;
 
-    if (activeStreamRef.current) {
-      activeStreamRef.current.fastForward();
-      activeStreamRef.current = null;
-    }
-
     setIsSending(true);
     setInputValue('');
     accumulatedSpeechRef.current = '';
@@ -372,15 +347,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
     setMessages((prev) => [...prev, userMsg]);
-    setTimeout(scrollToBottom, 60);
-    setAudioStatus({ text: PROCESSING_STAGES.es[0], color: '#38bdf8', pulse: true });
-
-    let pIdx = 0;
-    if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
-    processingIntervalRef.current = setInterval(() => {
-      pIdx = (pIdx + 1) % 4;
-      setAudioStatus({ text: PROCESSING_STAGES.es[pIdx], color: '#38bdf8', pulse: true });
-    }, 1300);
+    setAudioStatus({ text: 'Curie analizando datos de NASA...', color: '#38bdf8', pulse: true });
 
     try {
       const url = getApiUrl();
@@ -395,8 +362,6 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
         }),
       });
 
-      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
-
       if (!res.ok) throw new Error('Error en ask API');
       const data = await res.json();
 
@@ -404,41 +369,16 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
         setSessionId(data.session_id);
       }
 
-      const botMsgId = Date.now() + 1;
       const botMsg = {
-        id: botMsgId,
+        id: Date.now() + 1,
         sender: 'bot',
-        text: '',
-        fullText: data.plain_language_answer,
+        text: data.plain_language_answer,
         voiceText: data.voice_text,
         uiAction: data.ui_action,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        isStreaming: true,
       };
       setMessages((prev) => [...prev, botMsg]);
       speakCurie(data.voice_text);
-
-      const chunks = splitTextIntoChunks(data.plain_language_answer);
-      activeStreamRef.current = streamChunks(chunks, {
-        onChunk: (accumulated) => {
-          setMessages((prev) =>
-            prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulated } : m))
-          );
-        },
-        onComplete: (fullText) => {
-          setMessages((prev) =>
-            prev.map((m) => (m.id === botMsgId ? { ...m, text: fullText, isStreaming: false } : m))
-          );
-          activeStreamRef.current = null;
-          if (chatViewportRef.current) {
-            const el = chatViewportRef.current;
-            if (el.scrollHeight - el.scrollTop - el.clientHeight > 70) {
-              setShowScrollBottom(true);
-            }
-          }
-        },
-        chunkDelay: 28,
-      });
 
       // Actualizar métricas del sidebar
       if (data.applied_persona) setStatPersona(data.applied_persona);
@@ -474,7 +414,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
       const errMsg = {
         id: Date.now() + 1,
         sender: 'bot',
-        text: 'Hubo un error de comunicación con el motor de Margaret. Por favor intenta de nuevo.',
+        text: 'Hubo un error de comunicación con el motor de Curie. Por favor intenta de nuevo.',
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
       setMessages((prev) => [...prev, errMsg]);
@@ -641,7 +581,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
         <div className="brand">
           <div className="logo-orb">⚡</div>
           <div className="brand-text">
-            <h1>FireGuard Margaret Hamilton • Centro de Voz</h1>
+            <h1>FireGuard Curie-X • Centro de Voz</h1>
             <p>NASA Space Apps Challenge &bull; Flame in Freefall</p>
           </div>
         </div>
@@ -658,10 +598,10 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
                 window.speechSynthesis.cancel();
               }
             }}
-            title="Activa o desactiva la voz automática de Margaret"
+            title="Activa o desactiva la voz automática de Curie"
           >
             <span>{voiceEnabled ? '🔊' : '🔇'}</span>
-            <span>{voiceEnabled ? 'Voz de Margaret: Activa' : 'Voz de Margaret: Silenciada'}</span>
+            <span>{voiceEnabled ? 'Voz de Curie: Activa' : 'Voz de Curie: Silenciada'}</span>
           </button>
 
           {/* Selector de voces */}
@@ -686,7 +626,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
               if (typeof window !== 'undefined' && window.speechSynthesis && window.speechSynthesis.paused) {
                 window.speechSynthesis.resume();
               }
-              speakCurie('Hola, soy Margaret Hamilton. Mi sistema de locución por voz está activo y funcionando.');
+              speakCurie('Hola, soy Curie. Mi sistema de locución por voz está activo y funcionando.');
             }}
             title="Prueba el audio del sintetizador"
           >
@@ -708,7 +648,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
         <section className="chat-panel">
           <div className="chat-header">
             <div>
-              <strong style={{ fontSize: '14px', color: '#fff' }}>Mini-Chat de Margaret</strong>
+              <strong style={{ fontSize: '14px', color: '#fff' }}>Mini-Chat de Curie</strong>
               <span className="session-status">
                 {sessionId ? `ID: ${sessionId.substring(0, 8)}...` : 'Iniciando...'}
               </span>
@@ -740,7 +680,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
           </div>
 
           {/* Feed de mensajes */}
-          <div className="chat-messages" ref={chatViewportRef} onScroll={handleScroll}>
+          <div className="chat-messages">
             {messages.map((m) => {
               const isBot = m.sender === 'bot';
               let pdfUrl = null;
@@ -753,29 +693,11 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
 
               return (
                 <div key={m.id} className={`message ${m.sender}`}>
-                  <div className="avatar">{isBot ? 'M' : 'Tú'}</div>
+                  <div className="avatar">{isBot ? 'C' : 'Tú'}</div>
                   <div className="bubble">
                     <div className="bubble-text">
                       {isBot ? renderFormattedMarkdown(m.text) : m.text}
-                      {m.isStreaming && <span className="curie-streaming-cursor">▋</span>}
                     </div>
-
-                    {/* Controles de chunks en streaming */}
-                    {m.isStreaming && (
-                      <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span className="curie-chunk-badge" style={{ fontSize: '9.5px' }}>
-                          ⚡ Recibiendo chunks...
-                        </span>
-                        <button
-                          type="button"
-                          className="curie-fastforward-btn"
-                          onClick={() => activeStreamRef.current?.fastForward()}
-                          style={{ fontSize: '10.5px' }}
-                        >
-                          ⏩ Mostrar todo
-                        </button>
-                      </div>
-                    )}
 
                     {/* Tarjeta de descarga de reporte PDF */}
                     {pdfUrl && (
@@ -790,7 +712,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
                           href={pdfUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          download="Reporte_Margaret_NASA.pdf"
+                          download="Reporte_Curie_NASA.pdf"
                           className="pdf-btn"
                         >
                           ⬇️ Descargar Reporte en PDF
@@ -800,7 +722,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
 
                     {/* Tarjeta de gráfica de barras comparativa de la NASA */}
                     {m.uiAction && m.uiAction.action_type === 'SHOW_CHART' && m.uiAction.data_points && (
-                      <div className="chat-chart-card curie-natural-enter">
+                      <div className="chat-chart-card">
                         <div className="chart-header">
                           <div className="chart-title">📊 {m.uiAction.title || 'Comparativa de Ensayos de la NASA'}</div>
                           <div className="chart-desc">{m.uiAction.description || 'Nivel de oxígeno y desenlace observado.'}</div>
@@ -830,7 +752,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
                                   <span className={`chart-badge ${badgeClass}`}>{badgeLabel}</span>
                                 </div>
                                 <div className="chart-bar-container">
-                                  <div className="chart-bar curie-animated-bar" style={{ width: `${barWidth}%` }} />
+                                  <div className="chart-bar" style={{ width: `${barWidth}%` }} />
                                   <span className="chart-bar-label">{o2Val}% O2</span>
                                 </div>
                                 <div className="chart-item-meta">
@@ -858,24 +780,6 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
                 </div>
               );
             })}
-
-            {/* Línea e indicador para ir hasta el final estilo Gemini */}
-            {showScrollBottom && (
-              <div className="curie-scroll-bottom-container">
-                <div className="curie-scroll-bottom-line" />
-                <button
-                  type="button"
-                  className="curie-scroll-bottom-btn"
-                  onClick={scrollToBottom}
-                  title="Ir hasta el final del chat"
-                >
-                  <span className="scroll-btn-arrow">↓</span>
-                  <span>Ir hasta el final</span>
-                  <span className="scroll-btn-arrow">↓</span>
-                </button>
-              </div>
-            )}
-
             <div ref={messagesEndRef} />
           </div>
 
@@ -909,7 +813,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
               onKeyDown={(e) => {
                 if (e.key === 'Enter') handleSend();
               }}
-              placeholder="Pregúntale a Margaret por voz o texto (ej: ¿por qué el fuego flota en el espacio?)..."
+              placeholder="Pregúntale a Curie por voz o texto (ej: ¿por qué el fuego flota en el espacio?)..."
               disabled={isSending}
             />
             <button
@@ -988,7 +892,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
             <div style={{ fontSize: '36px', marginBottom: '8px' }}>📄</div>
             <h3>¿Generar Reporte Ejecutivo en PDF?</h3>
             <p>
-              Margaret puede compilar todos los materiales analizados, experimentos de la NASA y recomendaciones
+              Curie puede compilar todos los materiales analizados, experimentos de la NASA y recomendaciones
               discutidas en un documento estructurado.
             </p>
             <div className="modal-btns">

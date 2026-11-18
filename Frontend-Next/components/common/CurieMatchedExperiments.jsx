@@ -39,7 +39,6 @@ export default function CurieMatchedExperiments({
 
   return (
     <div
-      className="curie-matched-panel"
       style={{
         marginTop: '12px',
         padding: '14px',
@@ -109,7 +108,6 @@ export default function CurieMatchedExperiments({
           return (
             <div
               key={idx}
-              className={`curie-exp-card-enter curie-stagger-${Math.min(idx + 1, 5)}`}
               style={{
                 padding: '12px',
                 borderRadius: '10px',

@@ -16,6 +16,7 @@ import {
   FUEL_PROFILES
 } from '@/lib/flame3dProfiles';
 import CurieMatchedExperiments from '@/components/common/CurieMatchedExperiments';
+import CurieCollapsibleChart from '@/components/common/CurieCollapsibleChart';
 import { searchExperimentsByVariables, applyCurieFilterToFrontend, shouldShowExperimentsList } from '@/lib/curieSearchService';
 import { splitTextIntoChunks, streamChunks, PROCESSING_STAGES } from '@/lib/chunkStreamer';
 
@@ -528,23 +529,6 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
     setIsCurieSpeaking(false);
     setIsOpen(false);
     go('sim3d');
-  };
-
-  const handleLaunch2DSimulation = (exp) => {
-    if (!exp) return;
-    const rawData = exp.raw_data || exp;
-    const o2 = rawData.o2 ?? exp.key_variables?.o2 ?? 21;
-    const pAtm = rawData.pressure_atm ?? (rawData.pressure_kpa ? rawData.pressure_kpa / 101.325 : 1.0);
-    const g = rawData.gravity_g ?? 0;
-    try {
-      sessionStorage.setItem('fg_sim_vars', JSON.stringify({ o: o2, p: pAtm, g }));
-    } catch (e) {}
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    setIsCurieSpeaking(false);
-    setIsOpen(false);
-    go('sim');
   };
 
   const handleReflectInCatalog = (experiments, conditions) => {
@@ -1078,40 +1062,9 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                     </div>
                   )}
 
-                  {/* Tarjeta de Gráfica Comparativa de la NASA (si la respuesta incluye ui_action) */}
+                  {/* Tarjeta de Gráfica Comparativa de la NASA (colapsable y ligera) */}
                   {!msg.isStreaming && msg.ui_action?.action_type === 'SHOW_CHART' && msg.ui_action?.data_points && (
-                    <div className="curie-inline-chart-card curie-natural-enter">
-                      <div className="curie-chart-header">
-                        <span className="chart-icon">📊</span>
-                        <span className="chart-title">{msg.ui_action.title || 'Comparativa de Ensayos NASA'}</span>
-                      </div>
-                      <div className="curie-chart-bars">
-                        {msg.ui_action.data_points.slice(0, 4).map((dp, dpIdx) => {
-                          const isExt = dp.category?.toLowerCase().includes('extinguish');
-                          const isSust = dp.category?.toLowerCase().includes('sustain');
-                          const barColor = isExt ? '#ef4444' : isSust ? '#22c55e' : '#38bdf8';
-                          const widthPct = Math.min(Math.max((dp.value / 40) * 100, 15), 100);
-
-                          return (
-                            <div key={dpIdx} className="curie-bar-row">
-                              <div className="bar-label-line">
-                                <span className="bar-exp-name">{dp.label}</span>
-                                <span className="bar-category" style={{ color: barColor }}>
-                                  {isExt ? 'Autoextinguida' : isSust ? 'Sostenida' : dp.category}
-                                </span>
-                              </div>
-                              <div className="bar-track">
-                                <div
-                                  className="bar-fill curie-animated-bar"
-                                  style={{ width: `${widthPct}%`, background: barColor }}
-                                />
-                                <span className="bar-val">{dp.value}% O₂</span>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
+                    <CurieCollapsibleChart uiAction={msg.ui_action} />
                   )}
 
                   {/* Botón de Descarga de Reporte PDF */}
@@ -1133,34 +1086,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                     <CurieMatchedExperiments
                       experiments={msg.evidence_used}
                       detectedConditions={msg.detected_conditions}
-                      onLaunch3D={handleLaunch3DSimulation}
-                      onLaunch2D={handleLaunch2DSimulation}
                     />
-                  )}
-
-                  {/* Tarjeta de Lanzamiento de Simulación 3D solo si el usuario preguntó por simulación o hay experimento específico */}
-                  {!msg.isStreaming && (!msg.evidence_used || msg.evidence_used.length === 0) && msg.sim_experiment && !msg.model_used?.toLowerCase().includes('guide') && msg.sufficiency_status !== 'NO_DATA' && (
-                    <div className="curie-inline-sim-card curie-natural-enter">
-                      <div className="curie-sim-header">
-                        <span className="sim-fire-icon">🔥</span>
-                        <div className="sim-header-info">
-                          <b className="sim-title">
-                            Simulación 3D: {msg.sim_experiment?.name}
-                          </b>
-                          <span className="sim-subtitle">
-                            Color: <b style={{ color: '#00f0ff' }}>{getFlameColorName(msg.sim_experiment)}</b> · Tierra, Espacio, Luna y Marte
-                          </span>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="curie-sim-launch-btn"
-                        onClick={() => handleLaunch3DSimulation(msg.sim_experiment)}
-                      >
-                        <span>🚀 Ver Simulación de Llama 3D</span>
-                        <span className="sim-badge-cta">Explorar en 360°</span>
-                      </button>
-                    </div>
                   )}
 
                   <div className="curie-msg-footer">

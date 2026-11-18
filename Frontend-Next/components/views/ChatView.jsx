@@ -14,6 +14,7 @@ import {
   FUEL_PROFILES,
 } from '@/lib/flame3dProfiles';
 import CurieMatchedExperiments from '@/components/common/CurieMatchedExperiments';
+import CurieCollapsibleChart from '@/components/common/CurieCollapsibleChart';
 import { searchExperimentsByVariables, applyCurieFilterToFrontend, shouldShowExperimentsList } from '@/lib/curieSearchService';
 import { splitTextIntoChunks, streamChunks, PROCESSING_STAGES } from '@/lib/chunkStreamer';
 
@@ -503,22 +504,6 @@ export default function ChatView() {
     go('sim3d');
   };
 
-  const handleLaunch2DSimulation = (exp) => {
-    if (!exp) return;
-    const rawData = exp.raw_data || exp;
-    const o2 = rawData.o2 ?? exp.key_variables?.o2 ?? 21;
-    const pAtm = rawData.pressure_atm ?? (rawData.pressure_kpa ? rawData.pressure_kpa / 101.325 : 1.0);
-    const g = rawData.gravity_g ?? 0;
-    try {
-      sessionStorage.setItem('fg_sim_vars', JSON.stringify({ o: o2, p: pAtm, g }));
-    } catch (e) {}
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    setIsCurieSpeaking(false);
-    go('sim');
-  };
-
   const handleReflectInCatalog = (experiments, conditions) => {
     applyCurieFilterToFrontend(experiments, conditions);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -958,42 +943,9 @@ export default function ChatView() {
                   </div>
                 )}
 
-                {/* Gráfica de Barras Comparativa de la NASA con animación natural */}
+                {/* Gráfica de Barras Comparativa de la NASA (colapsable y ligera) */}
                 {!msg.isStreaming && msg.ui_action?.action_type === 'SHOW_CHART' && msg.ui_action?.data_points && (
-                  <div className="curie-inline-chart-card curie-natural-enter" style={{ marginTop: '12px', padding: '12px', background: 'rgba(10, 18, 36, 0.95)', border: '1px solid rgba(0, 229, 255, 0.35)', borderRadius: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-                      <span style={{ fontSize: '15px' }}>📊</span>
-                      <b style={{ fontSize: '13px', color: '#00e5ff' }}>{msg.ui_action.title || 'Comparativa de Ensayos NASA'}</b>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      {msg.ui_action.data_points.slice(0, 5).map((dp, dpIdx) => {
-                        const isExt = dp.category?.toLowerCase().includes('extinguish');
-                        const isSust = dp.category?.toLowerCase().includes('sustain');
-                        const barColor = isExt ? '#ef4444' : isSust ? '#22c55e' : '#38bdf8';
-                        const widthPct = Math.min(Math.max((dp.value / 40) * 100, 15), 100);
-
-                        return (
-                          <div key={dpIdx} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
-                              <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{dp.label}</span>
-                              <span style={{ color: barColor, fontWeight: 700 }}>
-                                {isExt ? 'Autoextinguida' : isSust ? 'Sostenida' : dp.category}
-                              </span>
-                            </div>
-                            <div style={{ position: 'relative', height: '16px', background: 'rgba(255, 255, 255, 0.08)', borderRadius: '4px', overflow: 'hidden', display: 'flex', alignItems: 'center' }}>
-                              <div
-                                className="curie-match-progress-fill"
-                                style={{ width: `${widthPct}%`, background: barColor, height: '100%', borderRadius: '4px' }}
-                              />
-                              <span style={{ position: 'absolute', right: '6px', fontSize: '10px', fontWeight: 700, color: '#f8fafc', textShadow: '0 1px 2px rgba(0, 0, 0, 0.8)' }}>
-                                {dp.value}% O₂
-                              </span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <CurieCollapsibleChart uiAction={msg.ui_action} />
                 )}
 
                 {/* Experimentos Encontrados / Evidencia con Origen de Investigación y Variables */}
@@ -1001,55 +953,7 @@ export default function ChatView() {
                   <CurieMatchedExperiments
                     experiments={msg.evidence_used}
                     detectedConditions={msg.detected_conditions}
-                    onLaunch3D={handleLaunch3DSimulation}
-                    onLaunch2D={handleLaunch2DSimulation}
                   />
-                )}
-
-                {/* Tarjeta de Simulación 3D sugerida si no hay lista de evidencia */}
-                {!msg.isStreaming && (!msg.evidence_used || msg.evidence_used.length === 0) && msg.sim_experiment && !msg.model_used?.toLowerCase().includes('guide') && msg.sufficiency_status !== 'NO_DATA' && (
-                  <div
-                    className="curie-sim-card-animated curie-natural-enter"
-                    style={{
-                      marginTop: '12px',
-                      padding: '10px 14px',
-                      borderRadius: '10px',
-                      background: 'rgba(255, 122, 20, 0.1)',
-                      border: '1px solid rgba(255, 122, 20, 0.35)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: '8px',
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: '12px', fontWeight: 700, color: '#ff9a4a' }}>
-                        🔥 Simular este experimento en 3D
-                      </div>
-                      <div style={{ fontSize: '11px', color: '#cbd5e1' }}>
-                        {msg.sim_experiment.title || msg.sim_experiment.name || msg.sim_experiment.id} ({msg.sim_experiment.fuel})
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="curie-chip"
-                      onClick={() => handleLaunch3DSimulation(msg.sim_experiment)}
-                      style={{
-                        padding: '5px 12px',
-                        fontSize: '11.5px',
-                        background: 'rgba(255, 122, 20, 0.25)',
-                        borderColor: '#ff7a14',
-                        color: '#ff9a4a',
-                        fontWeight: 700,
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      🚀 Abrir Simulador 3D →
-                    </button>
-                  </div>
                 )}
               </div>
             </div>

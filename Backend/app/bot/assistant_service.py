@@ -821,7 +821,7 @@ def reset_curie_session(session_id: str) -> SessionResetResponse:
         session["is_closed"] = False
     return SessionResetResponse(
         session_id=session_id,
-        message="El chat de Curie ha sido restaurado exitosamente.",
+        message="El chat de Margaret Hamilton ha sido restaurado exitosamente.",
         chat_reset=True
     )
 

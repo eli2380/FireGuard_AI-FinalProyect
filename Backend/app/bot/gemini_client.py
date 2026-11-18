@@ -1263,7 +1263,7 @@ def synthesize_with_gemini_fallback(
         if past_msgs:
             h_lines = []
             for h in past_msgs:
-                r = "Usuario" if h.get("sender") == "user" else "Curie"
+                r = "Usuario" if h.get("sender") == "user" else "Margaret Hamilton"
                 txt = (h.get("text") or "").replace("\n", " ")[:500]
                 h_lines.append(f"- {r}: {txt}")
             history_context = "HISTORIAL PREVIO DE LA CONVERSACIÓN:\n" + "\n".join(h_lines) + "\n\n"

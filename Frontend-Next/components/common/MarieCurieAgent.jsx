@@ -259,6 +259,28 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   const recognitionRef = useRef(null);
   const isListeningRef = useRef(false);
 
+  // Sincronizar el mensaje inicial de bienvenida dinámicamente con el idioma activo
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length > 0 && prev[0].id === 1) {
+        const updated = [...prev];
+        updated[0] = {
+          ...updated[0],
+          text:
+            lang === 'en'
+              ? 'Hello! I am **Margaret Hamilton**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
+              : '¡Hola! Soy **Margaret Hamilton**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
+          speech:
+            lang === 'en'
+              ? 'Hello! I am Margaret Hamilton, your NASA scientific assistant. How can I help your mission today?'
+              : '¡Hola! Soy Margaret Hamilton, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
+        };
+        return updated;
+      }
+      return prev;
+    });
+  }, [lang]);
+
   // Ciclo dinámico de fotogramas de habla de Marie Curie (boca y gesticulación)
   useEffect(() => {
     if (!isCurieSpeaking) {
@@ -809,7 +831,11 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
     if (!hasSpokenGreeting && !isVoiceMuted) {
       setHasSpokenGreeting(true);
       setTimeout(() => {
-        speakVoice(messages[0]?.speech || messages[0]?.text, 1);
+        const welcomeSpeech =
+          lang === 'en'
+            ? 'Hello! I am Margaret Hamilton, your NASA scientific assistant. How can I help your mission today?'
+            : '¡Hola! Soy Margaret Hamilton, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?';
+        speakVoice(messages[0]?.speech || welcomeSpeech, 1);
       }, 250);
     }
   };
@@ -1128,10 +1154,9 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
               </div>
             )}
 
-            {/* Línea e indicador para ir hasta el final estilo Gemini */}
+            {/* Botón flotante para ir hasta el final */}
             {showScrollBottom && (
               <div className="curie-scroll-bottom-container">
-                <div className="curie-scroll-bottom-line" />
                 <button
                   type="button"
                   className="curie-scroll-bottom-btn"

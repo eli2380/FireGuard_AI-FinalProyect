@@ -6,7 +6,7 @@ import { SUPPORTED_LANGUAGES, TRANSLATIONS } from '@/lib/data/i18nData';
 const I18nContext = createContext(null);
 
 export function I18nProvider({ children }) {
-  const [lang, setLangState] = useState('en');
+  const [lang, setLangState] = useState('es');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [anchorRect, setAnchorRect] = useState(null);
 
@@ -18,9 +18,9 @@ export function I18nProvider({ children }) {
         setLangState(saved);
         document.documentElement.lang = saved;
       } else {
-        setLangState('en');
-        document.documentElement.lang = 'en';
-        localStorage.setItem('fg_lang', 'en');
+        setLangState('es');
+        document.documentElement.lang = 'es';
+        localStorage.setItem('fg_lang', 'es');
       }
     } catch (e) {
       // ignore

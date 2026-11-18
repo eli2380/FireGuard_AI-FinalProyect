@@ -16,7 +16,7 @@ def get_voice_test_ui_html() -> str:
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>FireGuard Curie-X • Centro de Pruebas de Voz e Inteligencia RAG</title>
+<title>FireGuard Margaret Hamilton • Centro de Pruebas de Voz e Inteligencia RAG</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -288,13 +288,13 @@ def get_voice_test_ui_html() -> str:
   <div class="brand">
     <div class="logo-orb">⚡</div>
     <div class="brand-text">
-      <h1>FireGuard Curie-X • Centro de Voz</h1>
+      <h1>FireGuard Margaret Hamilton • Centro de Voz</h1>
       <p>NASA Space Apps Challenge 2026 &bull; Flame in Freefall</p>
     </div>
   </div>
   <div class="header-actions">
-    <button id="voiceToggle" class="voice-toggle-btn active" title="Activa o desactiva la voz automática de Curie">
-      <span>🔊</span> <span id="voiceToggleLabel">Voz de Curie: Activa</span>
+    <button id="voiceToggle" class="voice-toggle-btn active" title="Activa o desactiva la voz automática de Margaret Hamilton">
+      <span>🔊</span> <span id="voiceToggleLabel">Voz de Margaret Hamilton: Activa</span>
     </button>
     <select id="voiceSelect" style="background:#1e293b; color:#fff; border:1px solid #334155; padding:7px 10px; border-radius:8px; font-size:12px; outline:none; max-width:200px;">
       <option value="">Voz automática</option>
@@ -309,7 +309,7 @@ def get_voice_test_ui_html() -> str:
   <section class="chat-panel">
     <div class="chat-header">
       <div>
-        <strong style="font-size:14px; color:#fff;">Mini-Chat de Curie</strong>
+        <strong style="font-size:14px; color:#fff;">Mini-Chat de Margaret Hamilton</strong>
         <span id="sessionStatus" style="font-size:11px; margin-left:8px; color:#38bdf8; font-family:'JetBrains Mono';">Iniciando...</span>
       </div>
       <button id="startSessionBtn" style="background:#0284c7; color:#fff; border:none; padding:6px 14px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;">
@@ -505,7 +505,7 @@ def get_voice_test_ui_html() -> str:
 
     utter.onstart = () => {
       isCurieSpeaking = true;
-      setAudioStatus('🔊 Curie hablando... (micrófono en pausa para evitar eco)', '#38bdf8', true);
+      setAudioStatus('🔊 Margaret Hamilton hablando... (micrófono en pausa para evitar eco)', '#38bdf8', true);
     };
     utter.onend = () => {
       isCurieSpeaking = false;
@@ -666,10 +666,10 @@ def get_voice_test_ui_html() -> str:
     const lbl = document.getElementById('voiceToggleLabel');
     if (voiceEnabled) {
       btn.classList.add('active');
-      lbl.textContent = "Voz de Curie: Activa";
+      lbl.textContent = "Voz de Margaret Hamilton: Activa";
     } else {
       btn.classList.remove('active');
-      lbl.textContent = "Voz de Curie: Silenciada";
+      lbl.textContent = "Voz de Margaret Hamilton: Silenciada";
       window.speechSynthesis.cancel();
     }
   });
@@ -1020,7 +1020,7 @@ def get_voice_test_ui_html() -> str:
     if ('speechSynthesis' in window && window.speechSynthesis.paused) {
       window.speechSynthesis.resume();
     }
-    speakCurie("Hola, soy Curie. Mi sistema de locución por voz está activo y funcionando.");
+    speakCurie("Hola, soy Margaret Hamilton. Mi sistema de locución por voz está activo y funcionando.");
   });
 
   // Desbloqueo universal de audio del navegador con el primer clic del usuario

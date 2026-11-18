@@ -55,13 +55,13 @@ def init_curie_session(
         initial_persona = resolve_persona_from_area(user_area=user_area, user_role=user_role).value
 
     if lang == "es":
-        greeting = "¡Hola! Gusto en conocerte, soy Curie."
+        greeting = "¡Hola! Gusto en conocerte, soy Margaret Hamilton."
         prompt_q = "Para proporcionarte una mejor experiencia personalizada de aprendizaje, ¿me podrías decir en qué área estás trabajando o estudiando? (docencia, estudiantil, carrera o investigación)"
-        voice_text = "Hola, gusto en conocerte, soy Curie. Para proporcionarte una mejor experiencia de aprendizaje, ¿me podrías decir en qué área estás trabajando o estudiando?"
+        voice_text = "Hola, gusto en conocerte, soy Margaret Hamilton. Para proporcionarte una mejor experiencia de aprendizaje, ¿me podrías decir en qué área estás trabajando o estudiando?"
     else:
-        greeting = "Hello! Nice to meet you, I'm Curie."
+        greeting = "Hello! Nice to meet you, I'm Margaret Hamilton."
         prompt_q = "To provide you with a personalized learning experience, could you tell me what area you are working in or studying? (teaching, student, career, or research)"
-        voice_text = "Hello, nice to meet you, I'm Curie. To provide you with a better learning experience, could you tell me what area you are working in or studying?"
+        voice_text = "Hello, nice to meet you, I'm Margaret Hamilton. To provide you with a better learning experience, could you tell me what area you are working in or studying?"
 
     ACTIVE_SESSIONS[session_id] = {
         "session_id": session_id,
@@ -454,20 +454,20 @@ def ask_fireguard_assistant(
     if intents.get("is_greeting") and not is_science:
         if language == "en":
             greet_text = (
-                "Hello! I am Curie, your NASA microgravity combustion scientific assistant.\n\n"
+                "Hello! I am Margaret Hamilton, your NASA microgravity combustion scientific assistant.\n\n"
                 "You can ask me about how materials like PMMA acrylic or cotton burn in space, "
                 "oxygen and airflow effects, or request side-by-side experiment comparisons.\n\n"
                 "How can I assist your mission today?"
             )
-            greet_voice = "Hello! I am Curie, your NASA scientific assistant. How can I assist your mission today?"
+            greet_voice = "Hello! I am Margaret Hamilton, your NASA scientific assistant. How can I assist your mission today?"
         else:
             greet_text = (
-                "¡Hola! Soy Curie, tu asistente científica de seguridad contra incendios en microgravedad de la NASA.\n\n"
+                "¡Hola! Soy Margaret Hamilton, tu asistente científica de seguridad contra incendios en microgravedad de la NASA.\n\n"
                 "Puedes consultarme sobre el comportamiento del fuego en el espacio, materiales como acrílico PMMA o algodón, "
                 "efectos del flujo de aire y oxígeno, o pedirme comparar ensayos.\n\n"
                 "¿En qué puedo asistirte hoy?"
             )
-            greet_voice = "¡Hola! Soy Curie, tu asistente de la NASA. ¿Qué experimento o material te gustaría consultar?"
+            greet_voice = "¡Hola! Soy Margaret Hamilton, tu asistente de la NASA. ¿Qué experimento o material te gustaría consultar?"
 
         resp = AssistantAskResponse(
             session_id=session_id,

@@ -138,7 +138,7 @@ def generate_executive_learning_html(
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>FireGuard Curie-X - Reporte Ejecutivo</title>
+<title>FireGuard Margaret Hamilton - Reporte Ejecutivo</title>
 <style>
     @page {{ size: A4; margin: 20mm; }}
     body {{
@@ -210,7 +210,7 @@ def generate_executive_learning_html(
 <div class="header">
     <div>
         <span class="badge">NASA Space Apps Challenge 2026 &bull; Flame in Freefall</span>
-        <h1 style="margin-top: 8px;">FIREGUARD AI &bull; CURIE-X</h1>
+        <h1 style="margin-top: 8px;">FIREGUARD AI &bull; MARGARET HAMILTON</h1>
         <p style="margin: 0; color: #64748b; font-size: 14px;">Informe Ejecutivo de Inteligencia y Evidencia Científica</p>
     </div>
     <div style="text-align: right;">
@@ -272,7 +272,7 @@ def generate_executive_learning_html(
 {citations_html}
 
 <div class="footer">
-    <span>Generado automáticamente por el Asistente Curie (FIREGUARD AI)</span>
+    <span>Generado automáticamente por el Asistente Margaret Hamilton (FIREGUARD AI)</span>
     <span>Evidencia basada en NASA Physical Science Informatics (PSI)</span>
 </div>
 
@@ -352,7 +352,7 @@ def generate_executive_learning_pdf(
 
         # Encabezado
         story.append(Paragraph("NASA SPACE APPS CHALLENGE 2026 • FLAME IN FREEFALL", subtitle_style))
-        story.append(Paragraph("FIREGUARD AI — CURIE-X", title_style))
+        story.append(Paragraph("FIREGUARD AI — MARGARET HAMILTON", title_style))
         story.append(Paragraph("Informe Ejecutivo de Inteligencia y Evidencia Científica en Microgravedad", body_style))
         story.append(HRFlowable(width="100%", thickness=2, color=colors.HexColor('#0284c7'), spaceAfter=10, spaceBefore=4))
 
@@ -469,7 +469,7 @@ def generate_executive_learning_pdf(
         # Pie
         story.append(Spacer(1, 10))
         story.append(HRFlowable(width="100%", thickness=0.5, color=colors.HexColor('#94a3b8'), spaceAfter=4, spaceBefore=4))
-        story.append(Paragraph("FIREGUARD AI &bull; Asistente Curie &bull; Documento científico para aprendizaje individual.", callout_style))
+        story.append(Paragraph("FIREGUARD AI &bull; Asistente Margaret Hamilton &bull; Documento científico para aprendizaje individual.", callout_style))
 
         doc.build(story)
         pdf_bytes = buffer.getvalue()

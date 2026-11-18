@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigation } from '@/context/NavigationContext';
 import { useI18n } from '@/context/I18nContext';
 import { catalogExperiments } from '@/lib/api';
+import { getActiveCurieFilter, clearCurieFilter } from '@/lib/curieSearchService';
 
 // Map real investigation visuals to NASA combustion imagery and flame diagrams
 const INVESTIGATION_VISUALS = {
@@ -108,11 +109,70 @@ export default function ExperimentsView({ embedded = false } = {}) {
   // Selected detail modal
   const [detailExp, setDetailExp] = useState(null);
 
+  // Filtro activo sincronizado de Marie Curie
+  const [curieFilter, setCurieFilter] = useState(null);
+
+  useEffect(() => {
+    const active = getActiveCurieFilter();
+    if (active) {
+      setCurieFilter(active);
+    }
+
+    const handleCurieFilterEvent = (e) => {
+      const data = e.detail;
+      if (data) {
+        setCurieFilter(data);
+        setCurrentPage(1);
+      }
+    };
+
+    const handleClearFilterEvent = () => {
+      setCurieFilter(null);
+    };
+
+    window.addEventListener('curie:filter-experiments', handleCurieFilterEvent);
+    window.addEventListener('curie:clear-filter', handleClearFilterEvent);
+
+    return () => {
+      window.removeEventListener('curie:filter-experiments', handleCurieFilterEvent);
+      window.removeEventListener('curie:clear-filter', handleClearFilterEvent);
+    };
+  }, []);
+
   // Filtered experiments list
   const filteredExperiments = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
 
     return catalogExperiments.filter((exp) => {
+      // Filtro activo de Marie Curie
+      if (curieFilter) {
+        const expIds = curieFilter.experimentIds || [];
+        const expList = curieFilter.experiments || [];
+        const invList = curieFilter.investigations || [];
+
+        if (expIds.length > 0 || expList.length > 0 || invList.length > 0) {
+          const expNameUp = String(exp.name || exp.id || '').toUpperCase();
+          const expInvUp = String(exp.investigation || '').toUpperCase();
+
+          const matchesId = expIds.some((id) => {
+            const idUp = String(id).toUpperCase();
+            return expNameUp.includes(idUp) || idUp.includes(expNameUp);
+          });
+
+          const matchesExpObj = expList.some((e) => {
+            const eName = String(e.experiment_name || e.name || e.id || '').toUpperCase();
+            return eName && (expNameUp.includes(eName) || eName.includes(expNameUp));
+          });
+
+          const matchesInv = invList.some((inv) => {
+            const invUp = String(typeof inv === 'string' ? inv : (inv?.id || inv?.name || '')).toUpperCase();
+            return invUp && (expInvUp.includes(invUp) || invUp.includes(expInvUp));
+          });
+
+          if (!matchesId && !matchesExpObj && !matchesInv) return false;
+        }
+      }
+
       // Text search
       if (q) {
         const text = (
@@ -149,7 +209,7 @@ export default function ExperimentsView({ embedded = false } = {}) {
 
       return true;
     });
-  }, [searchQuery, selectedInv, selectedOutcome, selectedFuelType]);
+  }, [searchQuery, selectedInv, selectedOutcome, selectedFuelType, curieFilter]);
 
   // Pagination calculation
   const totalItems = filteredExperiments.length;
@@ -171,6 +231,8 @@ export default function ExperimentsView({ embedded = false } = {}) {
     setSelectedInv('ALL');
     setSelectedOutcome('ALL');
     setSelectedFuelType('ALL');
+    setCurieFilter(null);
+    clearCurieFilter();
     setCurrentPage(1);
   };
 
@@ -375,7 +437,7 @@ export default function ExperimentsView({ embedded = false } = {}) {
           </div>
 
           {/* Reset button */}
-          {(searchQuery || selectedInv !== 'ALL' || selectedOutcome !== 'ALL' || selectedFuelType !== 'ALL') && (
+          {(searchQuery || selectedInv !== 'ALL' || selectedOutcome !== 'ALL' || selectedFuelType !== 'ALL' || curieFilter) && (
             <button
               type="button"
               onClick={handleResetFilters}
@@ -394,6 +456,55 @@ export default function ExperimentsView({ embedded = false } = {}) {
             </button>
           )}
         </div>
+
+        {/* Banner de Filtro Activo de Marie Curie */}
+        {curieFilter && (
+          <div
+            style={{
+              marginTop: '12px',
+              padding: '10px 16px',
+              borderRadius: '10px',
+              background: 'linear-gradient(90deg, rgba(0, 229, 255, 0.12), rgba(56, 189, 248, 0.08))',
+              border: '1px solid rgba(0, 229, 255, 0.35)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '8px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '16px' }}>🔬</span>
+              <div>
+                <b style={{ color: '#00e5ff', fontSize: '13px' }}>
+                  Filtro activo de Marie Curie:
+                </b>{' '}
+                <span style={{ color: '#f8fafc', fontSize: '13px' }}>
+                  {curieFilter.query || 'Ensayos coincidentes con tus parámetros de búsqueda'}
+                </span>
+                <span style={{ color: '#94a3b8', fontSize: '12px', marginLeft: '8px' }}>
+                  ({filteredExperiments.length} ensayos coincidentes)
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              style={{
+                padding: '4px 10px',
+                fontSize: '11.5px',
+                borderRadius: '6px',
+                background: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                color: '#ffffff',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
+            >
+              ✕ Quitar filtro
+            </button>
+          </div>
+        )}
 
         {/* Indicador de Conteo */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', fontSize: '13px', color: '#8fa0b8', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '10px' }}>

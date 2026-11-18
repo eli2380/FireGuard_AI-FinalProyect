@@ -68,6 +68,22 @@ def get_fallback_master_evidences() -> list[Evidence]:
     return _CACHED_MASTER_EVIDENCES
 
 
+# Mapeo oficial de investigaciones de la NASA según Pilar de Seguridad
+PILLAR_INVESTIGATIONS_MAP = {
+    "Suppression": {
+        "BASS", "BASS-II", "FLEX", "FLEX-2", "PSI-25", "PSI-26", "PSI-68", "PSI-69", "PSI-117", "PSI-142"
+    },
+    "Prevention & Flammability": {
+        "BRE", "ACME BRE", "SAFFIRE-I", "SAFFIRE-II", "SAFFIRE-III", "CFI-G", "ACME CFI-G", "E-FIELD", "ACME E-FIELD",
+        "PSI-20", "PSI-98", "PSI-99", "PSI-100", "PSI-159", "PSI-22", "PSI-39", "PSI-106", "PSI-23", "PSI-10", "PSI-21", "PSI-62", "PSI-60"
+    },
+    "Detection": {
+        "SAME", "SAME-R", "DAFT", "DAFT-2", "SPICE",
+        "PSI-101", "PSI-102", "PSI-107", "PSI-47", "PSI-115"
+    }
+}
+
+
 def build_chart_payload(
     question: str,
     evidences: list[EvidenceSummaryItem],
@@ -95,7 +111,7 @@ def build_chart_payload(
                         value=float(o2_val),
                         secondary_value=ev.key_variables.get("pressure_kpa"),
                         category=str(ev.key_variables.get("outcome") or "desconocido"),
-                        experiment_id=ev.evidence_id,
+                        experiment_id=getattr(ev, "evidence_id", getattr(ev, "id", None)),
                         notes=f"Combustible: {ev.key_variables.get('fuel')}, Gravedad: {ev.key_variables.get('gravity_level')}"
                     )
                 )
@@ -128,7 +144,7 @@ def build_chart_payload(
                         value=float(o2_val),
                         secondary_value=float(p_val) if p_val is not None else 101.3,
                         category=str(ev.key_variables.get("outcome") or "observado"),
-                        experiment_id=ev.evidence_id,
+                        experiment_id=getattr(ev, "evidence_id", getattr(ev, "id", None)),
                         notes=f"P: {p_val or '101.3'} kPa, G: {ev.key_variables.get('gravity_level')}"
                     )
                 )
@@ -159,7 +175,7 @@ def build_chart_payload(
                     value=float(o2_val) if o2_val is not None else 21.0,
                     secondary_value=float(p_val) if p_val is not None else 101.35,
                     category=str(ev.key_variables.get("outcome") or "observado"),
-                    experiment_id=ev.evidence_id,
+                    experiment_id=getattr(ev, "evidence_id", getattr(ev, "id", None)),
                     notes=f"Combustible: {ev.key_variables.get('fuel')}, Gravedad: {ev.key_variables.get('gravity_level')}"
                 )
             )
@@ -228,9 +244,16 @@ def retrieve_relevant_evidences(
     ]
 
     scored_candidates: list[tuple[float, int, Evidence]] = []
+    eff_count = conditions.requested_count if (conditions.requested_count and conditions.requested_count > 0) else max_count
+
+    allowed_pillar_invs = set()
+    if conditions.safety_pillar and conditions.safety_pillar in PILLAR_INVESTIGATIONS_MAP:
+        allowed_pillar_invs = PILLAR_INVESTIGATIONS_MAP[conditions.safety_pillar]
 
     # Cálculo dinámico de pesos según las variables presentes en la consulta
     active_weights = 0.0
+    if conditions.safety_pillar:
+        active_weights += 40.0
     if conditions.investigation or conditions.investigation_psi_id:
         active_weights += 50.0
     if conditions.fuel:
@@ -250,6 +273,13 @@ def retrieve_relevant_evidences(
 
     for ev in all_evidences:
         score = 0.0
+
+        # -1. Filtro estricto por Pilar de Seguridad (si fue especificado en la consulta)
+        if allowed_pillar_invs:
+            ev_inv_up = str(ev.investigation or "").upper()
+            if not any(a in ev_inv_up for a in allowed_pillar_invs):
+                continue  # Aislamiento estricto: descartar tajantemente experimentos de otros pilares
+            score += 40.0
 
         # 0. Coincidencia de Investigación / Proyecto NASA (peso prioritario)
         if conditions.investigation and ev.investigation:
@@ -385,8 +415,17 @@ def retrieve_relevant_evidences(
     # Si se especificó una investigación y no se alcanzó el umbral por filtros específicos
     if not scored_candidates and all_evidences and conditions.investigation:
         matching_inv = [e for e in all_evidences if e.investigation and conditions.investigation.lower() in e.investigation.lower()]
-        for ev in matching_inv[:max_count]:
+        for ev in matching_inv[:eff_count]:
             scored_candidates.append((70.0, 85, ev))
+
+    # Si se especificó un pilar de seguridad y no se alcanzaron candidatos por variables específicas
+    if not scored_candidates and all_evidences and allowed_pillar_invs:
+        pillar_evs = [
+            e for e in all_evidences
+            if e.investigation and any(a in str(e.investigation).upper() for a in allowed_pillar_invs)
+        ]
+        for ev in pillar_evs[:eff_count]:
+            scored_candidates.append((60.0, 80, ev))
 
     # Si es una consulta general de orientación, carrera o catálogo y no hubo coincidencia estricta
     is_earth_search = bool(conditions.gravity_level and ("1 g" in conditions.gravity_level.lower() or "tierra" in conditions.gravity_level.lower()))
@@ -406,12 +445,16 @@ def retrieve_relevant_evidences(
         ]
 
     if not scored_candidates and all_evidences and not is_earth_search and not is_lunar_search and any(w in question.lower() for w in ["experimento", "experimentos", "investigacion", "investigaciones", "carrera", "estudio", "aplicar", "aprender"]):
-        for ev in all_evidences[:max_count]:
+        fallback_pool = [
+            e for e in all_evidences
+            if not allowed_pillar_invs or any(a in str(e.investigation).upper() for a in allowed_pillar_invs)
+        ]
+        for ev in fallback_pool[:eff_count]:
             scored_candidates.append((30.0, 50, ev))
 
     # Ordenar por relevancia descendente
     scored_candidates.sort(key=lambda x: x[0], reverse=True)
-    top_candidates = scored_candidates[:max_count]
+    top_candidates = scored_candidates[:eff_count]
 
     evidences_used: list[EvidenceSummaryItem] = []
     for score, match_pct, ev in top_candidates:
@@ -445,7 +488,7 @@ def retrieve_relevant_evidences(
     # Recuperación de fragmentos de documentos (PDF/PPTX) con página
     # -------------------------------------------------------------
     document_citations: list[DocumentCitation] = []
-    candidate_ev_ids = {e.evidence_id for e in evidences_used}
+    candidate_ev_ids = {getattr(e, "evidence_id", getattr(e, "id", None)) for e in evidences_used}
     candidate_exp_names = {e.experiment_name.lower() for e in evidences_used if e.experiment_name}
     candidate_investigations = {e.investigation.lower() for e in evidences_used if e.investigation}
 
@@ -549,20 +592,18 @@ def retrieve_relevant_evidences(
                 if key in q_up:
                     target_inv = key
                     break
-        if not target_inv:
-            target_inv = "BRE"
-
-        fallback_docs = NASA_DOCUMENT_FALLBACKS.get(target_inv, NASA_DOCUMENT_FALLBACKS["BRE"])
-        for doc_name, page_num, snippet in fallback_docs:
-            document_citations.append(
-                DocumentCitation(
-                    document_name=doc_name,
-                    page_number=page_num,
-                    snippet=snippet,
-                    experiment_name=target_inv,
-                    evidence_id=None
+        if target_inv and target_inv in NASA_DOCUMENT_FALLBACKS:
+            fallback_docs = NASA_DOCUMENT_FALLBACKS[target_inv]
+            for doc_name, page_num, snippet in fallback_docs:
+                document_citations.append(
+                    DocumentCitation(
+                        document_name=doc_name,
+                        page_number=page_num,
+                        snippet=snippet,
+                        experiment_name=target_inv,
+                        evidence_id=None
+                    )
                 )
-            )
 
     # Evaluación de suficiencia de evidencia y vacíos de datos (Knowledge Gaps)
     knowledge_gaps: list[str] = []

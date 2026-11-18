@@ -23,8 +23,12 @@ class Settings(BaseSettings):
         "gemini-3.5-flash-lite",
         "gemini-3.1-flash-lite",
         "gemini-3.8-flash",
-        "gemini-4-argon"
+        "gemini-flash-lite-latest",
+        "gemma-4-26b-a4b-it",
     ]
+
+    # Modelo para Gemini Live API (interacción en tiempo real por WebSocket)
+    GEMINI_LIVE_MODEL: str = "gemini-3.8-live"
 
     # Configuración de CORS para integración con Frontend (Next.js / Vite / React)
     CORS_ORIGINS: list[str] = [

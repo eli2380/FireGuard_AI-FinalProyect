@@ -285,6 +285,42 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 
 ## 4. Endpoints del Asistente Científico (Bot Curie Multimodal con Voz y RAG)
 
+### 4.0. Obtener Token Efímero para Gemini Live API (WebSockets en Tiempo Real)
+- **Método:** `POST`
+- **Ruta:** `/api/assistant/live/token`
+- **Comportamiento:** Emite un token efímero temporal y seguro para que el Frontend (Next.js) abra una conexión bidireccional de baja latencia con Gemini Live mediante la API WebSocket nativa del navegador, **sin exponer la API Key maestra en el cliente**.
+- **Respuesta (200 OK):**
+```json
+{
+  "token": "auth_tokens/Ab8RN6JR...xyz",
+  "model": "gemini-3.8-live",
+  "ws_url": "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=auth_tokens/Ab8RN6JR...xyz",
+  "expires_at": "2026-11-16T21:30:00+00:00"
+}
+```
+- **Uso en Frontend (Next.js con WebSocket nativo):**
+```javascript
+// 1. Obtener token efímero del backend
+const res = await fetch('/api/assistant/live/token', { method: 'POST' });
+const { ws_url } = await res.json();
+
+// 2. Conectar directamente con WebSocket nativo (sin librerías extras)
+const socket = new WebSocket(ws_url);
+
+socket.onopen = () => {
+  console.log("Conectado a Gemini Live API");
+  // Enviar configuración inicial (setup)
+  socket.send(JSON.stringify({
+    setup: {
+      model: "models/gemini-3.8-live",
+      generationConfig: {
+        responseModalities: ["AUDIO"]
+      }
+    }
+  }));
+};
+```
+
 ### 4.1. Iniciar Sesión y Bienvenida por Voz (Onboarding)
 - **Método:** `POST`
 - **Ruta:** `/api/assistant/session/start`

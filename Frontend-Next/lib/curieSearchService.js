@@ -3,6 +3,28 @@
 import { rankedInvestigations } from './data/investigationsData.js';
 import { getExperimentsForInvestigation } from './data/investigationExperiments.js';
 
+export const CODE_TO_PSI_MAP = {
+  BRE: 'PSI-20',
+  'ACME BRE': 'PSI-20',
+  'ACME-BRE': 'PSI-20',
+  'CFI-G': 'PSI-159',
+  CFI: 'PSI-159',
+  'ACME CFI': 'PSI-159',
+  'ACME CFI-G': 'PSI-159',
+  'ACME-CFI-G': 'PSI-159',
+  'BASS-II': 'PSI-25',
+  'BASS-2': 'PSI-25',
+  BASS: 'PSI-26',
+  FLEX: 'PSI-69',
+  'FLEX-2': 'PSI-68',
+  'SAFFIRE-I': 'PSI-98',
+  'SAFFIRE-II': 'PSI-99',
+  'SAFFIRE-III': 'PSI-100',
+  'E-FIELD': 'PSI-22',
+  'SAME-R': 'PSI-101',
+  SAME: 'PSI-102',
+};
+
 // Cache de todos los experimentos mapeados por investigación
 let _ALL_EXPERIMENTS_CACHE = null;
 
@@ -255,8 +277,11 @@ export function searchExperimentsByVariables(query = '', detectedConditions = nu
   return scored.slice(0, 10);
 }
 
+// Estado del filtro de Curie exclusivamente en memoria para la sesión activa (efímero: se reinicia a null al recargar)
+let _ACTIVE_CURIE_FILTER = null;
+
 /**
- * Guarda el filtro de Curie en sessionStorage y emite el evento global para actualizar el frontend
+ * Aplica el filtro de Curie en memoria y emite el evento global para sincronizar vistas activas
  * Soporta invocación con objeto de opciones ({ query, detectedConditions, experiments })
  * o posicional (experiments, detectedConditions, query)
  */
@@ -266,47 +291,108 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
   let query = '';
   let detectedConditions = null;
   let experiments = [];
+  let explicitInvs = [];
+  let pillar = null;
+  let count = null;
+  let exactCountMode = false;
 
   if (Array.isArray(arg1)) {
     // Invocado como: applyCurieFilterToFrontend(experiments, detectedConditions, query)
     experiments = arg1;
     detectedConditions = arg2 || null;
     query = typeof arg3 === 'string' ? arg3 : '';
+    count = detectedConditions?.requested_count || null;
   } else if (arg1 && typeof arg1 === 'object') {
-    // Invocado como: applyCurieFilterToFrontend({ query, detectedConditions, experiments })
+    // Invocado como: applyCurieFilterToFrontend({ query, detectedConditions, experiments, investigations, pillar, count, exact_count_mode })
     query = arg1.query || '';
     detectedConditions = arg1.detectedConditions || null;
     experiments = arg1.experiments || [];
+    explicitInvs = Array.isArray(arg1.investigations) ? arg1.investigations : [];
+    pillar = arg1.pillar || null;
+    count = arg1.count || detectedConditions?.requested_count || null;
+    exactCountMode = Boolean(arg1.exact_count_mode || arg1.exactCountMode);
   }
 
-  let finalExps = experiments;
-  if (!finalExps || finalExps.length === 0) {
+  let finalExps = Array.isArray(experiments) ? [...experiments] : [];
+  // Solo buscar heurísticamente si NO se han especificado investigaciones explícitas
+  if (explicitInvs.length === 0 && finalExps.length === 0 && query && detectedConditions) {
     finalExps = searchExperimentsByVariables(query, detectedConditions);
   }
 
-  // Si no hay query explícita, construir una descripción clara de las variables detectadas
-  if (!query && detectedConditions) {
-    const parts = [];
-    if (detectedConditions.oxygen_percentage != null) parts.push(`O₂: ${detectedConditions.oxygen_percentage}%`);
-    if (detectedConditions.pressure_kpa != null) parts.push(`P: ${detectedConditions.pressure_kpa} kPa`);
-    if (detectedConditions.fuel) parts.push(`Combustible: ${detectedConditions.fuel}`);
-    if (detectedConditions.gravity_level) parts.push(`Gravedad: ${detectedConditions.gravity_level}`);
-    if (parts.length > 0) {
-      query = parts.join(' · ');
-    }
+  // Si se solicitó una cantidad exacta (ej. 3 experimentos), acotar inmediatamente finalExps
+  if (count && finalExps.length > count) {
+    finalExps = finalExps.slice(0, count);
   }
 
   const investigationMap = {};
   const invCodeSet = new Set();
   const expIdList = [];
 
+  // 1. Agregar investigaciones explícitas pasadas por Marie Curie (ej. desde active_filters)
+  if (explicitInvs.length > 0) {
+    for (const invId of explicitInvs) {
+      const invIdUp = String(invId).toUpperCase();
+      invCodeSet.add(invIdUp);
+      if (CODE_TO_PSI_MAP[invIdUp]) {
+        invCodeSet.add(CODE_TO_PSI_MAP[invIdUp]);
+      }
+
+      const matchedInv = rankedInvestigations.find(
+        (r) => r.id?.toUpperCase() === invIdUp || r.name?.toUpperCase().includes(invIdUp) || (CODE_TO_PSI_MAP[invIdUp] && r.id?.toUpperCase() === CODE_TO_PSI_MAP[invIdUp])
+      );
+      const invName = matchedInv ? matchedInv.name : invId;
+      invCodeSet.add(invName);
+      if (matchedInv) invCodeSet.add(matchedInv.id);
+
+      // Extraer experimentos reales mapeados a esta investigación ÚNICAMENTE si no estamos en exact_count_mode
+      // y no tenemos ya experimentos explícitos
+      if (!exactCountMode && (!count || finalExps.length === 0)) {
+        const invExps = getExperimentsForInvestigation(matchedInv?.id || invId, invName);
+        if (Array.isArray(invExps) && invExps.length > 0) {
+          for (const e of invExps) {
+            const eId = e.id || e.experiment_name || e.name;
+            if (eId) expIdList.push(eId);
+            if (!finalExps.some((x) => (x.id || x.experiment_name || x.name) === eId)) {
+              finalExps.push({
+                ...e,
+                investigation_id: matchedInv?.id || invId,
+                investigation_name: invName,
+                investigation_code: matchedInv?.id || invId,
+              });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // 2. Extraer de finalExps (respetando estrictamente explicitInvs si existe)
   for (const exp of finalExps) {
-    const invId = exp.investigation_id || exp.investigation_code || exp.investigation || 'PSI-20';
+    const rawInvId = exp.investigation_id || exp.investigation_code || exp.investigation;
+    if (!rawInvId) continue;
+    const invIdUp = String(rawInvId).toUpperCase();
+    const mappedPsi = CODE_TO_PSI_MAP[invIdUp] || rawInvId;
+    const invId = mappedPsi;
+
+    if (explicitInvs.length > 0) {
+      const isAllowed = explicitInvs.some((ex) => {
+        const exUp = String(ex).toUpperCase();
+        return invIdUp === exUp || invId === exUp || (CODE_TO_PSI_MAP[exUp] && (invId === CODE_TO_PSI_MAP[exUp] || invIdUp === CODE_TO_PSI_MAP[exUp]));
+      });
+      if (!isAllowed) continue;
+    }
+
     const invName = exp.investigation_name || exp.investigation || invId;
     const expId = exp.experiment_name || exp.id || exp.name;
 
     if (expId) expIdList.push(expId);
-    if (invId) invCodeSet.add(invId);
+    if (invId) {
+      invCodeSet.add(invId);
+      invCodeSet.add(rawInvId);
+      if (CODE_TO_PSI_MAP[invIdUp]) {
+        invCodeSet.add(CODE_TO_PSI_MAP[invIdUp]);
+      }
+    }
     if (invName) invCodeSet.add(invName);
 
     if (!investigationMap[invId]) {
@@ -319,21 +405,35 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
     investigationMap[invId].experiments.push(exp);
   }
 
+  // Si no hay query explícita, construir una descripción clara
+  if (!query && pillar) {
+    const pEs = pillar === 'Detection' ? 'Detección' : pillar === 'Suppression' ? 'Supresión' : 'Prevención';
+    query = `Pilar: ${pEs} (${explicitInvs.length} ${explicitInvs.length === 1 ? 'investigación' : 'investigaciones'})`;
+  } else if (!query && detectedConditions) {
+    const parts = [];
+    if (detectedConditions.oxygen_percentage != null) parts.push(`O₂: ${detectedConditions.oxygen_percentage}%`);
+    if (detectedConditions.pressure_kpa != null) parts.push(`P: ${detectedConditions.pressure_kpa} kPa`);
+    if (detectedConditions.fuel) parts.push(`Combustible: ${detectedConditions.fuel}`);
+    if (detectedConditions.gravity_level) parts.push(`Gravedad: ${detectedConditions.gravity_level}`);
+    if (parts.length > 0) {
+      query = parts.join(' · ');
+    }
+  }
+
   const payload = {
     query: query || 'Variables experimentales',
     detectedConditions,
     experiments: finalExps,
-    experimentIds: expIdList,
-    investigations: Array.from(invCodeSet), // Array de strings: ['PSI-20', 'BRE', ...]
+    experimentIds: Array.from(new Set(expIdList)),
+    investigations: Array.from(invCodeSet), // Array de strings: ['PSI-101', 'PSI-102', ...]
     investigationDetails: Object.values(investigationMap),
+    pillar: pillar || null,
+    count: count || finalExps.length,
+    exact_count_mode: exactCountMode,
     timestamp: Date.now(),
   };
 
-  try {
-    sessionStorage.setItem('fg_curie_filter', JSON.stringify(payload));
-  } catch (e) {
-    console.warn('Error saving fg_curie_filter:', e);
-  }
+  _ACTIVE_CURIE_FILTER = payload;
 
   window.dispatchEvent(
     new CustomEvent('curie:filter-experiments', {
@@ -348,6 +448,7 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
  * Limpia el filtro de Curie del frontend
  */
 export function clearCurieFilter() {
+  _ACTIVE_CURIE_FILTER = null;
   if (typeof window === 'undefined') return;
   try {
     sessionStorage.removeItem('fg_curie_filter');
@@ -357,15 +458,8 @@ export function clearCurieFilter() {
 }
 
 /**
- * Obtiene el filtro activo de Curie si existe
+ * Obtiene el filtro activo de Curie si existe (en memoria)
  */
 export function getActiveCurieFilter() {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = sessionStorage.getItem('fg_curie_filter');
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch (e) {
-    return null;
-  }
+  return _ACTIVE_CURIE_FILTER;
 }

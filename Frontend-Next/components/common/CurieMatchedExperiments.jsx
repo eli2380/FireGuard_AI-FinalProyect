@@ -24,12 +24,18 @@ export default function CurieMatchedExperiments({
   detectedConditions = null,
   onOpenDetail,
   onSimulate3D,
+  onLaunch3D,
   onSimulate2D,
-  onReflectInCatalog,
+  onLaunch2D,
 }) {
   if (!experiments || experiments.length === 0) return null;
 
-  const expsToShow = experiments.slice(0, 5);
+  const limit = (detectedConditions?.requested_count && detectedConditions.requested_count > 0)
+    ? detectedConditions.requested_count
+    : (experiments.length > 5 ? 5 : experiments.length);
+  const expsToShow = experiments.slice(0, limit);
+  const handle3D = onSimulate3D || onLaunch3D;
+  const handle2D = onSimulate2D || onLaunch2D;
 
   return (
     <div
@@ -59,7 +65,7 @@ export default function CurieMatchedExperiments({
           <span style={{ fontSize: '16px' }}>🔬</span>
           <div>
             <b style={{ fontSize: '13.5px', color: '#f8fafc', letterSpacing: '-0.2px' }}>
-              Experimentos Encontrados en NASA PSI ({experiments.length})
+              Experimentos Encontrados en NASA PSI ({expsToShow.length})
             </b>
             <div style={{ fontSize: '11px', color: '#94a3b8' }}>
               Coincidentes con las variables físicas de tu consulta
@@ -277,10 +283,10 @@ export default function CurieMatchedExperiments({
                   </button>
                 )}
 
-                {onSimulate3D && (
+                {handle3D && (
                   <button
                     type="button"
-                    onClick={() => onSimulate3D(exp)}
+                    onClick={() => handle3D(exp)}
                     style={{
                       padding: '4px 10px',
                       fontSize: '11px',
@@ -296,10 +302,10 @@ export default function CurieMatchedExperiments({
                   </button>
                 )}
 
-                {onSimulate2D && (
+                {handle2D && (
                   <button
                     type="button"
-                    onClick={() => onSimulate2D(exp)}
+                    onClick={() => handle2D(exp)}
                     style={{
                       padding: '4px 10px',
                       fontSize: '11px',
@@ -319,33 +325,6 @@ export default function CurieMatchedExperiments({
           );
         })}
       </div>
-
-      {/* Botón de Acción Principal para Reflejar en el Catálogo */}
-      {onReflectInCatalog && (
-        <button
-          type="button"
-          onClick={() => onReflectInCatalog(experiments, detectedConditions)}
-          style={{
-            marginTop: '12px',
-            width: '100%',
-            padding: '10px 14px',
-            borderRadius: '10px',
-            background: 'linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(15, 23, 42, 0.9))',
-            border: '1px solid #00f0ff',
-            color: '#ffffff',
-            fontSize: '12px',
-            fontWeight: 800,
-            cursor: 'pointer',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            boxShadow: '0 4px 14px rgba(0, 240, 255, 0.2)',
-          }}
-        >
-          <span>📂 Reflejar y Ver estos {experiments.length} Experimentos en el Catálogo Principal</span>
-          <span style={{ fontSize: '14px' }}>→</span>
-        </button>
-      )}
     </div>
   );
 }

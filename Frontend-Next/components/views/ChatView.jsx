@@ -24,15 +24,122 @@ const POSES = {
   sorprendida: '/assets/curie-sorprendida.png',
 };
 
+// Normalizador fonético para términos de la NASA y combustión espacial
+function normalizeVoiceTranscript(raw) {
+  if (!raw) return raw;
+  let text = raw;
+  text = text.replace(/\bvoy\s+a\s+explicarme\b/gi, 'puedes explicarme');
+  text = text.replace(/\b(psy|pci|p\.s\.i\.|pe ese i|pesei|pesi)\b/gi, 'PSI');
+  text = text.replace(/\b(nasa psy|nasa pci)\b/gi, 'NASA PSI');
+  text = text.replace(/\b(acme bre|acme pre)\b/gi, 'ACME BRE');
+  text = text.replace(/\b(safir|safire|safier)\b/gi, 'Saffire');
+  text = text.replace(/\b(bass to|bass 2)\b/gi, 'BASS-II');
+  text = text.replace(/\b(micro gravedad)\b/gi, 'microgravedad');
+  text = text.replace(/\b(o 2|o dos|o-2)\b/gi, 'O2');
+  text = text.replace(/\b(cfi g|cfig|sefeige)\b/gi, 'CFI-G');
+  text = text.replace(/\b(?:que\s+marca|marca|pilar\s+de|pilar|de\s+los\s+\d+\s+que\s+marca|sobre|en)\s+su\s+presi[oó]n\b/gi, '$1 supresión');
+  text = text.replace(/\b(\d+)\s+de\s+(?:los\s+)?(\d+)\s+(?:que\s+marca\s+)?su\s+presi[oó]n\b/gi, '$1 de los $2 que marca supresión');
+  text = text.replace(/\bsu\s+presi[oó]n\b/gi, 'supresión');
+  text = text.replace(/\b(\d+|tres|dos|cuatro|cinco|seis)\s+d[ií]as\b/gi, '$1 de ellas');
+  text = text.replace(/\bmu[eé]strame\s+(\d+|tres|dos|cuatro|cinco|seis)?\s*d[ií]as\b/gi, 'muéstrame $1 de ellas');
+  text = text.replace(/\bexpl[ií]came\s+(\d+|tres|dos|cuatro|cinco|seis)?\s*d[ií]as\b/gi, 'explícame $1 de ellas');
+  return text;
+}
+
 // Renderizador Markdown simple y estilizado
 function FormattedMessage({ text }) {
   if (!text) return null;
-  const lines = text.split('\n');
+  const rawLines = text.split('\n');
+
+  // Pre-procesar para agrupar bloques de tabla contiguos
+  const elements = [];
+  let tableBuffer = [];
+
+  const flushTable = () => {
+    if (tableBuffer.length === 0) return;
+    const rows = tableBuffer.filter(line => {
+      const cells = line.split('|').filter(c => c.trim().length > 0);
+      return !cells.every(c => c.trim().includes('---') || c.trim().includes(':---'));
+    });
+
+    if (rows.length > 0) {
+      const headerLine = rows[0];
+      const headerCells = headerLine.split('|').filter(c => c.trim().length > 0).map(c => c.trim());
+      const bodyLines = rows.slice(1);
+
+      elements.push({
+        type: 'table',
+        headers: headerCells,
+        rows: bodyLines.map(l => l.split('|').filter(c => c.trim().length > 0).map(c => c.trim())),
+      });
+    }
+    tableBuffer = [];
+  };
+
+  rawLines.forEach((line) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+      tableBuffer.push(trimmed);
+    } else {
+      flushTable();
+      elements.push({ type: 'line', content: line });
+    }
+  });
+  flushTable();
 
   return (
     <div className="curie-formatted-text" style={{ fontSize: '13.5px', lineHeight: 1.6, color: '#e2e8f0' }}>
-      {lines.map((line, idx) => {
-        const trimmed = line.trim();
+      {elements.map((el, idx) => {
+        if (el.type === 'table') {
+          return (
+            <div
+              key={idx}
+              className="curie-table-wrapper"
+              style={{
+                overflowX: 'auto',
+                WebkitOverflowScrolling: 'touch',
+                margin: '12px 0',
+                borderRadius: '8px',
+                border: '1px solid rgba(0, 229, 255, 0.35)',
+                background: 'rgba(5, 12, 26, 0.95)',
+                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
+                maxWidth: '100%',
+              }}
+            >
+              <table style={{ width: '100%', minWidth: '520px', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left', display: 'table' }}>
+                <thead>
+                  <tr style={{ background: 'rgba(0, 229, 255, 0.15)', borderBottom: '1px solid rgba(0, 229, 255, 0.35)', display: 'table-row' }}>
+                    {el.headers.map((h, i) => (
+                      <th key={i} style={{ padding: '8px 12px', color: '#00e5ff', fontWeight: 700, whiteSpace: 'nowrap', display: 'table-cell', borderRight: '1px solid rgba(0, 229, 255, 0.15)' }}>
+                        {renderInlineMarkdown(h)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {el.rows.map((row, rIdx) => (
+                    <tr
+                      key={rIdx}
+                      style={{
+                        borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                        background: rIdx % 2 === 0 ? 'transparent' : 'rgba(255, 255, 255, 0.03)',
+                        display: 'table-row',
+                      }}
+                    >
+                      {row.map((cell, cIdx) => (
+                        <td key={cIdx} style={{ padding: '7px 12px', color: '#cbd5e1', lineHeight: 1.4, display: 'table-cell', borderRight: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                          {renderInlineMarkdown(cell)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
+
+        const trimmed = el.content.trim();
         if (!trimmed) return <div key={idx} style={{ height: '8px' }} />;
 
         if (trimmed.startsWith('### ')) {
@@ -183,9 +290,9 @@ export default function ChatView() {
     return () => clearInterval(interval);
   }, [isCurieSpeaking]);
 
-  // Inicializar sesión con el backend
+  // Inicializar sesión limpia con el backend desde cero (sin precargar áreas ni datos previos)
   useEffect(() => {
-    initAssistantSession(lang, 'Ciencias Aeroespaciales y Fuego en Microgravedad', 'Investigador')
+    initAssistantSession(lang, null, null)
       .then((res) => {
         if (res?.session_id) setSessionId(res.session_id);
       })
@@ -211,15 +318,15 @@ export default function ChatView() {
     } catch (e) {}
   }, [sessionId, lang]);
 
-  // Síntesis de voz (TTS)
+  // Síntesis de voz (TTS) fluida y continua con keepalive heartbeat anti-corte Chromium
   const speakVoice = (text) => {
     if (isVoiceMuted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
+      if (!text) return;
+
       const clean = text.replace(/[*_#`\[\]|]/g, ' ').replace(/\s+/g, ' ').trim();
-      const utter = new SpeechSynthesisUtterance(clean);
-      utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
-      utter.rate = 1.05;
+      if (!clean) return;
 
       const voices = window.speechSynthesis.getVoices();
       const matchVoice = voices.find(
@@ -228,19 +335,37 @@ export default function ChatView() {
           (v.name.includes('Sabina') ||
             v.name.includes('Natural') ||
             v.name.includes('Google') ||
-            v.name.includes('Elena'))
+            v.name.includes('Elena') ||
+            v.name.includes('Raul'))
       );
+
+      setIsCurieSpeaking(true);
+      setPose('explicando');
+
+      // Reproducción continua y natural en una sola emisión fluida
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
+      utter.rate = 1.05;
       if (matchVoice) utter.voice = matchVoice;
 
-      utter.onstart = () => {
-        setIsCurieSpeaking(true);
-        setPose('explicando');
-      };
+      // Keepalive heartbeat para evitar el bug de corte de 15s de Chromium en Windows
+      let keepAliveTimer = setInterval(() => {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        } else {
+          clearInterval(keepAliveTimer);
+        }
+      }, 5000);
+
       utter.onend = () => {
+        clearInterval(keepAliveTimer);
         setIsCurieSpeaking(false);
         setPose('hablando');
       };
+
       utter.onerror = () => {
+        clearInterval(keepAliveTimer);
         setIsCurieSpeaking(false);
         setPose('hablando');
       };
@@ -279,7 +404,8 @@ export default function ChatView() {
       };
 
       recog.onresult = (event) => {
-        const text = event.results[0][0].transcript;
+        const rawText = event.results[0][0].transcript;
+        const text = normalizeVoiceTranscript(rawText);
         if (text) {
           setInputValue(text);
           setTimeout(() => {
@@ -400,25 +526,47 @@ export default function ChatView() {
           }
         }
 
-        // Si se encontraron experimentos, reflejar inmediatamente el filtro de Curie en el catálogo del frontend
-        if (evidenceList && evidenceList.length > 0) {
-          applyCurieFilterToFrontend(evidenceList, res.detected_conditions, query);
-        }
+        const activeFilters = res.active_filters || {};
+        const explicitInvs = Array.isArray(activeFilters.investigations) ? activeFilters.investigations : [];
+        const filterPillar = activeFilters.pillar || null;
 
         const queryLower = query.toLowerCase();
+        const isResetOrShowAll = /\b(todas?\s+las?\s+investigaciones|ver\s+todas?|mostrar\s+todas?|todas\s+las\s+24|todas\s+las\s+pruebas|limpiar\s+filtros?|quitar\s+filtros?|sin\s+filtros?|restablecer|reset(?:ear)?\s+filtros?)\b/i.test(queryLower);
+
+        if (isResetOrShowAll) {
+          clearCurieFilter();
+        } else if ((explicitInvs && explicitInvs.length > 0) || filterPillar || (evidenceList && evidenceList.length > 0)) {
+          // Sincronizar inmediatamente el catálogo con la nueva petición del usuario
+          applyCurieFilterToFrontend({
+            query: filterPillar && explicitInvs.length > 0
+              ? `Pilar: ${filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención'} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`
+              : query,
+            detectedConditions: res.detected_conditions,
+            experiments: evidenceList,
+            investigations: explicitInvs,
+            pillar: filterPillar,
+            count: res.active_filters?.count || res.detected_conditions?.requested_count,
+            exact_count_mode: res.active_filters?.exact_count_mode || false,
+          });
+        }
         let simExp = null;
-        if (queryLower.includes('metan') || queryLower.includes('ch4') || (queryLower.includes('azul') && !queryLower.includes('etilen'))) {
-          simExp = BENCHMARK_EXPERIMENTS[0];
-        } else if (queryLower.includes('flex') || queryLower.includes('heptan') || queryLower.includes('fria') || queryLower.includes('fría')) {
-          simExp = BENCHMARK_EXPERIMENTS[3];
-        } else if (queryLower.includes('bass') || queryLower.includes('pmma') || queryLower.includes('acril')) {
-          simExp = BENCHMARK_EXPERIMENTS[4];
-        } else if (queryLower.includes('saffire') || queryLower.includes('algod') || queryLower.includes('sibal')) {
-          simExp = BENCHMARK_EXPERIMENTS[5];
-        } else if (queryLower.includes('bre') || queryLower.includes('etilen') || queryLower.includes('c2h4')) {
-          simExp = BENCHMARK_EXPERIMENTS[1];
-        } else if (evidenceList && evidenceList.length > 0) {
+        const isGuideOrMeta = res.model_used?.toLowerCase().includes('guide') || res.model_used?.toLowerCase().includes('meta');
+        const isNoData = res.sufficiency_status === 'NO_DATA';
+
+        if (evidenceList && evidenceList.length > 0) {
           simExp = evidenceList[0];
+        } else if (!isGuideOrMeta && !isNoData) {
+          if (/\b(metano|metan|ch4)\b/i.test(queryLower) || (/\bazul\b/i.test(queryLower) && !/\betilen/i.test(queryLower))) {
+            simExp = BENCHMARK_EXPERIMENTS[0];
+          } else if (/\b(flex|heptano|heptan|gotas?)\b/i.test(queryLower) || /\bllamas?\s+fr[ií]as?\b/i.test(queryLower)) {
+            simExp = BENCHMARK_EXPERIMENTS[3];
+          } else if (/\b(bass|pmma|acr[ií]lic|s[oó]lidos?)\b/i.test(queryLower)) {
+            simExp = BENCHMARK_EXPERIMENTS[4];
+          } else if (/\b(saffire|algod[oó]n|cotton|sibal|telas?)\b/i.test(queryLower)) {
+            simExp = BENCHMARK_EXPERIMENTS[5];
+          } else if (/\b(bre|acme\s+bre|etileno|etilen|c2h4|psi[- ]?20)\b/i.test(queryLower)) {
+            simExp = BENCHMARK_EXPERIMENTS[1];
+          }
         }
 
         const botMsg = {
@@ -429,7 +577,9 @@ export default function ChatView() {
           pose: res.pose || 'explicando',
           evidence_used: evidenceList,
           detected_conditions: res.detected_conditions,
-          sim_experiment: simExp,
+          active_filters: res.active_filters || null,
+          sufficiency_status: res.sufficiency_status,
+          sim_experiment: isNoData ? null : simExp,
           time: timeStr,
         };
         setMessages((prev) => [...prev, botMsg]);
@@ -705,12 +855,11 @@ export default function ChatView() {
                     detectedConditions={msg.detected_conditions}
                     onLaunch3D={handleLaunch3DSimulation}
                     onLaunch2D={handleLaunch2DSimulation}
-                    onReflectInCatalog={handleReflectInCatalog}
                   />
                 )}
 
                 {/* Tarjeta de Simulación 3D sugerida si no hay lista de evidencia */}
-                {(!msg.evidence_used || msg.evidence_used.length === 0) && msg.sim_experiment && (
+                {(!msg.evidence_used || msg.evidence_used.length === 0) && msg.sim_experiment && !msg.model_used?.toLowerCase().includes('guide') && msg.sufficiency_status !== 'NO_DATA' && (
                   <div
                     style={{
                       marginTop: '12px',

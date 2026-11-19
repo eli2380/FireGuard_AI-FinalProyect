@@ -683,7 +683,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
             }
           }
 
-          applyCurieFilterToFrontend({
+          const filterPayload = applyCurieFilterToFrontend({
             query: filterLabel,
             detectedConditions: res.detected_conditions,
             experiments: isInvOnly ? [] : evidenceList,
@@ -695,6 +695,9 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
             is_investigations_request: isInvOnly,
             target_type: isInvOnly ? 'investigations' : (res.active_filters?.target_type || 'experiments'),
           });
+          if (!isInvOnly && filterPayload && Array.isArray(filterPayload.experiments) && filterPayload.experiments.length > 0) {
+            evidenceList = filterPayload.experiments;
+          }
         }
 
         let simExp = null;

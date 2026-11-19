@@ -574,8 +574,15 @@ export default function ChatView() {
       if (res && res.text) {
         if (res.session_id) setSessionId(res.session_id);
 
+        const isInvRequest = Boolean(
+          res.active_filters?.is_investigations_request ||
+          res.active_filters?.target_type === 'investigations' ||
+          (/\b(?:investigaci\w*|estudio\w*|proyecto\w*)\b/i.test(queryLower) && !/\b(?:experimento|ensayo|prueba|corrida)\b/i.test(queryLower))
+        );
+
         let evidenceList = res.evidence_used || [];
-        if (!evidenceList || evidenceList.length === 0) {
+        // NUNCA buscar experimentos heurísticos si la petición del usuario fue explícitamente de investigaciones
+        if (!isInvRequest && (!evidenceList || evidenceList.length === 0)) {
           const clientMatches = searchExperimentsByVariables(query, res.detected_conditions);
           if (clientMatches && clientMatches.length > 0) {
             evidenceList = clientMatches;
@@ -587,13 +594,12 @@ export default function ChatView() {
         const filterPillar = activeFilters.pillar || null;
         const filterTier = activeFilters.tier || null;
 
-        const queryLower = query.toLowerCase();
         const reqCount = res.active_filters?.count ?? res.detected_conditions?.requested_count;
         if (!res.active_filters?.exact_count_mode && reqCount && reqCount > 0 && evidenceList.length > reqCount) {
           evidenceList = evidenceList.slice(0, reqCount);
         }
 
-        const showExperiments = shouldShowExperimentsList(query, res.detected_conditions, res.ui_action);
+        const showExperiments = !isInvRequest && shouldShowExperimentsList(query, res.detected_conditions, res.ui_action);
 
         const isResetOrShowAll = /\b(todas?\s+las?\s+investigaciones|ver\s+todas?|mostrar\s+todas?|todas\s+las\s+24|todas\s+las\s+pruebas|limpiar\s+filtros?|quitar\s+filtros?|sin\s+filtros?|restablecer|reset(?:ear)?\s+filtros?)\b/i.test(queryLower);
 
@@ -669,7 +675,7 @@ export default function ChatView() {
           fullText: res.text,
           speech: res.speech || res.text,
           pose: res.pose || 'explicando',
-          evidence_used: evidenceList,
+          evidence_used: isInvRequest ? [] : evidenceList,
           should_show_experiments: showExperiments,
           detected_conditions: res.detected_conditions,
           active_filters: res.active_filters || null,

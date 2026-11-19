@@ -1465,26 +1465,150 @@ def ask_fireguard_assistant(
         })
         return resp
 
-    # Manejo A.-0.5: Consulta de Clasificación (Nivel de Prioridad y/o Pilar) de una Investigación Específica
-    # (ej. "¿En qué prioridad y Pilar se clasifica a esta investigación?", "¿A qué pilar pertenece esta investigación?", "¿Cuál es la prioridad de SAME-R?")
+    # Manejo A.-0.5: Consulta de Clasificación (Nivel de Prioridad y/o Pilar) de Investigaciones Específicas o Consultadas
+    # (ej. "¿En qué prioridad y Pilar se clasifica a esta investigación?", "¿En qué nivel de prioridad y Pilar se clasifican estas investigaciones?", "¿A qué pilar pertenecen estas investigaciones?")
     if is_clf_query:
         clf_dict = intents.get("investigation_classification_inquiry") or {}
-        target_inv_id = (
-            clf_dict.get("explicit_psi_id") or
-            clf_dict.get("explicit_inv_name") or
-            conditions.investigation_psi_id or
-            conditions.investigation or
-            session.get("last_investigation_psi_id") or
-            session.get("last_investigation") or
-            session.get("last_investigation_name") or
-            "PSI-101"
-        )
+        is_plural = bool(clf_dict.get("is_plural", False))
 
-        catalog_info = get_investigation_catalog_info(target_inv_id)
-        if not catalog_info and session.get("last_investigation"):
-            catalog_info = get_investigation_catalog_info(session.get("last_investigation"))
+        target_identifiers: list[str] = []
 
-        if catalog_info:
+        if is_plural:
+            # 1. Investigaciones recientemente comparadas en la sesión
+            if session.get("last_compared_investigations"):
+                target_identifiers = [str(x) for x in session.get("last_compared_investigations")]
+            # 2. Investigaciones mostradas recientemente (ej. lista de supresión)
+            elif session.get("last_shown_investigations"):
+                for itm in session.get("last_shown_investigations"):
+                    if isinstance(itm, dict) and "code" in itm:
+                        target_identifiers.append(str(itm["code"]))
+                    elif isinstance(itm, str):
+                        target_identifiers.append(itm)
+            # 3. Investigaciones en conditions si tiene ' vs '
+            elif conditions.investigation and " vs " in conditions.investigation:
+                target_identifiers = [x.strip() for x in conditions.investigation.split(" vs ")]
+
+        if not target_identifiers:
+            single = (
+                clf_dict.get("explicit_psi_id") or
+                clf_dict.get("explicit_inv_name") or
+                conditions.investigation_psi_id or
+                conditions.investigation or
+                session.get("last_investigation_psi_id") or
+                session.get("last_investigation") or
+                session.get("last_investigation_name") or
+                "PSI-101"
+            )
+            target_identifiers = [single]
+
+        # Obtener la información del catálogo para cada investigación
+        resolved_infos = []
+        seen_codes = set()
+        for ident in target_identifiers:
+            info = get_investigation_catalog_info(ident)
+            if info and info["code"] not in seen_codes:
+                resolved_infos.append(info)
+                seen_codes.add(info["code"])
+
+        # Fallback si no resolvió nada pero hay una última investigación en sesión
+        if not resolved_infos and session.get("last_investigation"):
+            info = get_investigation_catalog_info(session.get("last_investigation"))
+            if info:
+                resolved_infos.append(info)
+                seen_codes.add(info["code"])
+
+        if len(resolved_infos) > 1:
+            inv_codes = [c["code"] for c in resolved_infos]
+            if language == "es":
+                plain_answer = (
+                    f"### 🛰️ Clasificación Oficial en NASA PSI: Investigaciones Consultadas ({', '.join(inv_codes)})\n\n"
+                    f"De acuerdo con los registros científicos oficiales de la NASA, las investigaciones analizadas se clasifican bajo los siguientes criterios objetivos de prioridad y pilares de seguridad:\n\n"
+                )
+                for idx, c in enumerate(resolved_infos, start=1):
+                    plain_answer += (
+                        f"#### {idx}. **{c['code']}** — {c['name']} ({c['id']})\n"
+                        f"* **Nivel de Prioridad:** **{c['priority_tier_es']}** (Ranking **#{c['priority_rank']}** de 24 | **{c['priority_score']} / 100 pts**).\n"
+                        f"  - *Fundamento Científico:* {c['why_priority_es']}\n"
+                        f"* **Pilar de Seguridad:** **{c['safety_pillar_es']}**.\n"
+                        f"  - *Misión del Pilar:* {c['why_pillar_es']}\n"
+                        f"* **Plataforma y Hardware de Vuelo:** {c['platform_es']}.\n"
+                        f"* **Combustibles / Materiales:** {c['fuel_category_es']}.\n"
+                        f"* **Hallazgo Clave:** {c['key_findings_es']}\n\n"
+                    )
+                plain_answer += "¿Deseas que analicemos algún ensayo cuantitativo específico de alguna de ellas o prefieres contrastar sus parámetros de combustión?"
+                voice_text = (
+                    f"Las investigaciones consultadas se clasifican de la siguiente manera: " +
+                    "; ".join([f"{c['code']} en {c['priority_tier_es']} (ranking #{c['priority_rank']}) bajo el pilar de {c['safety_pillar_es']}" for c in resolved_infos]) + "."
+                )
+            else:
+                plain_answer = (
+                    f"### 🛰️ Official NASA PSI Classification: Consulted Investigations ({', '.join(inv_codes)})\n\n"
+                    f"According to NASA's official scientific catalog, these investigations are classified as follows:\n\n"
+                )
+                for idx, c in enumerate(resolved_infos, start=1):
+                    plain_answer += (
+                        f"#### {idx}. **{c['code']}** — {c['name']} ({c['id']})\n"
+                        f"* **Priority Level:** **{c['priority_tier_en']}** (Rank **#{c['priority_rank']}** of 24 | **{c['priority_score']} / 100 pts**).\n"
+                        f"  - *Scientific Rationale:* {c['why_priority_en']}\n"
+                        f"* **Safety Pillar:** **{c['safety_pillar_en']}**.\n"
+                        f"  - *Pillar Scope:* {c['why_pillar_en']}\n"
+                        f"* **Flight Platform:** {c['platform_en']}.\n"
+                        f"* **Materials Evaluated:** {c['fuel_category_en']}.\n\n"
+                    )
+                plain_answer += "Would you like to examine specific quantitative trials from either investigation or compare their flammability thresholds?"
+                voice_text = (
+                    f"The requested investigations are classified as follows: " +
+                    "; ".join([f"{c['code']} under {c['priority_tier_en']} (rank #{c['priority_rank']}) within the {c['safety_pillar_en']} pillar" for c in resolved_infos]) + "."
+                )
+
+            tech_view_str = ", ".join([f"{c['code']}: {c['priority_tier_es']} ({c['safety_pillar']})" for c in resolved_infos])
+            resp = AssistantAskResponse(
+                session_id=session_id,
+                language=language,
+                user_area=user_area,
+                question=request.question,
+                detected_conditions=conditions,
+                active_filters={
+                    "investigations": inv_codes,
+                    "count": len(resolved_infos)
+                },
+                sufficiency_status="SUFFICIENT",
+                confidence="HIGH",
+                overall_match_percentage=100,
+                plain_language_answer=plain_answer,
+                voice_text=voice_text,
+                technical_view=f"Clasificación jerárquica múltiple: {tech_view_str}.",
+                outcome_tendency="observed",
+                matched_evidence_ids=[],
+                evidence_used=[],
+                ui_action=None,
+                research_ideas=[],
+                claims=[],
+                document_citations=[],
+                knowledge_gaps=[],
+                weaknesses_and_strengthening=[],
+                model_used="FIREGUARD-ClassificationEngine",
+                applied_persona="Margaret Hamilton - Asistente Científica de la NASA",
+                fallback_occurred=False,
+                models_attempted=[]
+            )
+
+            session["last_investigation"] = resolved_infos[0]["code"]
+            session["last_investigation_psi_id"] = resolved_infos[0]["id"]
+            session["last_investigation_name"] = resolved_infos[0]["name"]
+            session["last_compared_investigations"] = inv_codes
+            session["last_response"] = resp
+            session["history"].append({
+                "sender": "bot",
+                "text": resp.plain_language_answer,
+                "voice_text": resp.voice_text,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "applied_persona": resp.applied_persona
+            })
+            return resp
+
+        elif len(resolved_infos) == 1:
+            catalog_info = resolved_infos[0]
             inv_code = catalog_info["code"]
             inv_id = catalog_info["id"]
             inv_name = catalog_info["name"]
@@ -1585,50 +1709,33 @@ def ask_fireguard_assistant(
             return resp
 
     # Manejo A.-1: Comparativa entre Diferentes Investigaciones de NASA PSI (Inter-Investigation Comparison)
-    # (ej. "Haz una gráfica comparativa entre esta investigación y una diferente", "¿Cuál es la diferencia entre esta investigación y las otras?", "Compara BASS-II y BRE")
+    # (ej. "¿Cuál es la diferencia entre esta investigación y las otras?", "¿Cuál es la diferencia entre esta y otra investigación?", "Compara BASS-II y BRE")
     if is_inter_inv_comp:
-        comp_mode = intents.get("inter_comparison_mode", "CONTRAST_DIFFERENT")
+        comp_mode = intents.get("inter_comparison_mode", "CONTRAST_ALL")
         detected_comp_invs = intents.get("inter_comparison_invs", [])
-
-        CONTRAST_PAIRS = {
-            "BASS-II": "BRE",
-            "BASS": "BRE",
-            "BRE": "BASS-II",
-            "CFI-G": "BRE",
-            "CFI": "BRE",
-            "FLEX": "BASS-II",
-            "FLEX-2": "BASS-II",
-            "SAFFIRE-I": "BASS-II",
-            "SAFFIRE-II": "BASS-II",
-            "SAFFIRE-III": "BASS-II",
-            "SAME": "BASS-II",
-            "SAME-R": "BASS-II",
-            "E-FIELD": "BRE",
-            "SLICE": "BASS-II",
-            "SPICE": "BRE",
-            "Flame Design": "BRE",
-            "s-Flame": "BRE",
-        }
 
         # Resolver cuáles investigaciones se van a contrastar
         if comp_mode == "EXPLICIT_MULTIPLE" and len(detected_comp_invs) >= 2:
             compared_invs = detected_comp_invs[:3]
-        elif comp_mode == "CONTRAST_ALL":
+            is_general_catalog_contrast = False
+        else:
             primary_inv = conditions.investigation or session.get("last_investigation") or (detected_comp_invs[0] if detected_comp_invs else "BASS-II")
-            pool = ["BRE", "BASS-II", "CFI-G", "FLEX", "SAFFIRE-I"]
-            contrasts = [x for x in pool if x.upper() != str(primary_inv).upper()][:3]
+            # Paradigmas representativos de la investigación espacial en NASA PSI:
+            # 1. Sólidos a gran escala en naves reales: SAFFIRE-I
+            # 2. Quemadores y gases emuladores: BRE
+            # 3. Gotas líquidas y combustión esférica: FLEX-2
+            # 4. Detección de aerosoles de humo: SAME-R
+            paradigm_pool = ["SAFFIRE-I", "BRE", "FLEX-2", "SAME-R"]
+            contrasts = [x for x in paradigm_pool if x.upper() != str(primary_inv).upper()][:3]
             compared_invs = [primary_inv] + contrasts
-        else:  # CONTRAST_DIFFERENT
-            primary_inv = conditions.investigation or session.get("last_investigation") or (detected_comp_invs[0] if detected_comp_invs else "BASS-II")
-            second_inv = CONTRAST_PAIRS.get(primary_inv, "BRE" if str(primary_inv).upper() != "BRE" else "BASS-II")
-            compared_invs = [primary_inv, second_inv]
+            is_general_catalog_contrast = True
 
         master_evs = get_fallback_master_evidences()
         evidences: list[EvidenceSummaryItem] = []
         data_points: list[ChartDataPoint] = []
         seen_exp_names = set()
 
-        count_per_inv = 2 if len(compared_invs) == 2 else 1
+        count_per_inv = 1 if is_general_catalog_contrast or len(compared_invs) > 2 else 2
 
         for inv_code in compared_invs:
             inv_u = str(inv_code).upper()
@@ -1685,7 +1792,10 @@ def ask_fireguard_assistant(
                     )
                 )
 
-        if len(compared_invs) == 2:
+        if is_general_catalog_contrast:
+            chart_title = f"Comparativa General: {compared_invs[0]} frente al Catálogo NASA PSI"
+            chart_desc = f"Contraste experimental multivariable entre {compared_invs[0]} y los paradigmas de combustión de NASA PSI ({', '.join(compared_invs[1:])})."
+        elif len(compared_invs) == 2:
             chart_title = f"Comparativa: {compared_invs[0]} vs {compared_invs[1]}"
             chart_desc = f"Contraste de % O₂ y desenlace de llama entre {compared_invs[0]} y {compared_invs[1]}."
         else:
@@ -3750,43 +3860,48 @@ def ask_fireguard_assistant(
         r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|busc\w*|filtr\w*|cu[aá]les\s+son|ensé[ñn]ame)\b.*?\b(?:experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b",
         request.question.lower()
     ))
+    wants_inter_contrast = any(w in request.question.lower() for w in ["otra", "otras", "las demás", "las demas", "resto", "diferente", "distinta"])
     if (has_explicit_chart or (has_exp_request and len(evidences) >= 2)) and not ui_action and evidences:
         inv_set = {getattr(e, "investigation", None) for e in evidences if getattr(e, "investigation", None)}
         has_multi = len(inv_set) >= 2 or (" vs " in str(conditions.investigation))
-        data_points = []
-        for e in evidences:
-            o2_val = e.key_variables.get("oxygen_percentage")
-            p_val = e.key_variables.get("pressure_kpa")
-            fl_val = e.key_variables.get("flow_velocity_cms")
-            inv_code = getattr(e, "investigation", "") or ""
-            label_text = f"{e.experiment_name} ({inv_code})" if has_multi and inv_code and not str(e.experiment_name).endswith(f"({inv_code})") else e.experiment_name
-            data_points.append(
-                ChartDataPoint(
-                    label=label_text,
-                    value=float(o2_val) if o2_val is not None else 21.0,
-                    secondary_value=float(p_val) if p_val is not None else 101.3,
-                    category=str(e.key_variables.get("outcome") or "observado"),
-                    experiment_id=getattr(e, "evidence_id", getattr(e, "id", None)),
-                    notes=f"Inv: {inv_code} | " + (f"Flujo: {fl_val} cm/s | " if fl_val is not None else "") + f"Combustible: {e.key_variables.get('fuel')}"
-                )
-            )
-        if has_multi:
-            chart_title = f"Comparativa: {' vs '.join(sorted(list(inv_set))[:3])}" if inv_set else f"Comparativa: {conditions.investigation}"
-            chart_desc = f"Contraste entre investigaciones ({', '.join(sorted(list(inv_set))[:3]) if inv_set else conditions.investigation}) en microgravedad."
+        if wants_inter_contrast and not has_multi:
+            # No generar gráfica restringida a una sola investigación si el usuario pidió contrastar con otras
+            pass
         else:
-            chart_title = f"Comparativa de Ensayos: {conditions.investigation}" if conditions.investigation else "Comparativa de Ensayos Relevantes de la NASA"
-            chart_desc = "Nivel de oxígeno, presión y desenlace observado en los experimentos seleccionados."
+            data_points = []
+            for e in evidences:
+                o2_val = e.key_variables.get("oxygen_percentage")
+                p_val = e.key_variables.get("pressure_kpa")
+                fl_val = e.key_variables.get("flow_velocity_cms")
+                inv_code = getattr(e, "investigation", "") or ""
+                label_text = f"{e.experiment_name} ({inv_code})" if has_multi and inv_code and not str(e.experiment_name).endswith(f"({inv_code})") else e.experiment_name
+                data_points.append(
+                    ChartDataPoint(
+                        label=label_text,
+                        value=float(o2_val) if o2_val is not None else 21.0,
+                        secondary_value=float(p_val) if p_val is not None else 101.3,
+                        category=str(e.key_variables.get("outcome") or "observado"),
+                        experiment_id=getattr(e, "evidence_id", getattr(e, "id", None)),
+                        notes=f"Inv: {inv_code} | " + (f"Flujo: {fl_val} cm/s | " if fl_val is not None else "") + f"Combustible: {e.key_variables.get('fuel')}"
+                    )
+                )
+            if has_multi:
+                chart_title = f"Comparativa: {' vs '.join(sorted(list(inv_set))[:3])}" if inv_set else f"Comparativa: {conditions.investigation}"
+                chart_desc = f"Contraste entre investigaciones ({', '.join(sorted(list(inv_set))[:3]) if inv_set else conditions.investigation}) en microgravedad."
+            else:
+                chart_title = f"Comparativa de Ensayos: {conditions.investigation}" if conditions.investigation else "Comparativa de Ensayos Relevantes de la NASA"
+                chart_desc = "Nivel de oxígeno, presión y desenlace observado en los experimentos seleccionados."
 
-        ui_action = UIAction(
-            action_type="SHOW_CHART",
-            chart_type="BAR_COMPARISON",
-            title=chart_title,
-            description=chart_desc,
-            x_label="Experimento / Investigación",
-            y_label="Oxígeno (% O2)",
-            data_points=data_points,
-            applied_filters={"fuel": conditions.fuel, "gravity_level": conditions.gravity_level, "investigation": conditions.investigation}
-        )
+            ui_action = UIAction(
+                action_type="SHOW_CHART",
+                chart_type="BAR_COMPARISON",
+                title=chart_title,
+                description=chart_desc,
+                x_label="Experimento / Investigación",
+                y_label="Oxígeno (% O2)",
+                data_points=data_points,
+                applied_filters={"fuel": conditions.fuel, "gravity_level": conditions.gravity_level, "investigation": conditions.investigation}
+            )
     elif intents.get("is_simulation_request") and evidences:
         primary_ev = evidences[0]
         ui_action = UIAction(

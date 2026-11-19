@@ -60,7 +60,7 @@ export default function CurieCharacter({
         cursor: isInteractive ? 'pointer' : 'default',
         userSelect: 'none',
       }}
-      title="Curie · Asistente de IA FireGuard"
+      title="Margaret Hamilton · Asistente de IA FireGuard"
     >
       <svg
         width={width}

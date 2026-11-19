@@ -90,7 +90,7 @@ export default function ReportDrawer({ isOpen, onClose, scenarioAnalysis = null 
             </div>
             <h1 className="doc-main-title">EVALUACIÓN DE RIESGO DE COMBUSTIÓN EN MICROGRAVEDAD Y GRAVEDAD PARCIAL</h1>
             <p className="doc-sub">
-              Auditoría científica coordinada por la Asistente de IA Marie Curie.
+              Auditoría científica coordinada por la Asistente de IA Margaret Hamilton.
             </p>
           </div>
 
@@ -210,7 +210,7 @@ export default function ReportDrawer({ isOpen, onClose, scenarioAnalysis = null 
           <div className="doc-footer">
             <div className="sign-block">
               <span className="sign-line" />
-              <span>Dra. Marie Curie</span>
+              <span>Dra. Margaret Hamilton</span>
               <small>FireGuard AI Aerospace Science Lead</small>
             </div>
             <div className="sign-block">

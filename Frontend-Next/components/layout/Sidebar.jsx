@@ -31,7 +31,7 @@ export default function Sidebar() {
           data-v="home"
           className={currentMenu === 'home' ? 'on' : ''}
           onClick={() => go('home')}
-          title="24 Investigaciones Rankeadas de la NASA"
+          title={t('24 Investigaciones Rankeadas de la NASA')}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="12" cy="12" r="9" />
@@ -45,7 +45,7 @@ export default function Sidebar() {
           data-v="data"
           className={currentMenu === 'data' ? 'on' : ''}
           onClick={() => go('data')}
-          title="Inteligencia de Datos y Reportes Reales"
+          title={t('Inteligencia de Datos y Reportes Reales')}
         >
           <svg viewBox="0 0 24 24">
             <rect x="3" y="3" width="7" height="7" rx="2" />
@@ -61,7 +61,7 @@ export default function Sidebar() {
           data-v="set"
           className={currentMenu === 'set' || currentMenu === 'sim3d' ? 'on' : ''}
           onClick={() => go('set')}
-          title="Simulador de Llama 3D (Tierra, Espacio, Luna, Marte)"
+          title={t('Simulador de Llama 3D (Tierra, Espacio, Luna, Marte)')}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-10z" fill="rgba(255,122,46,0.3)" />

@@ -8,7 +8,7 @@ export function getApiUrl() {
     // En el navegador, usar ruta relativa para que Next.js rewrite proxee a FastAPI
     return '';
   }
-  return process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
+  return process.env.NEXT_PUBLIC_API_URL || 'https://fireguard-backend-iql6.onrender.com';
 }
 
 export const API = getApiUrl();
@@ -62,6 +62,23 @@ export const catalogExperiments = rawList.map(mapBackendEvidence);
 
 // Sesión persistente en memoria para el diálogo con Curie
 let activeSessionId = null;
+
+// Obtener token efímero para Gemini Live API (WebSockets)
+export async function getLiveToken() {
+  const url = getApiUrl();
+  try {
+    const res = await fetch(`${url}/api/assistant/live/token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    if (res.ok) {
+      return await res.json();
+    }
+  } catch (err) {
+    console.warn('[FireGuard] No se pudo obtener el token efímero de Gemini Live:', err);
+  }
+  return null;
+}
 
 export async function initAssistantSession(lang = 'es', userArea = null, userRole = null) {
   const url = getApiUrl();
@@ -504,6 +521,7 @@ export async function askCurieBackend(message, lang = 'es', options = {}) {
     }
 
     return {
+      ...d,
       text,
       speech: d.voice_text || d.plain_language_answer,
       pose: d.sufficiency_status === 'NO_DATA' ? 'pensando' : 'explicando',
@@ -516,6 +534,10 @@ export async function askCurieBackend(message, lang = 'es', options = {}) {
       technical_view: d.technical_view,
       knowledge_gaps: d.knowledge_gaps || [],
       session_id: d.session_id || activeSessionId,
+      active_filters: d.active_filters || {},
+      detected_conditions: d.detected_conditions || null,
+      sufficiency_status: d.sufficiency_status,
+      model_used: d.model_used,
       raw: d,
     };
   } catch (e) {

@@ -1,16 +1,29 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import LanguageMenu from './LanguageMenu';
 import MarieCurieAgent from '@/components/common/MarieCurieAgent';
 import { useNavigation } from '@/context/NavigationContext';
 import { useSettings } from '@/context/SettingsContext';
+import { clearCurieFilter } from '@/lib/curieSearchService';
 
 export default function AppShell({ children }) {
   const { activeView, activeDrawer, openDrawer, closeDrawer } = useNavigation();
   const { missionMode } = useSettings();
+
+  // Reiniciar estado y purgar cualquier filtro o sesión previa al cargar el sistema (sesiones desde cero)
+  useEffect(() => {
+    try {
+      clearCurieFilter();
+      sessionStorage.removeItem('fg_curie_filter');
+      sessionStorage.removeItem('fg_initial_scenario');
+      sessionStorage.removeItem('fg_curie_prompt');
+      sessionStorage.removeItem('fg_sim_experiment');
+      sessionStorage.removeItem('fg_sim_vars');
+    } catch (e) {}
+  }, []);
 
   const isNotHome = activeView !== 'home';
   const isChat = activeView === 'chat';

@@ -332,7 +332,7 @@ export default function InvestigationsView() {
 
   // Experimentos a mostrar directamente en el banner de Curie (resuelve objetos completos si solo vienen IDs)
   const curieBannerExperiments = useMemo(() => {
-    if (!curieFilter) return [];
+    if (!curieFilter || curieFilter.is_investigations_request) return [];
     let list = [];
     if (Array.isArray(curieFilter.experiments) && curieFilter.experiments.length > 0) {
       list = curieFilter.experiments;
@@ -943,7 +943,13 @@ export default function InvestigationsView() {
               // 2. Revisar los de invExperiments
               for (const e of filteredExpList) {
                 const eId = e.id || e.name || e.experiment_name;
-                const alreadyInMatched = matched.some(m => (m.id || m.name || m.experiment_name) === eId);
+                const eIdStr = String(eId).toUpperCase().trim();
+                const alreadyInMatched = matched.some(m => {
+                  const mId = String(m.id || '').toUpperCase().trim();
+                  const mName = String(m.name || '').toUpperCase().trim();
+                  const mExpName = String(m.experiment_name || '').toUpperCase().trim();
+                  return mId === eIdStr || mName === eIdStr || mExpName === eIdStr;
+                });
                 if (checkExpCurieMatch(e)) {
                   if (!alreadyInMatched) matched.push(e);
                 } else {
@@ -951,7 +957,19 @@ export default function InvestigationsView() {
                 }
               }
 
-              filteredExpList = [...matched, ...others];
+              const combinedRaw = [...matched, ...others];
+              const dedupedList = [];
+              const seenExpKeys = new Set();
+              for (const item of combinedRaw) {
+                const k = String(item.id || item.name || item.experiment_name || '').trim();
+                if (k && !seenExpKeys.has(k)) {
+                  seenExpKeys.add(k);
+                  dedupedList.push(item);
+                } else if (!k) {
+                  dedupedList.push(item);
+                }
+              }
+              filteredExpList = dedupedList;
               matchedInThisInvCount = matched.length;
             }
 
@@ -1281,7 +1299,7 @@ export default function InvestigationsView() {
                               {t('No se encontraron ensayos que coincidan con la búsqueda.')}
                             </div>
                           ) : (
-                            visibleExperiments.map((exp) => {
+                            visibleExperiments.map((exp, expIdx) => {
                               const isSustained = exp.outcome === 'sustained' || exp.obs_state === 'sust';
                               const isCool = exp.outcome === 'cool_flame' || exp.obs_state === 'cool';
                               const outcomeColor = isSustained ? '#25f08a' : (isCool ? '#38bdf8' : '#f43f5e');
@@ -1297,7 +1315,7 @@ export default function InvestigationsView() {
 
                               return (
                                 <div
-                                  key={exp.id}
+                                  key={`${exp.id || exp.name || exp.experiment_name || 'exp'}-${expIdx}`}
                                   style={{
                                     padding: '12px 14px',
                                     borderRadius: '8px',

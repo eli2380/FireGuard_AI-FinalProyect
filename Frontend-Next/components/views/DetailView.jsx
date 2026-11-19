@@ -100,11 +100,11 @@ export default function DetailView() {
 
             <h3 style={{ marginTop: '14px' }}>{t('Experimentos relacionados')}</h3>
             <div>
-              {related.map((x) => {
+              {related.map((x, idx) => {
                 const rIndex = catalogExperiments.findIndex((e) => e.id === x.id);
                 return (
                   <button
-                    key={x.id}
+                    key={`${x.id || 'rel'}-${idx}`}
                     type="button"
                     className="fgc2"
                     style={{ cursor: 'pointer' }}

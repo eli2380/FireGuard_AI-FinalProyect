@@ -461,6 +461,18 @@ export default function Flame3DSimulatorView() {
   const [handGesture, setHandGesture] = useState('Mano abierta (normal)');
   const [cameraError, setCameraError] = useState('');
 
+  // Lista de experimentos de catálogo NASA deduplicados para evitar claves repetidas
+  const uniqueCatalogExperiments = useMemo(() => {
+    if (!catalogExperiments || !Array.isArray(catalogExperiments)) return [];
+    const seen = new Set();
+    return catalogExperiments.filter((exp) => {
+      const key = exp.id || exp.name;
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, []);
+
   // Three.js Refs
   const containerRef = useRef(null);
   const sceneRef = useRef(null);
@@ -1578,11 +1590,11 @@ export default function Flame3DSimulatorView() {
             </b>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            {catalogExperiments && catalogExperiments.length > 0 && (
+            {uniqueCatalogExperiments && uniqueCatalogExperiments.length > 0 && (
               <select
                 value={activeExp?.id || ''}
                 onChange={(e) => {
-                  const found = catalogExperiments.find((x) => x.id === e.target.value);
+                  const found = uniqueCatalogExperiments.find((x) => x.id === e.target.value) || catalogExperiments.find((x) => x.id === e.target.value);
                   if (found) handleSelectBenchmark(found);
                 }}
                 style={{
@@ -1596,9 +1608,9 @@ export default function Flame3DSimulatorView() {
                   maxWidth: '300px',
                 }}
               >
-                <option value="">-- Catálogo NASA ({catalogExperiments.length} ensayos) --</option>
-                {catalogExperiments.map((x) => (
-                  <option key={x.id} value={x.id}>
+                <option value="">-- Catálogo NASA ({uniqueCatalogExperiments.length} ensayos) --</option>
+                {uniqueCatalogExperiments.map((x, idx) => (
+                  <option key={`${x.id || 'exp'}-${idx}`} value={x.id}>
                     {x.name || x.id} ({x.fuel || 'NASA'}, {x.o2}% O₂)
                   </option>
                 ))}
@@ -1612,11 +1624,11 @@ export default function Flame3DSimulatorView() {
 
         {/* Chips de los experimentos con su color representativo */}
         <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
-          {BENCHMARK_EXPERIMENTS.map((bench) => {
+          {BENCHMARK_EXPERIMENTS.map((bench, idx) => {
             const isSelected = activeExp?.id === bench.id || activeExp?.name === bench.name;
             return (
               <button
-                key={bench.id}
+                key={`${bench.id || 'bench'}-${idx}`}
                 type="button"
                 onClick={() => handleSelectBenchmark(bench)}
                 style={{

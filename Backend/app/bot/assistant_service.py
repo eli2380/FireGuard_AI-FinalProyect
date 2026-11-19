@@ -1849,10 +1849,9 @@ def ask_fireguard_assistant(
 
         active_inv_ids = []
         for inv in target_invs:
-            if inv.get("id") and inv["id"] not in active_inv_ids:
-                active_inv_ids.append(inv["id"])
-            if inv.get("code") and inv["code"] not in active_inv_ids:
-                active_inv_ids.append(inv["code"])
+            iid = inv.get("id") or inv.get("code")
+            if iid and iid not in active_inv_ids:
+                active_inv_ids.append(iid)
 
         # Sincronizar requested_count con el total real de ensayos recuperados entre todas las investigaciones
         conditions.requested_count = len(evidences)
@@ -2120,17 +2119,61 @@ def ask_fireguard_assistant(
         else:
             voice_text = f"Aquí tienes exactamente {len(evidences)} experimentos del pilar de {p_data['title_es']} de la NASA. El catálogo se actualizó automáticamente con estos ensayos."
 
+        # Deduplicar IDs canónicos de investigaciones para evitar contar doble ID y Código (ej. PSI-25 y BASS-II)
+        canonical_inv_map = {
+            "BASS-II": "PSI-25", "BASS2": "PSI-25", "PSI-25": "PSI-25",
+            "BASS": "PSI-26", "PSI-26": "PSI-26",
+            "FLEX": "PSI-69", "PSI-69": "PSI-69",
+            "FLEX-2": "PSI-68", "FLEX2": "PSI-68", "PSI-68": "PSI-68",
+            "BRE": "PSI-20", "PSI-20": "PSI-20",
+            "CFI-G": "PSI-159", "CFIG": "PSI-159", "PSI-159": "PSI-159",
+            "CFI": "PSI-39", "PSI-39": "PSI-39",
+            "SAME-R": "PSI-101", "SAMER": "PSI-101", "PSI-101": "PSI-101",
+            "SAME": "PSI-102", "PSI-102": "PSI-102",
+            "SAFFIRE-I": "PSI-98", "SAFFIRE1": "PSI-98", "SAFFIRE": "PSI-98", "PSI-98": "PSI-98",
+            "SAFFIRE-II": "PSI-99", "SAFFIRE2": "PSI-99", "PSI-99": "PSI-99",
+            "SAFFIRE-III": "PSI-100", "SAFFIRE3": "PSI-100", "PSI-100": "PSI-100",
+            "SLICE": "PSI-27", "PSI-27": "PSI-27",
+            "SPICE": "PSI-28", "PSI-28": "PSI-28",
+            "DAFT": "PSI-21", "DAFT-1": "PSI-21", "PSI-21": "PSI-21",
+            "DAFT-2": "PSI-140", "PSI-140": "PSI-140",
+            "S-FLAME": "PSI-23", "SFLAME": "PSI-23", "PSI-23": "PSI-23",
+            "CFE": "PSI-30", "PSI-30": "PSI-30",
+            "CLF": "PSI-40", "PSI-40": "PSI-40",
+            "MGM": "PSI-62", "PSI-62": "PSI-62",
+            "RSD": "PSI-108", "PSI-108": "PSI-108",
+            "SOFIE": "PSI-141", "PSI-141": "PSI-141"
+        }
+
         active_inv_ids = []
         for inv_info in session.get("last_shown_investigations", []):
-            if inv_info.get("id") and inv_info["id"] not in active_inv_ids:
-                active_inv_ids.append(inv_info["id"])
-            if inv_info.get("code") and inv_info["code"] not in active_inv_ids:
-                active_inv_ids.append(inv_info["code"])
-        for e in evidences:
-            if e.investigation and e.investigation not in active_inv_ids:
-                active_inv_ids.append(e.investigation)
+            raw_id = (inv_info.get("id") or inv_info.get("code") or "").strip().upper()
+            canon_id = canonical_inv_map.get(raw_id, raw_id)
+            if canon_id and canon_id not in active_inv_ids:
+                active_inv_ids.append(canon_id)
 
-        exp_ids = [getattr(e, "evidence_id", getattr(e, "id", getattr(e, "experiment_name", None))) for e in evidences]
+        for e in evidences:
+            e_raw_psi = str(e.raw_data.get("investigation_id") or "").strip().upper() if hasattr(e, "raw_data") and e.raw_data else ""
+            canon_e_psi = canonical_inv_map.get(e_raw_psi, e_raw_psi)
+            if canon_e_psi and canon_e_psi not in active_inv_ids:
+                active_inv_ids.append(canon_e_psi)
+            elif e.investigation:
+                e_inv_u = str(e.investigation).strip().upper()
+                canon_inv = canonical_inv_map.get(e_inv_u, e_inv_u)
+                if canon_inv and canon_inv not in active_inv_ids:
+                    active_inv_ids.append(canon_inv)
+
+        exp_names = [e.experiment_name for e in evidences if getattr(e, "experiment_name", None)]
+        exp_int_ids = []
+        for e in evidences:
+            eid = getattr(e, "evidence_id", getattr(e, "id", None))
+            if isinstance(eid, int):
+                exp_int_ids.append(eid)
+            elif isinstance(eid, str) and eid.isdigit():
+                exp_int_ids.append(int(eid))
+
+        # Combinar para frontend (puede recibir strings de nombres o ints)
+        exp_identifiers = list(dict.fromkeys(exp_names + exp_int_ids))
 
         if not chart_action and len(evidences) >= 2:
             chart_action = build_chart_payload(request.question, evidences, conditions)
@@ -2146,7 +2189,8 @@ def ask_fireguard_assistant(
                 "investigations": active_inv_ids,
                 "count": len(evidences),
                 "exact_count_mode": True,
-                "experimentIds": exp_ids,
+                "experimentIds": exp_identifiers,
+                "experimentNames": exp_names,
                 "query": request.question
             },
             sufficiency_status="SUFFICIENT",
@@ -2156,7 +2200,7 @@ def ask_fireguard_assistant(
             voice_text=voice_text,
             technical_view=f"Recuperación precisa de {len(evidences)} ensayos del pilar de {p_title}: " + ", ".join([str(e.experiment_name) for e in evidences]),
             outcome_tendency="extinguished" if target_pillar == "Suppression" else "observed",
-            matched_evidence_ids=exp_ids,
+            matched_evidence_ids=exp_int_ids,
             evidence_used=evidences,
             ui_action=chart_action,
             research_ideas=[],

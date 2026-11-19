@@ -253,13 +253,10 @@ export default function InvestigationsView() {
               const cStr = (typeof curieInv === 'string' ? curieInv : (curieInv?.id || curieInv?.name || '')).toUpperCase().trim();
               if (!cStr) return false;
               const mappedPsi = codeToPsiMap[cStr];
-              return (
-                invIdUp === cStr ||
-                (mappedPsi && invIdUp === mappedPsi) ||
-                invNameUp === cStr ||
-                invNameUp.includes(cStr) ||
-                cStr.includes(invIdUp)
-              );
+              if (invIdUp === cStr || (mappedPsi && invIdUp === mappedPsi)) return true;
+              if (invNameUp === cStr) return true;
+              if (cStr.length > 5 && invNameUp.includes(cStr)) return true;
+              return false;
             });
 
             const matchesExp = expList.some((exp) => {
@@ -990,7 +987,11 @@ export default function InvestigationsView() {
               ? !!expandedInvs[inv.id]
               : isCurieMatchedInv;
 
-            const currentLimit = expDisplayLimit[inv.id] || (matchedInThisInvCount > 0 ? Math.max(5, matchedInThisInvCount) : 5);
+            const currentLimit = expDisplayLimit[inv.id] || (
+              (curieFilter && !curieFilter.is_investigations_request && matchedInThisInvCount > 0)
+                ? matchedInThisInvCount
+                : 5
+            );
             const visibleExperiments = filteredExpList.slice(0, currentLimit);
             const isShowingAll = currentLimit >= filteredExpList.length;
 

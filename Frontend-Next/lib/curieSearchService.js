@@ -374,24 +374,19 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
   }
 
   const investigationMap = {};
-  const invCodeSet = new Set();
+  const canonicalInvSet = new Set();
   const expIdList = [];
 
   // 1. Agregar investigaciones explícitas pasadas por Marie Curie (ej. desde active_filters)
   if (explicitInvs.length > 0) {
     for (const invId of explicitInvs) {
       const invIdUp = String(invId).toUpperCase();
-      invCodeSet.add(invIdUp);
-      if (CODE_TO_PSI_MAP[invIdUp]) {
-        invCodeSet.add(CODE_TO_PSI_MAP[invIdUp]);
-      }
-
       const matchedInv = rankedInvestigations.find(
         (r) => r.id?.toUpperCase() === invIdUp || r.name?.toUpperCase().includes(invIdUp) || (CODE_TO_PSI_MAP[invIdUp] && r.id?.toUpperCase() === CODE_TO_PSI_MAP[invIdUp])
       );
+      const canonicalId = matchedInv ? matchedInv.id : (CODE_TO_PSI_MAP[invIdUp] || invIdUp);
+      canonicalInvSet.add(canonicalId);
       const invName = matchedInv ? matchedInv.name : invId;
-      invCodeSet.add(invName);
-      if (matchedInv) invCodeSet.add(matchedInv.id);
 
       // Extraer experimentos reales mapeados a esta investigación ÚNICAMENTE si no estamos en exact_count_mode,
       // no tenemos ya experimentos explícitos y NO es una consulta exclusiva de investigaciones
@@ -439,13 +434,8 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
 
       if (expId) expIdList.push(expId);
       if (invId) {
-        invCodeSet.add(invId);
-        invCodeSet.add(rawInvId);
-        if (CODE_TO_PSI_MAP[invIdUp]) {
-          invCodeSet.add(CODE_TO_PSI_MAP[invIdUp]);
-        }
+        canonicalInvSet.add(invId);
       }
-      if (invName) invCodeSet.add(invName);
 
       if (!investigationMap[invId]) {
         investigationMap[invId] = {
@@ -471,7 +461,12 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
   // Si no hay query explícita, construir una descripción clara
   if (!query && pillar) {
     const pEs = pillar === 'Detection' ? 'Detección' : pillar === 'Suppression' ? 'Supresión' : 'Prevención';
-    query = `Pilar: ${pEs} (${explicitInvs.length} ${explicitInvs.length === 1 ? 'investigación' : 'investigaciones'})`;
+    if (isStrictlyInvestigations) {
+      query = `Pilar: ${pEs} (${canonicalInvSet.size} ${canonicalInvSet.size === 1 ? 'investigación' : 'investigaciones'})`;
+    } else {
+      const expCount = count || finalExps.length;
+      query = `Pilar: ${pEs} (${expCount} ${expCount === 1 ? 'experimento' : 'experimentos'})`;
+    }
   } else if (!query && detectedConditions) {
     const parts = [];
     if (detectedConditions.oxygen_percentage != null) parts.push(`O₂: ${detectedConditions.oxygen_percentage}%`);
@@ -488,11 +483,11 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
     detectedConditions,
     experiments: isStrictlyInvestigations ? [] : finalExps,
     experimentIds: isStrictlyInvestigations ? [] : finalExpIds,
-    investigations: Array.from(invCodeSet), // Array de strings: ['PSI-101', 'PSI-102', ...]
+    investigations: Array.from(canonicalInvSet), // Array de strings canónicos: ['PSI-101', 'PSI-102', ...]
     investigationDetails: Object.values(investigationMap),
     pillar: pillar || null,
     tier: tier || null,
-    count: isStrictlyInvestigations ? explicitInvs.length : (count || finalExps.length),
+    count: isStrictlyInvestigations ? canonicalInvSet.size : (count || finalExps.length),
     exact_count_mode: exactCountMode || Boolean(count),
     is_investigations_request: isStrictlyInvestigations,
     target_type: isStrictlyInvestigations ? 'investigations' : 'experiments',

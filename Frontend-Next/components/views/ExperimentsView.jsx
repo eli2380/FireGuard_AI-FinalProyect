@@ -150,26 +150,28 @@ export default function ExperimentsView({ embedded = false } = {}) {
         const expList = curieFilter.experiments || [];
         const invList = curieFilter.investigations || [];
 
-        if (expIds.length > 0 || expList.length > 0 || invList.length > 0) {
+        if (expIds.length > 0 || expList.length > 0) {
           const expNameUp = String(exp.name || exp.id || '').toUpperCase();
-          const expInvUp = String(exp.investigation || '').toUpperCase();
 
           const matchesId = expIds.some((id) => {
             const idUp = String(id).toUpperCase();
-            return expNameUp.includes(idUp) || idUp.includes(expNameUp);
+            return expNameUp === idUp || expNameUp.includes(idUp) || idUp.includes(expNameUp);
           });
 
           const matchesExpObj = expList.some((e) => {
             const eName = String(e.experiment_name || e.name || e.id || '').toUpperCase();
-            return eName && (expNameUp.includes(eName) || eName.includes(expNameUp));
+            return eName && (expNameUp === eName || expNameUp.includes(eName) || eName.includes(expNameUp));
           });
 
+          if (!matchesId && !matchesExpObj) return false;
+        } else if (invList.length > 0) {
+          const expInvUp = String(exp.investigation || '').toUpperCase();
           const matchesInv = invList.some((inv) => {
             const invUp = String(typeof inv === 'string' ? inv : (inv?.id || inv?.name || '')).toUpperCase();
             return invUp && (expInvUp.includes(invUp) || invUp.includes(expInvUp));
           });
 
-          if (!matchesId && !matchesExpObj && !matchesInv) return false;
+          if (!matchesInv) return false;
         }
       }
 

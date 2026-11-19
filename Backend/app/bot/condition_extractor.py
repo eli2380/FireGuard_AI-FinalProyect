@@ -501,14 +501,16 @@ def is_career_or_discipline_connection_requested(question: str) -> bool:
 def is_investigation_classification_inquiry(text: str) -> Optional[dict[str, Any]]:
     """
     Detecta si el usuario pregunta en qué prioridad, tier o pilar de seguridad se clasifica
-    una investigación específica (o la investigación anafórica activa en la conversación).
+    una investigación específica o un conjunto de investigaciones consultadas/activas.
+    Soporta formas singulares y plurales (ej. "se clasifica" / "se clasifican", "esta investigación" / "estas investigaciones").
     Ejemplos:
       - "¿En qué prioridad y Pilar se clasifica a esta investigación?"
-      - "¿A qué pilar pertenece esta investigación?"
+      - "¿En qué nivel de prioridad y Pilar se clasifican estas investigaciones?"
+      - "¿A qué pilar pertenecen estas investigaciones?"
+      - "¿Cuáles son las prioridades y pilares de estas investigaciones?"
       - "¿Cuál es la prioridad de esta investigación?"
       - "¿En qué pilar está SAME-R?"
-      - "¿Cuál es su nivel de prioridad y su pilar?"
-      - "What priority and pillar is this investigation classified under?"
+      - "What priority and pillar are these investigations classified under?"
     """
     if not text:
         return None
@@ -517,30 +519,32 @@ def is_investigation_classification_inquiry(text: str) -> Optional[dict[str, Any
 
     pats = [
         # Español
-        r"\b(?:en\s+qu[eé]|a\s+qu[eé]|cu[aá]l\s+es\s+(?:el|la|su)?|qu[eé])\s+(?:nivel\s+de\s+)?(?:prioridad|pilar|clasificaci[oó]n|categor[ií]a|ranking|score|puntuaci[oó]n)\b.*?\b(?:se\s+clasifica|pertenece|est[aá]|corresponde|tiene|ubica|encuentra|asigna)\b",
+        r"\b(?:en\s+qu[eé]|a\s+qu[eé]|cu[aá]l(?:es)?\s+(?:es|son)\s+(?:el|la|los|las|su|sus)?|qu[eé])\s+(?:nivel(?:es)?\s+de\s+)?(?:prioridad(?:es)?|pilar(?:es)?|clasificaci[oó]n(?:es)?|categor[ií]a(?:s)?|ranking(?:s)?|score(?:s)?|puntuaci[oó]n(?:es)?)\b.*?\b(?:se\s+clasifica[n]?|pertenece[n]?|est[aá][n]?|corresponde[n]?|tiene[n]?|ubica[n]?|encuentra[n]?|asigna[n]?)\b",
+        r"\ben\s+qu[eé]\s+(?:nivel(?:es)?\s+de\s+)?(?:prioridad\s+(?:y\s+)?pilar|pilar\s+(?:y\s+)?prioridad)\b.*?\b(?:se\s+clasifica[n]?|pertenece[n]?|est[aá][n]?|corresponde[n]?|tiene[n]?|ubica[n]?|encuentra[n]?)\b",
         r"\ben\s+qu[eé]\s+(?:prioridad\s+(?:y\s+)?pilar|pilar\s+(?:y\s+)?prioridad)\b",
-        r"\b(?:a\s+qu[eé]|en\s+qu[eé])\s+(?:pilar|prioridad|categor[ií]a)\s+(?:pertenece|corresponde|se\s+asigna|se\s+clasifica|se\s+ubica|est[aá])\b",
-        r"\bqu[eé]\s+(?:prioridad|pilar)\s+tiene\s+(?:esta|esa|la)?\s*(?:investigaci[oó]n)?\b",
-        r"\bc[oó]mo\s+est[aá]\s+clasificada?\s+(?:esta|esa|dicha|la)\s+investigaci[oó]n\b",
-        r"\bcu[aá]l\s+es\s+(?:su\s+pilar|su\s+prioridad|su\s+nivel\s+de\s+prioridad|su\s+clasificaci[oó]n)\b",
-        r"\bcu[aá]l\s+es\s+(?:el\s+pilar|la\s+prioridad|el\s+nivel\s+de\s+prioridad|el\s+ranking)\s+(?:de\s+)?(?:esta\s+investigaci[oó]n|esa\s+investigaci[oó]n|dicha\s+investigaci[oó]n|[a-z0-9_-]+)\b",
+        r"\b(?:a\s+qu[eé]|en\s+qu[eé])\s+(?:pilar(?:es)?|prioridad(?:es)?|categor[ií]a(?:s)?)\s+(?:pertenece[n]?|corresponde[n]?|se\s+asigna[n]?|se\s+clasifica[n]?|se\s+ubica[n]?|est[aá][n]?)\b",
+        r"\bqu[eé]\s+(?:prioridad|pilar)\s+tiene[n]?\s+(?:esta|esa|estas|esas|dicha|dichas|la|las)?\s*(?:investigaci[oó]n|investigaciones)?\b",
+        r"\bc[oó]mo\s+est[aá][n]?\s+clasificada?s?\s+(?:esta|esa|estas|esas|dicha|dichas|la|las)?\s*(?:investigaci[oó]n|investigaciones)?\b",
+        r"\bcu[aá]l(?:es)?\s+es\s+(?:su\s+pilar|su\s+prioridad|su\s+nivel\s+de\s+prioridad|su\s+clasificaci[oó]n)\b",
+        r"\bcu[aá]les\s+son\s+(?:sus\s+pilares|sus\s+prioridades|los\s+pilares|las\s+prioridades|sus\s+niveles|sus\s+clasificaciones)\b",
+        r"\bcu[aá]l(?:es)?\s+(?:es|son)\s+(?:el\s+pilar|la\s+prioridad|el\s+nivel\s+de\s+prioridad|el\s+ranking|los\s+pilares|las\s+prioridades)\s+(?:de\s+)?(?:esta|esa|estas|esas|dicha|dichas|las)?\s*(?:investigaci[oó]n|investigaciones|[a-z0-9_-]+)\b",
         # Inglés
-        r"\b(?:what|which)\s+(?:priority|pillar|tier|rank|classification)\b.*?\b(?:classified|belong|under|is\s+this|assigned)\b",
-        r"\b(?:what|which)\s+(?:is\s+the|is\s+its)\s+(?:priority|pillar|ranking|tier|classification)\b",
-        r"\bwhat\s+is\s+the\s+(?:priority|pillar|tier|rank)\s+of\s+[a-z0-9_-]+\b",
-        r"\b(?:what|which)\s+pillar\s+(?:and|&)\s+priority\b",
-        r"\b(?:what|which)\s+priority\s+(?:and|&)\s+pillar\b",
-        r"\b(?:which\s+pillar|what\s+priority)\s+does\s+(?:this|that)\s+investigation\s+belong\s+to\b"
+        r"\b(?:what|which)\s+(?:priority|pillar|tier|rank|classification)s?\b.*?\b(?:classified|belong|under|is\s+this|are\s+these|assigned)\b",
+        r"\b(?:what|which)\s+(?:is|are)\s+(?:the|its|their)\s+(?:priority|pillar|ranking|tier|classification)s?\b",
+        r"\bwhat\s+(?:is|are)\s+the\s+(?:priority|pillar|tier|rank)s?\s+of\s+[a-z0-9_-]+\b",
+        r"\b(?:what|which)\s+pillar(?:s)?\s+(?:and|&)\s+priority\b",
+        r"\b(?:what|which)\s+priority\s+(?:and|&)\s+pillar(?:s)?\b",
+        r"\b(?:which\s+pillar|what\s+priority)\s+do(?:es)?\s+(?:this|that|these|those)\s+investigations?\s+belong\s+to\b"
     ]
 
     matched = any(bool(re.search(p, t)) for p in pats)
     if not matched:
         return None
 
-    # Excluir preguntas generales sobre el funcionamiento de la plataforma si no mencionan una investigación
+    # Excluir preguntas generales sobre el funcionamiento de la plataforma si no mencionan investigaciones
     is_general_platform = bool(
         re.search(r"\b(?:c[oó]mo\s+funciona\s+(?:el\s+nivel\s+de\s+)?prioridad|qu[eé]\s+es\s+(?:el\s+)?pilar|qu[eé]\s+significan?\s+los\s+(?:3\s+)?pilares|qu[eé]\s+son\s+los\s+pilares)\b", t)
-    ) and not bool(re.search(r"\b(?:esta|esa|dicha|misma|this|that)\s+(?:investigaci[oó]n|investigation|misi[oó]n|project)\b", t))
+    ) and not bool(re.search(r"\b(?:esta|esa|estas|esas|dicha|dichas|misma|mismas|this|that|these|those)\s+(?:investigaci[oó]n|investigaciones|investigation|investigations|misi[oó]n|misiones|project|projects)\b", t))
 
     if is_general_platform:
         return None
@@ -552,8 +556,14 @@ def is_investigation_classification_inquiry(text: str) -> Optional[dict[str, Any
         wants_priority = True
 
     is_anaphoric = bool(
-        re.search(r"\b(?:esta|esa|dicha|misma|ella|this|that|it)\b", t) or
-        re.search(r"\b(?:su|its)\s+(?:pilar|pillar|prioridad|priority|clasificaci[oó]n|classification)\b", t)
+        re.search(r"\b(?:esta|esa|estas|esas|dicha|dichas|misma|mismas|ella|ellas|ambas|this|that|these|those|it|them)\b", t) or
+        re.search(r"\b(?:su|sus|its|their)\s+(?:pilar|pillar|prioridad|priority|clasificaci[oó]n|classification)s?\b", t)
+    )
+
+    is_plural = bool(
+        re.search(r"\b(?:estas|esas|dichas|ambas|las|todas|these|those|both|all)\s+(?:investigaciones|pruebas|misiones|investigations|projects)?\b", t) or
+        re.search(r"\b(?:sus|their)\s+(?:pilares|prioridades|niveles|clasificaciones|pillars|priorities)\b", t) or
+        re.search(r"\b(?:se\s+clasifican|pertenecen|est[aá]n|corresponden|tienen|are\s+classified)\b", t)
     )
 
     explicit_inv = None
@@ -570,6 +580,7 @@ def is_investigation_classification_inquiry(text: str) -> Optional[dict[str, Any
         "wants_pillar": wants_pillar,
         "wants_priority": wants_priority,
         "is_anaphoric": is_anaphoric,
+        "is_plural": is_plural,
         "explicit_inv_name": explicit_inv[0] if explicit_inv else None,
         "explicit_psi_id": explicit_inv[1] if explicit_inv else None
     }
@@ -582,6 +593,11 @@ def is_pillars_explanation_request(text: str) -> bool:
         return False
 
     t = normalize_speech_query(text).lower()
+
+    # Si se refiere a investigaciones (esta, estas, su, etc.), NO es la explicación genérica de la plataforma
+    if re.search(r"\b(?:esta|esa|estas|esas|dicha|dichas|ambas|las|su|sus|cada)\s+(?:investigaci[oó]n|investigaciones|proyecto|proyectos|misi[oó]n|misiones)\b", t):
+        return False
+
     # Casos explícitos: "qué es pilar", "qué significa pilar", "eso de pilar", "supresión detección y lo otro", "pilares de seguridad"
     if re.search(r"\b(?:qu[eé]\s+es|qu[eé]\s+significa|c[oó]mo\s+es|expl[ií]came|cu[eé]ntame|eso\s+de|qu[eé]\s+quiere\s+decir)\s+(?:eso\s+del?\s+)?pilare?s?\b", t):
         return True
@@ -597,8 +613,9 @@ def is_pillars_explanation_request(text: str) -> bool:
         return True
     if re.search(r"\bpilares?\s+de\s+seguridad\b", t):
         return True
-    if "pilar" in t and any(w in t for w in ["significa", "qué es", "que es", "lado", "prioridad", "supresión", "supresion", "detección", "deteccion", "prevención", "prevencion", "lo otro", "otro", "contiene"]):
+    if "pilar" in t and any(w in t for w in ["significa", "qué es", "que es", "lado", "supresión", "supresion", "detección", "deteccion", "prevención", "prevencion", "lo otro", "otro", "contiene"]):
         return True
+    return False
     return False
 
 
@@ -1032,8 +1049,8 @@ def detect_inter_investigation_comparison(text: str) -> tuple[bool, list[str], s
     Retorna (is_inter_comparison, detected_inv_names, comparison_mode)
     donde comparison_mode puede ser:
     - 'EXPLICIT_MULTIPLE': Cuando se nombran 2 o más investigaciones explícitamente (ej. BASS-II vs BRE).
-    - 'CONTRAST_DIFFERENT': Cuando se pide comparar la investigación actual con una diferente / otra / distinta.
-    - 'CONTRAST_ALL': Cuando se pide comparar la investigación actual con las demás / otras / el resto.
+    - 'CONTRAST_ALL': Cuando se pide comparar la investigación actual con otra/otras/las demás/el resto/una diferente
+                      (comparativa general frente al catálogo de NASA PSI).
     - 'NONE': No es comparativa entre diferentes investigaciones.
     """
     if not text:
@@ -1053,26 +1070,22 @@ def detect_inter_investigation_comparison(text: str) -> tuple[bool, list[str], s
     if len(inv_names) >= 2 and (has_comparison_keywords or has_join_keywords):
         return True, inv_names, "EXPLICIT_MULTIPLE"
 
-    # 2. ¿Pide comparar con 'las otras' / 'las demás' / 'el resto'?
-    is_compare_all = bool(
-        re.search(r"\b(?:diferencia|diferencias|compar\w*|versus|vs|frente\s+a|contraste)\b.*?\b(?:entre\s+esta\s+investigaci[oó]n\s+y\s+las\s+otras|con\s+las\s+otras|con\s+las\s+dem[aá]s|con\s+el\s+resto|de\s+las\s+otras|de\s+las\s+dem[aá]s)\b", q_lower) or
-        re.search(r"\bcu[aá]l\s+es\s+la\s+diferencia\s+entre\s+esta\s+investigaci[oó]n\s+y\s+las\s+otras\b", q_lower) or
-        re.search(r"\b(?:esta\s+investigaci[oó]n|esta)\s+(?:y|con|frente\s+a|vs)\s+(?:las\s+otras|las\s+dem[aá]s|el\s+resto)\b", q_lower) or
-        re.search(r"\bcomparar?\s+(?:esta\s+investigaci[oó]n\s+)?con\s+las\s+dem[aá]s\b", q_lower)
-    )
-    if is_compare_all:
-        return True, inv_names, "CONTRAST_ALL"
-
-    # 3. ¿Pide comparar con 'una diferente' / 'otra investigación' / 'una distinta'?
-    is_compare_diff = bool(
-        re.search(r"\b(?:entre\s+esta\s+investigaci[oó]n\s+y|esta\s+investigaci[oó]n\s+(?:y|con|frente\s+a|vs)|esta\s+(?:y|con))\s+(?:una\s+diferente|una\s+distinta|otra\s+diferente|otra\s+distinta|otra\s+investigaci[oó]n|otra\s+misi[oó]n|otra)\b", q_lower) or
+    # 2. ¿Pide comparar / contrastar la investigación actual con otra / otras / las demás / el resto / una diferente?
+    is_contrast_others = bool(
+        re.search(r"\b(?:entre\s+esta(?:\s+investigaci[oó]n)?\s+y\s+(?:otra[s]?|las\s+otra[s]?|las\s+dem[aá]s|el\s+resto|una\s+diferente|una\s+distinta))\b", q_lower) or
+        re.search(r"\b(?:con|de|frente\s+a|vs)\s+(?:otra[s]?|las\s+otra[s]?|las\s+dem[aá]s|el\s+resto|una\s+diferente|una\s+distinta)(?:\s+investigaci[oó]n|\s+investigaciones)?\b", q_lower) or
+        re.search(r"\b(?:esta(?:\s+investigaci[oó]n)?\s+(?:y|con|frente\s+a|vs)\s+(?:otra[s]?|las\s+otra[s]?|las\s+dem[aá]s|el\s+resto|una\s+diferente|una\s+distinta))\b", q_lower) or
+        re.search(r"\b(?:diferencia[s]?|compar\w*)\s+(?:entre\s+)?esta(?:\s+investigaci[oó]n)?\s+(?:y\s+)?(?:otra[s]?|las\s+dem[aá]s|las\s+otras)(?:\s+investigaci[oó]n|\s+investigaciones)?\b", q_lower) or
+        re.search(r"\bcu[aá]l\s+es\s+la\s+diferencia\s+entre\s+esta(?:\s+investigaci[oó]n)?\s+y\s+(?:las\s+otras|las\s+dem[aá]s|otra[s]?|el\s+resto)\b", q_lower) or
+        re.search(r"\bcomparar?\s+(?:esta\s+investigaci[oó]n\s+)?con\s+(?:las\s+dem[aá]s|las\s+otras|otra[s]?|el\s+resto|una\s+diferente)\b", q_lower) or
         re.search(r"\b(?:gr[aá]fica\s+comparativa|comparativa|compara|comparar)\s+(?:entre\s+esta\s+investigaci[oó]n\s+y\s+una\s+diferente|con\s+otra\s+investigaci[oó]n|con\s+una\s+diferente|con\s+otra\s+distinta|con\s+otra)\b", q_lower) or
-        re.search(r"\b(?:y|con|frente\s+a|vs)\s+(?:una\s+diferente|una\s+distinta|otra\s+investigaci[oó]n)\b", q_lower) or
-        re.search(r"\bcompara\s+(?:esta\s+investigaci[oó]n\s+)?con\s+otra\b", q_lower) or
         re.search(r"\b(?:diferencia|diferencias)\s+con\s+otra\s+investigaci[oó]n\b", q_lower)
     )
-    if is_compare_diff:
-        return True, inv_names, "CONTRAST_DIFFERENT"
+
+    if has_comparison_keywords and is_contrast_others:
+        return True, inv_names, "CONTRAST_ALL"
+
+    return False, inv_names, "NONE"
 
     return False, inv_names, "NONE"
 

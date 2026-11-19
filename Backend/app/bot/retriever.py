@@ -179,10 +179,11 @@ def build_chart_payload(
                     notes=f"Combustible: {ev.key_variables.get('fuel')}, Gravedad: {ev.key_variables.get('gravity_level')}"
                 )
             )
+        chart_title = f"Comparativa de Ensayos: {conditions.investigation}" if conditions.investigation else "Comparativa de Ensayos Relevantes de la NASA"
         return UIAction(
             action_type="SHOW_CHART",
             chart_type="BAR_COMPARISON",
-            title="Comparativa de Ensayos Relevantes de la NASA",
+            title=chart_title,
             description="Muestra los niveles de oxígeno (% O2), presión de cámara (kPa) y desenlace de llama observados.",
             x_label="Experimento NASA",
             y_label="Oxígeno (% O2)",

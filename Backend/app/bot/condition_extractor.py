@@ -498,10 +498,87 @@ def is_career_or_discipline_connection_requested(question: str) -> bool:
     return False
 
 
+def is_investigation_classification_inquiry(text: str) -> Optional[dict[str, Any]]:
+    """
+    Detecta si el usuario pregunta en qué prioridad, tier o pilar de seguridad se clasifica
+    una investigación específica (o la investigación anafórica activa en la conversación).
+    Ejemplos:
+      - "¿En qué prioridad y Pilar se clasifica a esta investigación?"
+      - "¿A qué pilar pertenece esta investigación?"
+      - "¿Cuál es la prioridad de esta investigación?"
+      - "¿En qué pilar está SAME-R?"
+      - "¿Cuál es su nivel de prioridad y su pilar?"
+      - "What priority and pillar is this investigation classified under?"
+    """
+    if not text:
+        return None
+
+    t = normalize_speech_query(text).lower()
+
+    pats = [
+        # Español
+        r"\b(?:en\s+qu[eé]|a\s+qu[eé]|cu[aá]l\s+es\s+(?:el|la|su)?|qu[eé])\s+(?:nivel\s+de\s+)?(?:prioridad|pilar|clasificaci[oó]n|categor[ií]a|ranking|score|puntuaci[oó]n)\b.*?\b(?:se\s+clasifica|pertenece|est[aá]|corresponde|tiene|ubica|encuentra|asigna)\b",
+        r"\ben\s+qu[eé]\s+(?:prioridad\s+(?:y\s+)?pilar|pilar\s+(?:y\s+)?prioridad)\b",
+        r"\b(?:a\s+qu[eé]|en\s+qu[eé])\s+(?:pilar|prioridad|categor[ií]a)\s+(?:pertenece|corresponde|se\s+asigna|se\s+clasifica|se\s+ubica|est[aá])\b",
+        r"\bqu[eé]\s+(?:prioridad|pilar)\s+tiene\s+(?:esta|esa|la)?\s*(?:investigaci[oó]n)?\b",
+        r"\bc[oó]mo\s+est[aá]\s+clasificada?\s+(?:esta|esa|dicha|la)\s+investigaci[oó]n\b",
+        r"\bcu[aá]l\s+es\s+(?:su\s+pilar|su\s+prioridad|su\s+nivel\s+de\s+prioridad|su\s+clasificaci[oó]n)\b",
+        r"\bcu[aá]l\s+es\s+(?:el\s+pilar|la\s+prioridad|el\s+nivel\s+de\s+prioridad|el\s+ranking)\s+(?:de\s+)?(?:esta\s+investigaci[oó]n|esa\s+investigaci[oó]n|dicha\s+investigaci[oó]n|[a-z0-9_-]+)\b",
+        # Inglés
+        r"\b(?:what|which)\s+(?:priority|pillar|tier|rank|classification)\b.*?\b(?:classified|belong|under|is\s+this|assigned)\b",
+        r"\b(?:what|which)\s+(?:is\s+the|is\s+its)\s+(?:priority|pillar|ranking|tier|classification)\b",
+        r"\bwhat\s+is\s+the\s+(?:priority|pillar|tier|rank)\s+of\s+[a-z0-9_-]+\b",
+        r"\b(?:what|which)\s+pillar\s+(?:and|&)\s+priority\b",
+        r"\b(?:what|which)\s+priority\s+(?:and|&)\s+pillar\b",
+        r"\b(?:which\s+pillar|what\s+priority)\s+does\s+(?:this|that)\s+investigation\s+belong\s+to\b"
+    ]
+
+    matched = any(bool(re.search(p, t)) for p in pats)
+    if not matched:
+        return None
+
+    # Excluir preguntas generales sobre el funcionamiento de la plataforma si no mencionan una investigación
+    is_general_platform = bool(
+        re.search(r"\b(?:c[oó]mo\s+funciona\s+(?:el\s+nivel\s+de\s+)?prioridad|qu[eé]\s+es\s+(?:el\s+)?pilar|qu[eé]\s+significan?\s+los\s+(?:3\s+)?pilares|qu[eé]\s+son\s+los\s+pilares)\b", t)
+    ) and not bool(re.search(r"\b(?:esta|esa|dicha|misma|this|that)\s+(?:investigaci[oó]n|investigation|misi[oó]n|project)\b", t))
+
+    if is_general_platform:
+        return None
+
+    wants_pillar = bool(re.search(r"\bpilar\w*|pillar\w*\b", t))
+    wants_priority = bool(re.search(r"\b(?:prioridad\w*|priority|ranking|tier|score|puntuaci[oó]n|nivel|level)\b", t))
+    if not wants_pillar and not wants_priority:
+        wants_pillar = True
+        wants_priority = True
+
+    is_anaphoric = bool(
+        re.search(r"\b(?:esta|esa|dicha|misma|ella|this|that|it)\b", t) or
+        re.search(r"\b(?:su|its)\s+(?:pilar|pillar|prioridad|priority|clasificaci[oó]n|classification)\b", t)
+    )
+
+    explicit_inv = None
+    for kw, (inv_name, psi_code, _) in sorted(
+        [(k, v) for k, v in NASA_PSI_PROJECTS.items() if not k.isdigit()],
+        key=lambda x: len(x[0]),
+        reverse=True
+    ):
+        if re.search(r"\b" + re.escape(kw) + r"\b", t):
+            explicit_inv = (inv_name, psi_code)
+            break
+
+    return {
+        "wants_pillar": wants_pillar,
+        "wants_priority": wants_priority,
+        "is_anaphoric": is_anaphoric,
+        "explicit_inv_name": explicit_inv[0] if explicit_inv else None,
+        "explicit_psi_id": explicit_inv[1] if explicit_inv else None
+    }
+
+
 def is_pillars_explanation_request(text: str) -> bool:
     """Detecta si el usuario pregunta qué es o qué significa un Pilar de Seguridad (Prevención, Detección, Supresión)."""
-    # Si la consulta solicita listar, ver o detallar investigaciones del pilar (ej. "muéstrame 3 de ellas"), NO es una definición genérica de pilares
-    if is_pillar_investigations_request(text):
+    # Si la consulta solicita listar, ver o detallar investigaciones del pilar, o la clasificación de una investigación, NO es una definición genérica de pilares
+    if is_pillar_investigations_request(text) or is_investigation_classification_inquiry(text):
         return False
 
     t = normalize_speech_query(text).lower()
@@ -823,8 +900,8 @@ def is_priority_explanation_request(text: str) -> bool:
     """Detecta si el usuario pregunta conceptualmente sobre el Nivel de Prioridad (#1 al #24), Core Flight, o cálculo de ranking."""
     if not text:
         return False
-    # Si la consulta solicita investigaciones de un nivel de prioridad, NO es una explicación
-    if detect_tier_investigations_request(text):
+    # Si la consulta solicita investigaciones de un nivel de prioridad o la clasificación de una investigación, NO es una explicación
+    if detect_tier_investigations_request(text) or is_investigation_classification_inquiry(text):
         return False
 
     t = normalize_speech_query(text).lower()
@@ -1009,6 +1086,7 @@ def extract_user_intents(question: str) -> dict[str, Any]:
         "is_inter_investigation_comparison": is_inter_comp,
         "inter_comparison_invs": comp_invs,
         "inter_comparison_mode": comp_mode,
+        "investigation_classification_inquiry": is_investigation_classification_inquiry(question),
         "is_each_investigation_experiment_request": is_each_investigation_experiment_request(question),
         "pillar_experiments_request": detect_pillar_experiments_request(question),
         "pillar_investigations_request": is_pillar_investigations_request(question),

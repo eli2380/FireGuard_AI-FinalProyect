@@ -40,6 +40,7 @@ from app.bot.gemini_client import (
     get_investigation_pedagogical_info
 )
 from app.bot.rag_persona_engine import resolve_persona_from_area
+from app.bot.nasa_catalog import get_investigation_catalog_info
 
 # Cache de sesiones en memoria (para persistencia ágil de la interacción de voz y texto)
 ACTIVE_SESSIONS: dict[str, dict[str, Any]] = {}
@@ -1348,7 +1349,8 @@ def ask_fireguard_assistant(
     # 1.1 Resolución de anáfora contextual para investigación previa
     # Anáfora válida ÚNICAMENTE si no es una consulta de pilar, de nivel de prioridad ni una solicitud distributiva ("de cada una")
     q_low = request.question.lower()
-    is_pillar_query = bool(
+    is_clf_query = bool(intents.get("investigation_classification_inquiry"))
+    is_pillar_query = not is_clf_query and bool(
         intents.get("pillar_experiments_request") or
         intents.get("pillar_investigations_request") or
         conditions.safety_pillar or
@@ -1361,6 +1363,7 @@ def ask_fireguard_assistant(
     is_anaphora_inv = False
     if not is_pillar_query and not is_tier_query and not is_each_inv_query and not is_inter_inv_comp:
         is_anaphora_inv = bool(
+            is_clf_query or
             re.search(r"\b(?:de\s+)?(?:la\s+|esa\s+|esta\s+|dicha\s+)?investigaci[oó]n\s+(?:que\s+me\s+)?(?:mencionaste|hablaste|dijiste|explicaste|presentaste|describiste)\b", q_low) or
             re.search(r"\b(?:de\s+)?(?:esa|esta|dicha)\s+(?:investigaci[oó]n|misi[oó]n|prueba|serie|campa[ñn]a)\b", q_low) or
             re.search(r"\b(?:de\s+)?(?:lo\s+que|la\s+que)\s+(?:me\s+)?(?:mencionaste|hablaste|dijiste|explicaste)\b", q_low) or
@@ -1461,6 +1464,125 @@ def ask_fireguard_assistant(
             "applied_persona": resp.applied_persona
         })
         return resp
+
+    # Manejo A.-0.5: Consulta de Clasificación (Nivel de Prioridad y/o Pilar) de una Investigación Específica
+    # (ej. "¿En qué prioridad y Pilar se clasifica a esta investigación?", "¿A qué pilar pertenece esta investigación?", "¿Cuál es la prioridad de SAME-R?")
+    if is_clf_query:
+        clf_dict = intents.get("investigation_classification_inquiry") or {}
+        target_inv_id = (
+            clf_dict.get("explicit_psi_id") or
+            clf_dict.get("explicit_inv_name") or
+            conditions.investigation_psi_id or
+            conditions.investigation or
+            session.get("last_investigation_psi_id") or
+            session.get("last_investigation") or
+            session.get("last_investigation_name") or
+            "PSI-101"
+        )
+
+        catalog_info = get_investigation_catalog_info(target_inv_id)
+        if not catalog_info and session.get("last_investigation"):
+            catalog_info = get_investigation_catalog_info(session.get("last_investigation"))
+
+        if catalog_info:
+            inv_code = catalog_info["code"]
+            inv_id = catalog_info["id"]
+            inv_name = catalog_info["name"]
+            priority_rank = catalog_info["priority_rank"]
+            priority_score = catalog_info["priority_score"]
+            priority_tier_es = catalog_info["priority_tier_es"]
+            priority_tier_en = catalog_info["priority_tier_en"]
+            safety_pillar_es = catalog_info["safety_pillar_es"]
+            safety_pillar_en = catalog_info["safety_pillar_en"]
+            platform_es = catalog_info["platform_es"]
+            platform_en = catalog_info["platform_en"]
+            fuel_category_es = catalog_info["fuel_category_es"]
+            fuel_category_en = catalog_info["fuel_category_en"]
+            why_priority_es = catalog_info["why_priority_es"]
+            why_priority_en = catalog_info["why_priority_en"]
+            why_pillar_es = catalog_info["why_pillar_es"]
+            why_pillar_en = catalog_info["why_pillar_en"]
+            key_findings_es = catalog_info["key_findings_es"]
+
+            if language == "es":
+                plain_answer = (
+                    f"### 🛰️ Clasificación Oficial de **{inv_code}** ({inv_id}) en NASA PSI\n\n"
+                    f"De acuerdo con los registros científicos oficiales de la NASA, la investigación **{inv_name}** se clasifica bajo los siguientes criterios objetivos:\n\n"
+                    f"* **Nivel de Prioridad:** **{priority_tier_es}** (Ranking **#{priority_rank}** de las 24 investigaciones de la NASA) | **Puntuación de Relevancia:** **{priority_score} / 100 puntos**.\n"
+                    f"  - *Fundamento Científico:* {why_priority_es}\n\n"
+                    f"* **Pilar de Seguridad:** **{safety_pillar_es}**.\n"
+                    f"  - *Misión y Alcance:* {why_pillar_es}\n\n"
+                    f"* **Plataforma y Hardware de Vuelo:** {platform_es}.\n"
+                    f"* **Materiales / Combustibles Evaluados:** {fuel_category_es}.\n"
+                    f"* **Hallazgo Clave de Seguridad Espacial:** {key_findings_es}\n\n"
+                    f"¿Deseas que analicemos algún ensayo cuantitativo específico de **{inv_code}** o prefieres contrastarlo con otra investigación del catálogo?"
+                )
+                voice_text = (
+                    f"La investigación {inv_code} ({inv_id}) se clasifica en {priority_tier_es}, ocupando el puesto #{priority_rank} del ranking oficial de la NASA, "
+                    f"y pertenece al pilar de {safety_pillar_es}."
+                )
+            else:
+                plain_answer = (
+                    f"### 🛰️ Official Classification for **{inv_code}** ({inv_id}) in NASA PSI\n\n"
+                    f"According to NASA's official scientific catalog, investigation **{inv_name}** is classified as follows:\n\n"
+                    f"* **Priority Level:** **{priority_tier_en}** (Rank **#{priority_rank}** of 24 NASA PSI investigations) | **Relevance Score:** **{priority_score} / 100 points**.\n"
+                    f"  - *Scientific Rationale:* {why_priority_en}\n\n"
+                    f"* **Safety Pillar:** **{safety_pillar_en}**.\n"
+                    f"  - *Pillar Scope:* {why_pillar_en}\n\n"
+                    f"* **Flight Platform & Hardware:** {platform_en}.\n"
+                    f"* **Materials & Fuel Evaluated:** {fuel_category_en}.\n\n"
+                    f"Would you like to examine specific quantitative trials from **{inv_code}** or compare it against another investigation in the catalog?"
+                )
+                voice_text = (
+                    f"Investigation {inv_code} ({inv_id}) is categorized under {priority_tier_en}, holding rank #{priority_rank} in the NASA catalog, "
+                    f"and belongs to the {safety_pillar_en} pillar."
+                )
+
+            resp = AssistantAskResponse(
+                session_id=session_id,
+                language=language,
+                user_area=user_area,
+                question=request.question,
+                detected_conditions=conditions,
+                active_filters={
+                    "investigation": inv_code,
+                    "investigation_id": inv_id,
+                    "safety_pillar": catalog_info["safety_pillar"],
+                    "priority_rank": priority_rank
+                },
+                sufficiency_status="SUFFICIENT",
+                confidence="HIGH",
+                overall_match_percentage=100,
+                plain_language_answer=plain_answer,
+                voice_text=voice_text,
+                technical_view=f"Clasificación jerárquica de {inv_name}: {priority_tier_es}, Pilar {catalog_info['safety_pillar']}, Puntuación {priority_score}/100.",
+                outcome_tendency="observed",
+                matched_evidence_ids=[],
+                evidence_used=[],
+                ui_action=None,
+                research_ideas=[],
+                claims=[],
+                document_citations=[],
+                knowledge_gaps=[],
+                weaknesses_and_strengthening=[],
+                model_used="FIREGUARD-ClassificationEngine",
+                applied_persona="Margaret Hamilton - Asistente Científica de la NASA",
+                fallback_occurred=False,
+                models_attempted=[]
+            )
+
+            session["last_investigation"] = inv_code
+            session["last_investigation_psi_id"] = inv_id
+            session["last_investigation_name"] = inv_name
+            session["last_response"] = resp
+            session["history"].append({
+                "sender": "bot",
+                "text": resp.plain_language_answer,
+                "voice_text": resp.voice_text,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "applied_persona": resp.applied_persona
+            })
+            return resp
 
     # Manejo A.-1: Comparativa entre Diferentes Investigaciones de NASA PSI (Inter-Investigation Comparison)
     # (ej. "Haz una gráfica comparativa entre esta investigación y una diferente", "¿Cuál es la diferencia entre esta investigación y las otras?", "Compara BASS-II y BRE")

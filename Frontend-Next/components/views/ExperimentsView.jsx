@@ -695,6 +695,7 @@ export default function ExperimentsView({ embedded = false } = {}) {
                       onClick={(e) => {
                         e.stopPropagation();
                         const query = `Explícame el ensayo ${exp.name} de ${exp.investigation} con combustible ${exp.fuel} a ${exp.o2}% de O2 y desenlace ${exp.outcome}.`;
+                        sessionStorage.setItem('fg_initial_scenario', query);
                         if (typeof window !== 'undefined') {
                           window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query, preserveCatalog: true, isConsultation: true } }));
                         }
@@ -717,6 +718,31 @@ export default function ExperimentsView({ embedded = false } = {}) {
                     >
                       <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '18px', height: '18px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center' }} />
                       Preguntar a Margaret
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        sessionStorage.setItem('fg_sim_experiment', JSON.stringify(exp));
+                        go('sim3d');
+                      }}
+                      style={{
+                        padding: '8px 12px',
+                        background: 'linear-gradient(135deg, rgba(255, 122, 46, 0.2) 0%, rgba(255, 77, 0, 0.3) 100%)',
+                        border: '1px solid #ff7a2e',
+                        borderRadius: '8px',
+                        color: '#ff9a4a',
+                        fontWeight: 600,
+                        fontSize: '12px',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                      }}
+                      title="Ver llama 3D de este ensayo con sus variables reales"
+                    >
+                      🔥 Simular 3D
                     </button>
 
                     <button
@@ -884,11 +910,36 @@ export default function ExperimentsView({ embedded = false } = {}) {
               <button
                 type="button"
                 onClick={() => {
+                  sessionStorage.setItem('fg_sim_experiment', JSON.stringify(detailExp));
+                  setDetailExp(null);
+                  go('sim3d');
+                }}
+                style={{
+                  padding: '10px 18px',
+                  background: 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)',
+                  color: '#ffffff',
+                  border: '1px solid #fb923c',
+                  borderRadius: '10px',
+                  fontWeight: 600,
+                  fontSize: '13.5px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                🔥 Simular Llama 3D
+              </button>
+              <button
+                type="button"
+                onClick={() => {
                   const query = `Explícame en detalle qué se observó en el ensayo ${detailExp.name} de ${detailExp.investigation}.`;
+                  sessionStorage.setItem('fg_initial_scenario', query);
                   setDetailExp(null);
                   if (typeof window !== 'undefined') {
                     window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query, preserveCatalog: true, isConsultation: true } }));
                   }
+                  go('chat');
                 }}
                 style={{
                   padding: '10px 18px',

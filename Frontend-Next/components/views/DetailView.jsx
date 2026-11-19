@@ -121,14 +121,35 @@ export default function DetailView() {
               })}
             </div>
 
-            <button
-              type="button"
-              className="btn"
-              style={{ marginTop: '16px' }}
-              onClick={() => go('lib')}
-            >
-              ← {t('Volver al catálogo')}
-            </button>
+            <div style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{
+                  background: 'linear-gradient(135deg, #ea580c 0%, #c2410c 100%)',
+                  borderColor: '#fb923c',
+                  color: '#ffffff',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}
+                onClick={() => {
+                  sessionStorage.setItem('fg_sim_experiment', JSON.stringify(exp));
+                  go('sim3d');
+                }}
+              >
+                🔥 {t('Simular Llama 3D')}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => go('lib')}
+              >
+                ← {t('Volver al catálogo')}
+              </button>
+            </div>
           </div>
         </div>
 

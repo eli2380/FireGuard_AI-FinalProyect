@@ -1841,6 +1841,7 @@ def ask_fireguard_assistant(
         session["last_response"] = response
         session["last_investigation"] = compared_invs[0]
         session["last_compared_investigations"] = compared_invs
+        session["last_shown_experiments"] = evidences
         session["history"].append({
             "sender": "bot",
             "text": response.plain_language_answer,
@@ -1854,33 +1855,71 @@ def ask_fireguard_assistant(
     # Manejo A.-2: Solicitud de Experimentos de Cada Investigación Previa / Mostrada
     # (ej. "Muéstrame un experimento de cada una", "un ensayo de cada investigación", "1 de cada una")
     if intents.get("is_each_investigation_experiment_request"):
-        target_invs = session.get("last_shown_investigations", [])
+        target_invs: list[dict[str, Any]] = []
+
+        # 1. Investigaciones de la comparativa previa en la sesión
+        if session.get("last_compared_investigations"):
+            for c in session.get("last_compared_investigations"):
+                c_str = str(c).strip()
+                info = get_investigation_catalog_info(c_str)
+                if info:
+                    target_invs.append({"code": info["code"], "id": info["id"], "name": info["name"]})
+                else:
+                    target_invs.append({"code": c_str, "id": c_str, "name": c_str})
+
+        # 2. Investigaciones mostradas previamente en la sesión
+        if not target_invs and session.get("last_shown_investigations"):
+            for itm in session.get("last_shown_investigations"):
+                if isinstance(itm, dict) and "code" in itm:
+                    target_invs.append(itm)
+                elif isinstance(itm, str):
+                    info = get_investigation_catalog_info(itm)
+                    if info:
+                        target_invs.append({"code": info["code"], "id": info["id"], "name": info["name"]})
+                    else:
+                        target_invs.append({"code": itm, "id": itm, "name": itm})
+
+        # 3. Investigaciones en last_response.active_filters
+        if not target_invs and session.get("last_response"):
+            lr = session.get("last_response")
+            af_invs = getattr(lr, "active_filters", {}).get("investigations") if getattr(lr, "active_filters", None) else None
+            if af_invs:
+                for a in af_invs:
+                    info = get_investigation_catalog_info(a)
+                    if info:
+                        target_invs.append({"code": info["code"], "id": info["id"], "name": info["name"]})
+
+        # Deduplicar variantes de una misma familia para evitar colisiones (ej. BASS vs BASS-II, FLEX vs FLEX-2, SAME vs SAME-R)
+        inv_codes_present = {inv["code"].upper() for inv in target_invs}
+        filtered_target_invs = []
+        for inv in target_invs:
+            c_u = inv["code"].upper()
+            if c_u == "BASS" and "BASS-II" in inv_codes_present:
+                continue
+            if c_u == "FLEX" and "FLEX-2" in inv_codes_present:
+                continue
+            if c_u == "SAME" and "SAME-R" in inv_codes_present:
+                continue
+            if c_u == "CFI" and "CFI-G" in inv_codes_present:
+                continue
+            if c_u == "SAFFIRE" and any(x.startswith("SAFFIRE-") for x in inv_codes_present):
+                continue
+            if any(x["code"].upper() == c_u for x in filtered_target_invs):
+                continue
+            filtered_target_invs.append(inv)
+        target_invs = filtered_target_invs
+
         target_pillar = session.get("last_pillar")
-
-        # Asegurar que target_invs sea válido para el pilar activo
-        # Si está vacío, tiene menos de 2 elementos (para una consulta distributiva 'de cada una'),
-        # o alguna de las investigaciones no pertenece a target_pillar:
-        needs_pillar_fallback = (
-            not target_invs or
-            len(target_invs) < 2 or
-            (target_pillar and any(
-                inv.get("id") and
-                inv.get("id") not in PILLAR_INVESTIGATIONS_MAP.get(target_pillar, set()) and
-                inv.get("code") not in PILLAR_INVESTIGATIONS_MAP.get(target_pillar, set())
-                for inv in target_invs
-            ))
-        )
-
-        if needs_pillar_fallback and target_pillar and target_pillar in PILLAR_METADATA:
-            target_invs = PILLAR_METADATA[target_pillar]["investigations"][:3]
-
-        if not target_invs:
-            # Fallback si no había sesión previa a investigaciones clave de microgravedad
-            target_invs = [
-                {"code": "BASS-II", "id": "PSI-25", "name": "BASS-II (PSI-25)"},
-                {"code": "FLEX", "id": "PSI-69", "name": "FLEX (PSI-69)"},
-                {"code": "BASS", "id": "PSI-26", "name": "BASS (PSI-26)"}
-            ]
+        # Si sigue habiendo menos de 2 elementos, usar un pool balanceado de investigaciones distintas entre pilares
+        if not target_invs or len(target_invs) < 2:
+            if target_pillar and target_pillar in PILLAR_METADATA:
+                target_invs = PILLAR_METADATA[target_pillar]["investigations"][:3]
+            else:
+                target_invs = [
+                    {"code": "SAFFIRE-I", "id": "PSI-98", "name": "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"},
+                    {"code": "BASS-II", "id": "PSI-25", "name": "Burning and Suppression of Solids - II (BASS-II)"},
+                    {"code": "ACME BRE", "id": "PSI-20", "name": "Burning Rate Emulator (ACME BRE)"}
+                ]
 
         q_low = request.question.lower()
         count_per_inv = 1
@@ -1941,8 +1980,8 @@ def ask_fireguard_assistant(
                     return (e_inv == "CFI" or e_name.startswith("CFI-")) and not e_name.startswith("CFIG")
                 if code_u in ["CFI-G", "CFIG", "PSI-159"] or inv_id == "PSI-159":
                     return e_inv in ["CFI-G", "CFIG"] or e_name.startswith("CFIG")
-                if code_u in ["BRE", "PSI-20"] or inv_id == "PSI-20":
-                    return e_inv == "BRE" or e_name.startswith("BRE")
+                if code_u in ["BRE", "ACME BRE", "PSI-20"] or inv_id == "PSI-20":
+                    return "BRE" in e_inv or e_name.startswith("BRE")
                 if code_u in ["E-FIELD", "EFIELD", "PSI-22"] or inv_id == "PSI-22":
                     return e_inv in ["E-FIELD", "EFIELD"] or e_name.startswith("EFIELD")
                 if code_u in ["SPICE", "PSI-107"] or inv_id == "PSI-107":
@@ -1961,7 +2000,7 @@ def ask_fireguard_assistant(
             if not matches:
                 matches = [
                     e for e in master_evs
-                    if code_u in str(e.experiment_name).strip().upper() and e.experiment_name not in seen_exp_names
+                    if is_match_for_this_inv(e) and e.experiment_name not in seen_exp_names
                 ]
 
             for m in matches[:count_per_inv]:
@@ -2290,6 +2329,9 @@ def ask_fireguard_assistant(
             models_attempted=[]
         )
         session["last_response"] = resp
+        session["last_shown_experiments"] = evidences
+        session["last_compared_investigations"] = [inv.get("code") for inv in target_invs if inv.get("code")]
+        session["last_shown_investigations"] = target_invs
         session["history"].append({
             "sender": "bot",
             "text": resp.plain_language_answer,
@@ -2298,6 +2340,134 @@ def ask_fireguard_assistant(
             "applied_persona": resp.applied_persona
         })
         return resp
+
+    # Manejo A.-2.5: Gráfica Comparativa Anafórica de los Experimentos en Contexto
+    # (ej. "Una gráfica comparativa de los experimentos.", "Haz una gráfica de estos experimentos", "gráfica comparativa de los ensayos")
+    if intents.get("is_anaphoric_experiment_chart_request"):
+        prev_evs = session.get("last_shown_experiments")
+        if not prev_evs and session.get("last_response"):
+            lr = session.get("last_response")
+            prev_evs = getattr(lr, "evidence_used", None)
+
+        if prev_evs and len(prev_evs) >= 2:
+            data_points: list[ChartDataPoint] = []
+            inv_set = set()
+            for raw_e in prev_evs:
+                raw_vars = getattr(raw_e, "raw_data", {}) or getattr(raw_e, "key_variables", {}) or {}
+                inv_code = getattr(raw_e, "investigation", "") or raw_vars.get("investigation", "NASA")
+                if inv_code:
+                    inv_set.add(inv_code)
+                fuel_name = getattr(raw_e, "fuel", None) or raw_vars.get("fuel", "combustible espacial")
+                o2_val = getattr(raw_e, "oxygen_percentage", None) if getattr(raw_e, "oxygen_percentage", None) is not None else raw_vars.get("oxygen_percentage", raw_vars.get("o2", 21.0))
+                p_val = getattr(raw_e, "pressure_kpa", None) if getattr(raw_e, "pressure_kpa", None) is not None else raw_vars.get("pressure_kpa", 101.35)
+                fl_val = getattr(raw_e, "flow_velocity_cms", None) if getattr(raw_e, "flow_velocity_cms", None) is not None else raw_vars.get("flow_velocity_cms", raw_vars.get("flow_cm_s"))
+                out_val = str(getattr(raw_e, "outcome", None) or raw_vars.get("outcome", "observado"))
+
+                data_points.append(
+                    ChartDataPoint(
+                        label=f"{raw_e.experiment_name} ({inv_code})",
+                        value=float(o2_val) if o2_val is not None else 21.0,
+                        secondary_value=float(p_val) if p_val is not None else 101.35,
+                        category=out_val,
+                        experiment_id=getattr(raw_e, "evidence_id", getattr(raw_e, "id", None)),
+                        notes=f"Investigación: {inv_code} | Combustible: {fuel_name}" + (f" | Flujo: {fl_val} cm/s" if fl_val is not None else "")
+                    )
+                )
+
+            inv_list = sorted(list(inv_set))
+            if len(inv_list) >= 2:
+                chart_title = f"Comparativa de Ensayos: {' vs '.join(inv_list[:3])}"
+                chart_desc = f"Contraste de % O₂, presión y desenlaces entre los experimentos de {', '.join(inv_list)} analizados en pantalla."
+            else:
+                chart_title = f"Comparativa de Ensayos: {inv_list[0] if inv_list else 'NASA PSI'}"
+                chart_desc = f"Contraste de parámetros experimentales (% O₂ y presión) para los ensayos de {inv_list[0] if inv_list else 'la investigación activa'}."
+
+            chart_action = UIAction(
+                action_type="SHOW_CHART",
+                chart_type="BAR_COMPARISON",
+                title=chart_title,
+                description=chart_desc,
+                x_label="Experimento (Investigación)",
+                y_label="Oxígeno (% O₂)",
+                data_points=data_points,
+                applied_filters={
+                    "investigations": inv_list,
+                    "is_comparison": True,
+                    "exact_count_mode": True,
+                    "count": len(prev_evs)
+                }
+            )
+
+            exp_tokens = [e.experiment_name for e in prev_evs if hasattr(e, "experiment_name") and e.experiment_name]
+            active_filters = {
+                "investigations": inv_list,
+                "count": len(prev_evs),
+                "exact_count_mode": True,
+                "experimentIds": exp_tokens,
+                "query": request.question
+            }
+
+            if language == "es":
+                exp_summaries = []
+                for dp in data_points:
+                    exp_summaries.append(f"* **{dp.label}**: {dp.value}% O₂, {dp.secondary_value} kPa $\\rightarrow$ *{dp.category}* ({dp.notes})")
+                plain_answer = (
+                    f"### 📊 Comparativa Interactiva de los Ensayos en Pantalla\n\n"
+                    f"He generado la gráfica comparativa interactiva solicitada aquí arriba para contrastar los parámetros físicos y desenlaces de los experimentos que estábamos analizando:\n\n"
+                    + "\n".join(exp_summaries) + "\n\n"
+                    f"En microgravedad, contrastar estos ensayos permite observar cómo variables como la geometría del combustible (gotas esféricas vs láminas sólidas) y la concentración de comburente modulan la supervivencia de la llama o fuerzan la extinción radiativa. ¿Deseas simular alguno de estos ensayos en 3D o profundizar en su cinética química?"
+                )
+                voice_text = "He desplegado la gráfica comparativa interactiva de los experimentos en pantalla, contrastando sus niveles de oxígeno, presiones y desenlaces."
+            else:
+                exp_summaries = []
+                for dp in data_points:
+                    exp_summaries.append(f"* **{dp.label}**: {dp.value}% O₂, {dp.secondary_value} kPa $\\rightarrow$ *{dp.category}* ({dp.notes})")
+                plain_answer = (
+                    f"### 📊 Interactive Comparison of Trials on Screen\n\n"
+                    f"I have generated the interactive comparison chart above contrasting the physical conditions and flame outcomes of the experiments we were reviewing:\n\n"
+                    + "\n".join(exp_summaries) + "\n\n"
+                    f"Would you like us to run a 3D simulation for any of these trials or explore their specific extinction kinetics?"
+                )
+                voice_text = "I have displayed the interactive comparison chart for the trials on screen."
+
+            resp = AssistantAskResponse(
+                session_id=session_id,
+                language=language,
+                user_area=user_area,
+                question=request.question,
+                detected_conditions=conditions,
+                active_filters=active_filters,
+                sufficiency_status="SUFFICIENT",
+                confidence="HIGH",
+                overall_match_percentage=100,
+                plain_language_answer=plain_answer,
+                voice_text=voice_text,
+                technical_view=f"Gráfica comparativa anafórica de {len(prev_evs)} experimentos: {', '.join(exp_tokens)}.",
+                outcome_tendency="observed",
+                matched_evidence_ids=[getattr(e, "evidence_id", getattr(e, "id", None)) for e in prev_evs],
+                evidence_used=prev_evs,
+                ui_action=chart_action,
+                research_ideas=[],
+                claims=[],
+                document_citations=[],
+                knowledge_gaps=[],
+                weaknesses_and_strengthening=[],
+                model_used="FIREGUARD-AnaphoricChartEngine",
+                applied_persona=session.get("applied_persona") or "Margaret Hamilton - Asistente Científica de la NASA",
+                fallback_occurred=False,
+                models_attempted=[]
+            )
+
+            session["last_response"] = resp
+            session["last_shown_experiments"] = prev_evs
+            session["history"].append({
+                "sender": "bot",
+                "text": resp.plain_language_answer,
+                "voice_text": resp.voice_text,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "applied_persona": resp.applied_persona
+            })
+            return resp
 
     # Manejo A.-1: Solicitud de Experimentos / Ensayos Específicos por Pilar
     # (ej. "Mostrarme 3 experimentos de cualquier investigación de supresión", "dame 2 ensayos de detección")
@@ -3950,6 +4120,7 @@ def ask_fireguard_assistant(
 
     if response.evidence_used:
         session["last_search_response"] = response
+        session["last_shown_experiments"] = response.evidence_used
     session["history"].append({
         "sender": "bot",
         "text": response.plain_language_answer,

@@ -143,10 +143,16 @@ def build_chart_payload(
         return None
 
     q_lower = question.lower()
-    is_chart_requested = any(w in q_lower for w in ["grafica", "gráfica", "grafico", "gráfico", "chart", "plot", "comparar", "diferencia", "oxigeno", "oxígeno"])
+    is_chart_requested = any(w in q_lower for w in [
+        "grafica", "gráfica", "grafico", "gráfico", "chart", "plot",
+        "comparar", "comparativa", "diferencia", "diferencias", "versus", " vs ", "contrasta", "contrastar"
+    ])
+
+    if not is_chart_requested:
+        return None
 
     # 1. Gráfica de comparación de Oxígeno
-    if "oxigeno" in q_lower or "oxígeno" in q_lower or "o2" in q_lower or is_chart_requested:
+    if "oxigeno" in q_lower or "oxígeno" in q_lower or "o2" in q_lower:
         inv_set = {ev.investigation for ev in evidences if getattr(ev, "investigation", None)}
         has_multi_inv = len(inv_set) >= 2 or (" vs " in str(conditions.investigation))
         data_points = []

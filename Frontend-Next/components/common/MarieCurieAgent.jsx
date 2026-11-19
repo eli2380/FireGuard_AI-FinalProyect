@@ -659,7 +659,9 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         if (isResetOrShowAll) {
           clearCurieFilter();
         } else if (shouldApplyFilter && ((explicitInvs && explicitInvs.length > 0) || filterPillar || filterTier || (evidenceList && evidenceList.length > 0))) {
-          const isInvOnly = !showExperiments || res.active_filters?.is_investigations_request || (explicitInvs.length > 0 && (!evidenceList || evidenceList.length === 0));
+          const isInvOnly = res.active_filters?.target_type === 'investigations_with_experiments'
+            ? false
+            : (!showExperiments || res.active_filters?.is_investigations_request || (explicitInvs.length > 0 && (!evidenceList || evidenceList.length === 0)));
           // Sincronizar inmediatamente el catálogo con la nueva petición del usuario
           let filterLabel = query;
           if (isInvOnly) {
@@ -691,7 +693,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
             count: isInvOnly ? explicitInvs.length : (res.active_filters?.count || res.detected_conditions?.requested_count),
             exact_count_mode: res.active_filters?.exact_count_mode || false,
             is_investigations_request: isInvOnly,
-            target_type: isInvOnly ? 'investigations' : 'experiments',
+            target_type: isInvOnly ? 'investigations' : (res.active_filters?.target_type || 'experiments'),
           });
         }
 

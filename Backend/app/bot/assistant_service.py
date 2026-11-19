@@ -18,7 +18,8 @@ from app.schemas.assistant import (
     UIAction,
     DetectedConditions,
     EvidenceSummaryItem,
-    ChartDataPoint
+    ChartDataPoint,
+    Claim
 )
 from app.bot.condition_extractor import (
     extract_conditions_from_text,
@@ -27,7 +28,8 @@ from app.bot.condition_extractor import (
     is_combustion_science_inquiry,
     is_greeting_only,
     is_area_or_onboarding_declaration,
-    is_fragment_or_noise
+    is_fragment_or_noise,
+    is_which_investigations_belong_inquiry
 )
 from app.bot.retriever import (
     retrieve_relevant_evidences,
@@ -1699,6 +1701,123 @@ def ask_fireguard_assistant(
             session["last_investigation_psi_id"] = inv_id
             session["last_investigation_name"] = inv_name
             session["last_response"] = resp
+            session["history"].append({
+                "sender": "bot",
+                "text": resp.plain_language_answer,
+                "voice_text": resp.voice_text,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "applied_persona": resp.applied_persona
+            })
+            return resp
+
+    # Manejo A.-0.7: Consulta de a qué investigaciones pertenecen los experimentos mostrados o activos en pantalla
+    # (ej. "¿A qué investigación pertenecen?", "¿De qué investigación son?", "¿A qué investigaciones corresponden?")
+    is_belong_query = is_which_investigations_belong_inquiry(request.question)
+    if is_belong_query:
+        target_exps = (
+            session.get("last_shown_experiments") or
+            (session.get("last_search_response").evidence_used if session.get("last_search_response") and getattr(session.get("last_search_response"), "evidence_used", None) else None) or
+            (session.get("last_response").evidence_used if session.get("last_response") and getattr(session.get("last_response"), "evidence_used", None) else None)
+        )
+        if not target_exps:
+            target_exps, _, _, _, _, _, _ = retrieve_relevant_evidences(conditions=conditions, question=request.question, db=db, max_count=20)
+
+        if target_exps:
+            grouped = {}
+            for e in target_exps:
+                inv_code = getattr(e, "investigation", None)
+                if not inv_code and hasattr(e, "raw_data") and e.raw_data:
+                    inv_code = e.raw_data.get("investigation") or e.raw_data.get("investigation_name")
+                if not inv_code:
+                    inv_code = "NASA PSI"
+                grouped.setdefault(str(inv_code).strip(), []).append(e)
+
+            canonical_map = {
+                "BASS-II": "PSI-25", "BASS2": "PSI-25", "PSI-25": "PSI-25",
+                "BASS": "PSI-26", "PSI-26": "PSI-26",
+                "FLEX": "PSI-69", "PSI-69": "PSI-69",
+                "FLEX-2": "PSI-68", "FLEX2": "PSI-68", "PSI-68": "PSI-68",
+                "BRE": "PSI-20", "PSI-20": "PSI-20",
+                "CFI-G": "PSI-159", "CFIG": "PSI-159", "PSI-159": "PSI-159",
+                "CFI": "PSI-39", "PSI-39": "PSI-39",
+                "SAME-R": "PSI-101", "SAMER": "PSI-101", "PSI-101": "PSI-101",
+                "SAME": "PSI-102", "PSI-102": "PSI-102",
+                "SAFFIRE-I": "PSI-98", "SAFFIRE1": "PSI-98", "SAFFIRE": "PSI-98", "PSI-98": "PSI-98",
+                "SAFFIRE-II": "PSI-99", "SAFFIRE2": "PSI-99", "PSI-99": "PSI-99",
+                "SAFFIRE-III": "PSI-100", "SAFFIRE3": "PSI-100", "PSI-100": "PSI-100",
+                "SLICE": "PSI-27", "PSI-27": "PSI-27",
+                "SPICE": "PSI-28", "PSI-28": "PSI-28",
+                "DAFT": "PSI-21", "PSI-21": "PSI-21",
+                "S-FLAME": "PSI-23", "PSI-23": "PSI-23"
+            }
+
+            active_inv_ids = []
+            inv_blocks = []
+            for inv_raw, exps in grouped.items():
+                canon_id = canonical_map.get(inv_raw.upper(), inv_raw)
+                if canon_id not in active_inv_ids:
+                    active_inv_ids.append(canon_id)
+                cat_info = get_investigation_catalog_info(inv_raw) or get_investigation_catalog_info(canon_id) or {}
+                inv_name = cat_info.get("name") or inv_raw
+                psi_id = cat_info.get("psi_id") or canon_id
+                pillar_raw = cat_info.get("pillar") or "Suppression"
+                pillar_title = PILLAR_METADATA.get(pillar_raw, {}).get("title_es", "Seguridad")
+                sample_names = ", ".join([f"`{e.experiment_name}`" for e in exps[:4]])
+                more_suffix = f" y {len(exps) - 4} más" if len(exps) > 4 else ""
+                inv_blocks.append(
+                    f"• **{inv_name} ({psi_id})** — Pilar de {pillar_title}:\n"
+                    f"  Contiene {len(exps)} {'ensayos coincidentes' if len(exps) > 1 else 'ensayo coincidente'}: {sample_names}{more_suffix}."
+                )
+
+            inv_count_str = f"**{len(grouped)} investigaciones**" if len(grouped) > 1 else "**1 investigación**"
+            intro = f"Los experimentos que estás consultando en pantalla pertenecen a {inv_count_str} de la NASA:\n\n"
+            footer = (
+                "\n\nHe actualizado el catálogo para que veas estas investigaciones desplegadas, "
+                "y los experimentos correspondientes aparecen destacados con borde resplandeciente dentro de cada una. "
+                "¿Deseas profundizar en alguna de ellas o analizar algún ensayo en específico?"
+            )
+            plain_ans = intro + "\n\n".join(inv_blocks) + footer
+            voice_txt = f"Estos experimentos pertenecen a {len(grouped)} investigaciones de la NASA: {', '.join(grouped.keys())}. He desplegado el catálogo con los ensayos destacados."
+
+            resp = AssistantAskResponse(
+                session_id=session_id,
+                language=language,
+                user_area=user_area,
+                question=request.question,
+                detected_conditions=conditions,
+                active_filters={
+                    "investigations": active_inv_ids,
+                    "target_type": "investigations_with_experiments",
+                    "count": len(active_inv_ids)
+                },
+                sufficiency_status="SUFFICIENT",
+                confidence="HIGH",
+                overall_match_percentage=100,
+                plain_language_answer=plain_ans,
+                voice_text=voice_txt,
+                technical_view=f"Mapeo de {len(target_exps)} ensayos a sus investigaciones nodales ({', '.join(active_inv_ids)}).",
+                outcome_tendency="sustained" if any("sustain" in str(e.key_variables.get("outcome", "")).lower() for e in target_exps) else "extinguished",
+                matched_evidence_ids=[getattr(e, "evidence_id", getattr(e, "id", None)) for e in target_exps],
+                ui_action=None,
+                research_ideas=[],
+                claims=[
+                    Claim(
+                        statement=f"Los ensayos activos pertenecen a las investigaciones {', '.join(active_inv_ids)} de la NASA.",
+                        epistemic_status="OBSERVED",
+                        evidence_citations=[e.experiment_name for e in target_exps[:4]]
+                    )
+                ],
+                evidence_used=target_exps,
+                document_citations=[],
+                knowledge_gaps=[],
+                weaknesses_and_strengthening=[],
+                model_used="curie-catalog-investigation-mapper",
+                applied_persona=session.get("applied_persona"),
+                fallback_occurred=False,
+                models_attempted=[]
+            )
+            session["last_response"] = resp
+            session["last_shown_investigations"] = [{"id": i, "code": i} for i in active_inv_ids]
             session["history"].append({
                 "sender": "bot",
                 "text": resp.plain_language_answer,
@@ -4024,14 +4143,12 @@ def ask_fireguard_assistant(
                 other_evs = [e for e in evidences if e not in matching_evs]
                 evidences = matching_evs + other_evs
 
-    # Si el usuario pidió explícitamente comparativa o gráfica (o lista de experimentos sin ser consulta de análisis)
-    has_explicit_chart = intents.get("is_chart_request") or any(w in request.question.lower() for w in ["grafic", "gráfica", "grafica", "comparativa", "comparar", "versus", " vs "])
-    has_exp_request = not is_analysis_inquiry and bool(re.search(
-        r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|busc\w*|filtr\w*|cu[aá]les\s+son|ensé[ñn]ame)\b.*?\b(?:experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b",
-        request.question.lower()
-    ))
+    # Si el usuario pidió explícitamente comparativa o gráfica
+    has_explicit_chart = intents.get("is_chart_request") or any(w in request.question.lower() for w in [
+        "grafic", "gráfica", "grafica", "comparativa", "comparar", "versus", " vs ", "diferencia", "diferencias"
+    ])
     wants_inter_contrast = any(w in request.question.lower() for w in ["otra", "otras", "las demás", "las demas", "resto", "diferente", "distinta"])
-    if (has_explicit_chart or (has_exp_request and len(evidences) >= 2)) and not ui_action and evidences:
+    if (has_explicit_chart or wants_inter_contrast) and not ui_action and evidences:
         inv_set = {getattr(e, "investigation", None) for e in evidences if getattr(e, "investigation", None)}
         has_multi = len(inv_set) >= 2 or (" vs " in str(conditions.investigation))
         if wants_inter_contrast and not has_multi:
@@ -4118,9 +4235,10 @@ def ask_fireguard_assistant(
     elif response.evidence_used and hasattr(response.evidence_used[0], "investigation") and response.evidence_used[0].investigation:
         session["last_investigation"] = response.evidence_used[0].investigation
 
-    if response.evidence_used:
+    active_evs = response.evidence_used or evidences
+    if active_evs:
         session["last_search_response"] = response
-        session["last_shown_experiments"] = response.evidence_used
+        session["last_shown_experiments"] = active_evs
     session["history"].append({
         "sender": "bot",
         "text": response.plain_language_answer,

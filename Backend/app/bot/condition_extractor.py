@@ -657,6 +657,36 @@ def is_each_investigation_experiment_request(text: str) -> bool:
     )
 
 
+def is_which_investigations_belong_inquiry(text: str) -> bool:
+    """
+    Detecta si el usuario pregunta a qué investigación o investigaciones pertenecen
+    los experimentos previamente mostrados, filtrados o activos en pantalla
+    (ej. "¿A qué investigación pertenecen?", "¿De qué investigación son?",
+         "¿A qué investigaciones corresponden?", "¿A qué proyectos pertenecen?",
+         "Which investigations do these belong to?").
+    """
+    if not text:
+        return False
+    t = normalize_speech_query(text).lower()
+
+    # Si pregunta específicamente por pilares o prioridades, excluir (lo maneja is_investigation_classification_inquiry)
+    if any(w in t for w in ["pilar", "pilares", "prioridad", "prioridades", "ranking", "tier"]):
+        return False
+
+    patterns = [
+        r"\b(?:a|de|en)\s+qu[eé]\s+(?:investigaci[oó]n|investigaciones|proyectos?|misi[oó]n|misiones)\b.*?\b(?:pertenece[n]?|corresponde[n]?|son|provienen?|est[aá][n]?|vienen?)\b",
+        r"\b(?:a|de|en)\s+qu[eé]\s+(?:investigaci[oó]n|investigaciones|proyectos?)\b",
+        r"\b(?:cu[aá]l(?:es)?)\s+(?:es|son)\s+(?:la|las)?\s*(?:investigaci[oó]n|investigaciones|proyectos?)\b.*?\b(?:de\s+(?:estos?|estas?|dichos?|los\s+experimentos|los\s+ensayos)|a\s+las?\s+que\s+pertenecen?|que\s+los\s+contienen?)\b",
+        r"\bde\s+qu[eé]\s+(?:investigaci[oó]n|investigaciones|proyectos?)\s+son\b",
+        r"\ba\s+qu[eé]\s+(?:investigaci[oó]n|investigaciones|proyectos?)\s+pertenece[n]?\b",
+        r"\ba\s+qu[eé]\s+(?:investigaci[oó]n|investigaciones|proyectos?)\s+corresponde[n]?\b",
+        r"\bqu[eé]\s+investigaci[oó]n\s+(?:es|son|pertenecen?)\b",
+        r"\b(?:which|what)\s+investigations?\s+do\s+(?:these|they|the\s+experiments)\s+belong\s+to\b",
+        r"\b(?:which|what)\s+investigations?\s+are\s+(?:these|they)\b"
+    ]
+    return any(bool(re.search(p, t)) for p in patterns)
+
+
 def detect_pillar_experiments_request(text: str) -> Optional[dict[str, Any]]:
     """
     Detecta si el usuario solicita experimentos o ensayos de un pilar de seguridad de la NASA
@@ -1367,9 +1397,14 @@ def extract_conditions_from_text(
             break
 
     # 2. Detección de Concentración de Oxígeno (% O2) - Numérico o Cualitativo
-    o2_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|por ciento)\s*(?:de\s*)?(?:o2|ox[ií]geno|oxygen)?", normalized_text)
+    # Priorizar coincidencia explícitamente vinculada a oxígeno/O2
+    o2_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|por ciento)?\s*(?:de\s*)?(?:o2|ox[ií]geno|oxygen)\b", normalized_text)
     if not o2_match:
-        o2_match = re.search(r"(?:o2|ox[ií]geno|oxygen)\s*(?:al|de|:)?\s*(\d+(?:\.\d+)?)\s*%?", normalized_text)
+        o2_match = re.search(r"\b(?:o2|ox[ií]geno|oxygen)\s*(?:al|de|:|del)?\s*(\d+(?:\.\d+)?)\s*%", normalized_text)
+    if not o2_match:
+        o2_match = re.search(r"\b(?:o2|ox[ií]geno|oxygen)\s*(?:al|de|:|del)?\s*(\d+(?:\.\d+)?)\b", normalized_text)
+    if not o2_match:
+        o2_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|por ciento)\s*(?:de\s*)?(?:o2|ox[ií]geno|oxygen)?", normalized_text)
 
     if o2_match:
         try:

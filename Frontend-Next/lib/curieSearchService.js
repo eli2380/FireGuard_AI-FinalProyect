@@ -368,10 +368,12 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
   // 1. Viene marcado explícitamente desde el backend o caller como is_investigations_request
   // 2. O se especifican investigaciones explícitas y NO se pasaron experimentos explícitos
   //    y la consulta del usuario habla de investigaciones o NO menciona experimentos
-  const isStrictlyInvestigations = isInvestigationsRequest || (
-    explicitInvs.length > 0 &&
-    experiments.length === 0 &&
-    (!mentionsExperiments || mentionsInvestigations)
+  const isStrictlyInvestigations = arg1?.target_type !== 'investigations_with_experiments' && (
+    isInvestigationsRequest || (
+      explicitInvs.length > 0 &&
+      experiments.length === 0 &&
+      (!mentionsExperiments || mentionsInvestigations)
+    )
   );
 
   let finalExps = isStrictlyInvestigations ? [] : (Array.isArray(experiments) ? [...experiments] : []);

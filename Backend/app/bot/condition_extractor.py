@@ -435,6 +435,26 @@ def is_filters_explanation_request(text: str) -> bool:
     return False
 
 
+def is_each_investigation_experiment_request(text: str) -> bool:
+    """
+    Detecta si el usuario solicita uno o varios experimentos de cada una de las investigaciones
+    previamente listadas, discutidas o pertenecientes al pilar activo
+    (ej. "Muéstrame un experimento de cada una", "un ensayo de cada una", "1 de cada una",
+         "muéstrame un experimento de cada investigación", "show me one experiment from each").
+    """
+    if not text:
+        return False
+    t = normalize_speech_query(text).lower()
+    return bool(
+        re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?|ensé[ñn]ame|ponme|quiero)\b.*?\b(?:(?:un|1|dos|2|tres|3)?\s*(?:experimento\w*|ensayo\w*|prueba\w*))\b.*?\bde\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\b", t) or
+        re.search(r"\b(?:un|1|dos|2|tres|3)?\s*(?:experimento\w*|ensayo\w*|prueba\w*)\s+de\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\b", t) or
+        re.search(r"\b(?:un[oa]?|1)\s+de\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\b", t) or
+        re.search(r"\bde\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\s+(?:mu[eé]str\w*|dame|ensé[ñn]ame|ponme)\b", t) or
+        re.search(r"\b(?:one|1|two|2)\s+(?:experiment|trial)\s+(?:from|of)\s+each\b", t) or
+        re.search(r"\bshow\s+(?:me\s+)?(?:one|1)\s+(?:from|of)\s+each\b", t)
+    )
+
+
 def detect_pillar_experiments_request(text: str) -> Optional[dict[str, Any]]:
     """
     Detecta si el usuario solicita experimentos o ensayos de un pilar de seguridad de la NASA
@@ -697,6 +717,7 @@ def extract_user_intents(question: str) -> dict[str, Any]:
     q_norm = normalize_speech_query(question)
     q_lower = q_norm.lower()
     return {
+        "is_each_investigation_experiment_request": is_each_investigation_experiment_request(question),
         "pillar_experiments_request": detect_pillar_experiments_request(question),
         "pillar_investigations_request": is_pillar_investigations_request(question),
         "pedagogical_clarification": detect_pedagogical_or_ordinal_clarification(question),

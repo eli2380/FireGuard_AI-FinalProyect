@@ -634,20 +634,26 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
 
         const isResetOrShowAll = /\b(todas?\s+las?\s+investigaciones|ver\s+todas?|mostrar\s+todas?|todas\s+las\s+24|todas\s+las\s+pruebas|limpiar\s+filtros?|quitar\s+filtros?|sin\s+filtros?|restablecer|reset(?:ear)?\s+filtros?)\b/i.test(queryLower);
 
+        const isInvFilter = (explicitInvs && explicitInvs.length > 0) || filterPillar || res.active_filters?.is_investigations_request;
+        const shouldApplyFilter = showExperiments || isInvFilter;
+
         if (isResetOrShowAll) {
           clearCurieFilter();
-        } else if (showExperiments && ((explicitInvs && explicitInvs.length > 0) || filterPillar || (evidenceList && evidenceList.length > 0))) {
+        } else if (shouldApplyFilter && ((explicitInvs && explicitInvs.length > 0) || filterPillar || (evidenceList && evidenceList.length > 0))) {
+          const isInvOnly = !showExperiments || res.active_filters?.is_investigations_request || (explicitInvs.length > 0 && (!evidenceList || evidenceList.length === 0));
           // Sincronizar inmediatamente el catálogo con la nueva petición del usuario
           applyCurieFilterToFrontend({
             query: filterPillar && explicitInvs.length > 0
               ? `Pilar: ${filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención'} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`
               : query,
             detectedConditions: res.detected_conditions,
-            experiments: evidenceList,
+            experiments: isInvOnly ? [] : evidenceList,
             investigations: explicitInvs,
             pillar: filterPillar,
-            count: res.active_filters?.count || res.detected_conditions?.requested_count,
+            count: isInvOnly ? explicitInvs.length : (res.active_filters?.count || res.detected_conditions?.requested_count),
             exact_count_mode: res.active_filters?.exact_count_mode || false,
+            is_investigations_request: isInvOnly,
+            target_type: isInvOnly ? 'investigations' : 'experiments',
           });
         }
 

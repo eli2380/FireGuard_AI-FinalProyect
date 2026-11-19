@@ -295,6 +295,7 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
   let pillar = null;
   let count = null;
   let exactCountMode = false;
+  let isInvestigationsRequest = false;
 
   if (Array.isArray(arg1)) {
     // Invocado como: applyCurieFilterToFrontend(experiments, detectedConditions, query)
@@ -303,7 +304,7 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
     query = typeof arg3 === 'string' ? arg3 : '';
     count = detectedConditions?.requested_count || null;
   } else if (arg1 && typeof arg1 === 'object') {
-    // Invocado como: applyCurieFilterToFrontend({ query, detectedConditions, experiments, investigations, pillar, count, exact_count_mode })
+    // Invocado como: applyCurieFilterToFrontend({ query, detectedConditions, experiments, investigations, pillar, count, exact_count_mode, is_investigations_request, target_type })
     query = arg1.query || '';
     detectedConditions = arg1.detectedConditions || null;
     experiments = arg1.experiments || [];
@@ -311,16 +312,36 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
     pillar = arg1.pillar || null;
     count = arg1.count || detectedConditions?.requested_count || null;
     exactCountMode = Boolean(arg1.exact_count_mode || arg1.exactCountMode);
+    isInvestigationsRequest = Boolean(
+      arg1.is_investigations_request ||
+      arg1.target_type === 'investigations' ||
+      arg1.active_filters?.is_investigations_request ||
+      arg1.active_filters?.target_type === 'investigations'
+    );
   }
 
-  let finalExps = Array.isArray(experiments) ? [...experiments] : [];
-  // Solo buscar heurísticamente si NO se han especificado investigaciones explícitas
-  if (explicitInvs.length === 0 && finalExps.length === 0 && query && detectedConditions) {
+  const qLower = String(query).toLowerCase();
+  const mentionsExperiments = /\b(?:experimento|ensayo|prueba|corrida|caso|trial)s?\b/i.test(qLower);
+  const mentionsInvestigations = /\b(?:investiga\w*|estudio\w*|proyecto\w*|pilar)\b/i.test(qLower);
+
+  // Es una consulta exclusiva de investigaciones si:
+  // 1. Viene marcado explícitamente desde el backend o caller como is_investigations_request
+  // 2. O se especifican investigaciones explícitas y NO se pasaron experimentos explícitos
+  //    y la consulta del usuario habla de investigaciones o NO menciona experimentos
+  const isStrictlyInvestigations = isInvestigationsRequest || (
+    explicitInvs.length > 0 &&
+    experiments.length === 0 &&
+    (!mentionsExperiments || mentionsInvestigations)
+  );
+
+  let finalExps = isStrictlyInvestigations ? [] : (Array.isArray(experiments) ? [...experiments] : []);
+  // Solo buscar heurísticamente si NO se han especificado investigaciones explícitas y NO es consulta de investigaciones
+  if (!isStrictlyInvestigations && explicitInvs.length === 0 && finalExps.length === 0 && query && detectedConditions) {
     finalExps = searchExperimentsByVariables(query, detectedConditions);
   }
 
   // Si se solicitó una cantidad exacta (ej. 3 experimentos), acotar inmediatamente finalExps
-  if (count && finalExps.length > count) {
+  if (!isStrictlyInvestigations && count && finalExps.length > count) {
     finalExps = finalExps.slice(0, count);
   }
 
@@ -344,21 +365,23 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
       invCodeSet.add(invName);
       if (matchedInv) invCodeSet.add(matchedInv.id);
 
-      // Extraer experimentos reales mapeados a esta investigación ÚNICAMENTE si no estamos en exact_count_mode
-      // y no tenemos ya experimentos explícitos
-      if (!exactCountMode && (!count || finalExps.length === 0)) {
-        const invExps = getExperimentsForInvestigation(matchedInv?.id || invId, invName);
-        if (Array.isArray(invExps) && invExps.length > 0) {
-          for (const e of invExps) {
-            const eId = e.id || e.experiment_name || e.name;
-            if (eId) expIdList.push(eId);
-            if (!finalExps.some((x) => (x.id || x.experiment_name || x.name) === eId)) {
-              finalExps.push({
-                ...e,
-                investigation_id: matchedInv?.id || invId,
-                investigation_name: invName,
-                investigation_code: matchedInv?.id || invId,
-              });
+      // Extraer experimentos reales mapeados a esta investigación ÚNICAMENTE si no estamos en exact_count_mode,
+      // no tenemos ya experimentos explícitos y NO es una consulta exclusiva de investigaciones
+      if (!isStrictlyInvestigations && !exactCountMode && (!count || finalExps.length === 0)) {
+        if (mentionsExperiments || !mentionsInvestigations) {
+          const invExps = getExperimentsForInvestigation(matchedInv?.id || invId, invName);
+          if (Array.isArray(invExps) && invExps.length > 0) {
+            for (const e of invExps) {
+              const eId = e.id || e.experiment_name || e.name;
+              if (eId) expIdList.push(eId);
+              if (!finalExps.some((x) => (x.id || x.experiment_name || x.name) === eId)) {
+                finalExps.push({
+                  ...e,
+                  investigation_id: matchedInv?.id || invId,
+                  investigation_name: invName,
+                  investigation_code: matchedInv?.id || invId,
+                });
+              }
             }
           }
         }
@@ -367,53 +390,55 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
   }
 
   // 2. Extraer de finalExps (respetando estrictamente explicitInvs si existe)
-  for (const exp of finalExps) {
-    const rawInvId = exp.investigation_id || exp.investigation_code || exp.investigation;
-    if (!rawInvId) continue;
-    const invIdUp = String(rawInvId).toUpperCase();
-    const mappedPsi = CODE_TO_PSI_MAP[invIdUp] || rawInvId;
-    const invId = mappedPsi;
+  if (!isStrictlyInvestigations) {
+    for (const exp of finalExps) {
+      const rawInvId = exp.investigation_id || exp.investigation_code || exp.investigation;
+      if (!rawInvId) continue;
+      const invIdUp = String(rawInvId).toUpperCase();
+      const mappedPsi = CODE_TO_PSI_MAP[invIdUp] || rawInvId;
+      const invId = mappedPsi;
 
-    if (explicitInvs.length > 0) {
-      const isAllowed = explicitInvs.some((ex) => {
-        const exUp = String(ex).toUpperCase();
-        return invIdUp === exUp || invId === exUp || (CODE_TO_PSI_MAP[exUp] && (invId === CODE_TO_PSI_MAP[exUp] || invIdUp === CODE_TO_PSI_MAP[exUp]));
-      });
-      if (!isAllowed) continue;
-    }
-
-    const invName = exp.investigation_name || exp.investigation || invId;
-    const expId = exp.experiment_name || exp.id || exp.name;
-
-    if (expId) expIdList.push(expId);
-    if (invId) {
-      invCodeSet.add(invId);
-      invCodeSet.add(rawInvId);
-      if (CODE_TO_PSI_MAP[invIdUp]) {
-        invCodeSet.add(CODE_TO_PSI_MAP[invIdUp]);
+      if (explicitInvs.length > 0) {
+        const isAllowed = explicitInvs.some((ex) => {
+          const exUp = String(ex).toUpperCase();
+          return invIdUp === exUp || invId === exUp || (CODE_TO_PSI_MAP[exUp] && (invId === CODE_TO_PSI_MAP[exUp] || invIdUp === CODE_TO_PSI_MAP[exUp]));
+        });
+        if (!isAllowed) continue;
       }
-    }
-    if (invName) invCodeSet.add(invName);
 
-    if (!investigationMap[invId]) {
-      investigationMap[invId] = {
-        id: invId,
-        name: invName,
-        experiments: [],
-      };
+      const invName = exp.investigation_name || exp.investigation || invId;
+      const expId = exp.experiment_name || exp.id || exp.name;
+
+      if (expId) expIdList.push(expId);
+      if (invId) {
+        invCodeSet.add(invId);
+        invCodeSet.add(rawInvId);
+        if (CODE_TO_PSI_MAP[invIdUp]) {
+          invCodeSet.add(CODE_TO_PSI_MAP[invIdUp]);
+        }
+      }
+      if (invName) invCodeSet.add(invName);
+
+      if (!investigationMap[invId]) {
+        investigationMap[invId] = {
+          id: invId,
+          name: invName,
+          experiments: [],
+        };
+      }
+      investigationMap[invId].experiments.push(exp);
     }
-    investigationMap[invId].experiments.push(exp);
   }
 
   // Si se solicitó una cantidad específica (ej. 3 experimentos), acotar estrictamente al número pedido
-  if (count && count > 0 && finalExps.length > count) {
+  if (!isStrictlyInvestigations && count && count > 0 && finalExps.length > count) {
     finalExps = finalExps.slice(0, count);
   }
 
-  const uniqueExpIds = Array.from(new Set(expIdList));
-  const finalExpIds = (count && count > 0 && uniqueExpIds.length > count)
+  const uniqueExpIds = isStrictlyInvestigations ? [] : Array.from(new Set(expIdList));
+  const finalExpIds = isStrictlyInvestigations ? [] : ((count && count > 0 && uniqueExpIds.length > count)
     ? uniqueExpIds.slice(0, count)
-    : uniqueExpIds;
+    : uniqueExpIds);
 
   // Si no hay query explícita, construir una descripción clara
   if (!query && pillar) {
@@ -431,15 +456,17 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
   }
 
   const payload = {
-    query: query || 'Variables experimentales',
+    query: query || (isStrictlyInvestigations ? 'Investigaciones NASA PSI' : 'Variables experimentales'),
     detectedConditions,
-    experiments: finalExps,
-    experimentIds: finalExpIds,
+    experiments: isStrictlyInvestigations ? [] : finalExps,
+    experimentIds: isStrictlyInvestigations ? [] : finalExpIds,
     investigations: Array.from(invCodeSet), // Array de strings: ['PSI-101', 'PSI-102', ...]
     investigationDetails: Object.values(investigationMap),
     pillar: pillar || null,
-    count: count || finalExps.length,
+    count: isStrictlyInvestigations ? explicitInvs.length : (count || finalExps.length),
     exact_count_mode: exactCountMode || Boolean(count),
+    is_investigations_request: isStrictlyInvestigations,
+    target_type: isStrictlyInvestigations ? 'investigations' : 'experiments',
     timestamp: Date.now(),
   };
 
@@ -482,8 +509,16 @@ export function shouldShowExperimentsList(query, detectedConditions, uiAction) {
   if (!query) return false;
   const q = String(query).toLowerCase().trim();
 
+  const mentionsExperiments = /\b(?:experimento|ensayo|prueba|corrida|caso|trial)s?\b/i.test(q);
+  const mentionsInvestigations = /\b(?:investiga\w*|estudio\w*|proyecto\w*|pilar)\b/i.test(q);
+
+  // Si la consulta pregunta explícitamente por investigaciones o pilares y NO menciona experimentos, NO mostrar lista de experimentos
+  if (mentionsInvestigations && !mentionsExperiments) {
+    return false;
+  }
+
   // 1. Si el usuario solicitó un número explícito de experimentos (ej. "muéstrame 3 experimentos...")
-  if (detectedConditions?.requested_count && detectedConditions.requested_count > 0) {
+  if (detectedConditions?.requested_count && detectedConditions.requested_count > 0 && mentionsExperiments) {
     return true;
   }
 

@@ -1,531 +1,1145 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useI18n } from '@/context/I18nContext';
 import { useNavigation } from '@/context/NavigationContext';
-import { chatAssistant, catalogExperiments } from '@/lib/api';
-import CurieCharacter from '@/components/common/CurieCharacter';
+import {
+  askCurieBackend,
+  initAssistantSession,
+  resetSessionApi,
+} from '@/lib/api';
+import {
+  BENCHMARK_EXPERIMENTS,
+  detectFuelProfile,
+  FUEL_PROFILES,
+} from '@/lib/flame3dProfiles';
+import CurieMatchedExperiments from '@/components/common/CurieMatchedExperiments';
+import CurieCollapsibleChart from '@/components/common/CurieCollapsibleChart';
+import { searchExperimentsByVariables, applyCurieFilterToFrontend, shouldShowExperimentsList } from '@/lib/curieSearchService';
+import { splitTextIntoChunks, streamChunks, PROCESSING_STAGES } from '@/lib/chunkStreamer';
 
-const PROMPT_SUGGESTIONS = [
-  {
-    icon: '🛰️',
-    text: '¿Por qué el fuego en el espacio es una esfera azul y no cónico?',
-  },
-  {
-    icon: '❄️',
-    text: '¿Qué es una "llama fría" y en qué experimento de la ISS se descubrió?',
-  },
-  {
-    icon: '🌙',
-    text: '¿Cómo reacciona un incendio con metano en la Luna a 0.16 g?',
-  },
-  {
-    icon: '🧯',
-    text: '¿Qué protocolos de extinción de fuego utiliza la NASA en naves espaciales?',
-  },
-  {
-    icon: '🧪',
-    text: '¿Cuáles son los límites críticos de oxígeno evaluados en Saffire y FLEX?',
-  },
-];
+const POSES = {
+  quieta: '/assets/Margaret_Quieta.gif',
+  hablando: '/assets/Margaret_Explicando.gif',
+  saludando: '/assets/Margaret_Saludando.gif',
+  explicando: '/assets/Margaret_Explicando.gif',
+  pensando: '/assets/Margaret_Pensando.gif',
+  senalando: '/assets/Margaret_Explicando.gif',
+  sorprendida: '/assets/Margaret_Explicando.gif',
+};
 
-// Rich local knowledge base fallback for public questions
-function getEnhancedBotResponse(rawText, t) {
-  const s = rawText.toLowerCase().trim();
+// Normalizador fonético para términos de la NASA y combustión espacial
+function normalizeVoiceTranscript(raw) {
+  if (!raw) return raw;
+  let text = raw;
+  text = text.replace(/\bvoy\s+a\s+explicarme\b/gi, 'puedes explicarme');
+  text = text.replace(/\b(psy|pci|p\.s\.i\.|pe ese i|pesei|pesi)\b/gi, 'PSI');
+  text = text.replace(/\b(nasa psy|nasa pci)\b/gi, 'NASA PSI');
+  text = text.replace(/\b(acme bre|acme pre)\b/gi, 'ACME BRE');
+  text = text.replace(/\b(safir|safire|safier)\b/gi, 'Saffire');
+  text = text.replace(/\b(bass to|bass 2)\b/gi, 'BASS-II');
+  text = text.replace(/\b(micro gravedad)\b/gi, 'microgravedad');
+  text = text.replace(/\b(o 2|o dos|o-2)\b/gi, 'O2');
+  text = text.replace(/\b(cfi g|cfig|sefeige)\b/gi, 'CFI-G');
+  text = text.replace(/\b(?:que\s+marca|marca|pilar\s+de|pilar|de\s+los\s+\d+\s+que\s+marca|sobre|en)\s+su\s+presi[oó]n\b/gi, '$1 supresión');
+  text = text.replace(/\b(\d+)\s+de\s+(?:los\s+)?(\d+)\s+(?:que\s+marca\s+)?su\s+presi[oó]n\b/gi, '$1 de los $2 que marca supresión');
+  text = text.replace(/\bsu\s+presi[oó]n\b/gi, 'supresión');
+  text = text.replace(/\b(\d+|tres|dos|cuatro|cinco|seis)\s+d[ií]as\b/gi, '$1 de ellas');
+  text = text.replace(/\bmu[eé]strame\s+(\d+|tres|dos|cuatro|cinco|seis)?\s*d[ií]as\b/gi, 'muéstrame $1 de ellas');
+  text = text.replace(/\bexpl[ií]came\s+(\d+|tres|dos|cuatro|cinco|seis)?\s*d[ií]as\b/gi, 'explícame $1 de ellas');
+  return text;
+}
 
-  if (/hola|buenos|saludos|hey|hi|hello/i.test(s) && s.length < 25) {
-    return {
-      answerable: true,
-      sections: [
-        {
-          title: t('¡Hola! Me alegra saludarte ♡'),
-          text: t(
-            'Soy Curie, tu asistente de inteligencia artificial para la seguridad contra incendios en microgravedad. Estoy conectada con el catálogo científico de la NASA (FLEX, Saffire, SoFIE, BASS). ¿Qué duda o escenario espacial deseas explorar hoy?'
-          ),
-        },
-      ],
-      refs: ['flex', 'saffire'],
-    };
-  }
+// Renderizador Markdown simple y estilizado
+function FormattedMessage({ text }) {
+  if (!text) return null;
+  const rawLines = text.split('\n');
 
-  if (/por qu[eé].*(esfera|azul|redonda|forma)/i.test(s) || /forma.*(llama|fuego)/i.test(s)) {
-    return {
-      answerable: true,
-      sections: [
-        {
-          title: t('Geometría Esférica y Color Azul en Microgravedad'),
-          text: t(
-            'En la Tierra, el aire caliente sube por flotabilidad boyante (convección natural), arrastrando partículas de hollín incandescentes que dan forma de lágrima y luz amarilla. En microgravedad (0 g), ¡no hay flotabilidad! El oxígeno se transporta únicamente por difusión molecular esférica y uniforme. Sin flujo ascendente rápido, el combustible se quema sin formar hollín luminoso, emitiendo una suave luz azul debida a la quimioluminiscencia de radicales moleculares (CH y C₂).'
-          ),
-        },
-        {
-          title: t('Dato Clave de la Misión'),
-          text: t(
-            'Estas llamas consumen menos combustible por segundo pero pueden mantenerse vivas con corrientes de aire microscópicas, siendo casi invisibles a simple vista.'
-          ),
-        },
-      ],
-      refs: ['flex', 'iss'],
-    };
-  }
+  // Pre-procesar para agrupar bloques de tabla contiguos
+  const elements = [];
+  let tableBuffer = [];
 
-  if (/llama fr[ií]a|cool flame|fr[ií]a/i.test(s)) {
-    return {
-      answerable: true,
-      sections: [
-        {
-          title: t('El Descubrimiento de las Llamas Frías (FLEX)'),
-          text: t(
-            'Durante el experimento FLEX en la Estación Espacial Internacional (ISS), cuando la llama visible de gotas de heptano se extinguió, los sensores detectaron que la gota seguía quemándose invisiblemente con una "llama fría" a temperaturas de 200 °C a 500 °C (frente a los 1,500 °C habituales).'
-          ),
-        },
-        {
-          title: t('Impacto para la Tierra y el Espacio'),
-          text: t(
-            'Este hallazgo ayuda a diseñar motores de combustión terrestre más limpios y es crítico para evitar reigniciones fantasma en naves espaciales.'
-          ),
-        },
-      ],
-      refs: ['flex'],
-    };
-  }
+  const flushTable = () => {
+    if (tableBuffer.length === 0) return;
+    const rows = tableBuffer.filter(line => {
+      const cells = line.split('|').filter(c => c.trim().length > 0);
+      return !cells.every(c => c.trim().includes('---') || c.trim().includes(':---'));
+    });
 
-  if (/luna|lunar|0\.?16|marte|0\.?38/i.test(s)) {
-    return {
-      answerable: true,
-      sections: [
-        {
-          title: t('Combustión en Gravedad Reducida (Luna 0.16 g / Marte 0.38 g)'),
-          text: t(
-            'En la Luna (0.16 g) existe una flotabilidad débil. La llama adopta un estado intermedio: no es perfectamente esférica como en 0 g, pero tampoco es alargada como en la Tierra. En un hábitat con metano y alto oxígeno, el fuego es peligroso porque la baja convección sobrecalienta el entorno inmediato sin alertar a los detectores convencionales.'
-          ),
-        },
-      ],
-      refs: ['saffire', 'dtc'],
-    };
-  }
+    if (rows.length > 0) {
+      const headerLine = rows[0];
+      const headerCells = headerLine.split('|').filter(c => c.trim().length > 0).map(c => c.trim());
+      const bodyLines = rows.slice(1);
 
-  if (/extin|apagar|protocolo|supresi[oó]n|bombero|seguridad/i.test(s)) {
-    return {
-      answerable: true,
-      sections: [
-        {
-          title: t('Protocolos de Supresión de Incendio en Naves Espaciales'),
-          text: t(
-            '1. Corte de flujo: Se apagan los ventiladores para detener la difusión forzada de oxígeno.\n2. Extintores de CO₂ y agua nebulizada: La NASA evita polvos químicos que dañen el soporte vital (ECLSS).\n3. Despresurización: Como medida extrema en módulos estancos, se expone la cabina al vacío del espacio.'
-          ),
-        },
-      ],
-      refs: ['saffire'],
-    };
-  }
+      elements.push({
+        type: 'table',
+        headers: headerCells,
+        rows: bodyLines.map(l => l.split('|').filter(c => c.trim().length > 0).map(c => c.trim())),
+      });
+    }
+    tableBuffer = [];
+  };
 
-  if (/saffire|cygnus/i.test(s)) {
-    return {
-      answerable: true,
-      sections: [
-        {
-          title: t('Proyecto Saffire (Incendios a Gran Escala en el Espacio)'),
-          text: t(
-            'Saffire provocó incendios intencionales dentro de cápsulas Cygnus no tripuladas tras desacoplarse de la ISS. Evaluó telas de algodón, acrílicos PMMA y materiales de trajes espaciales con diferentes presiones y hasta 31% de oxígeno.'
-          ),
-        },
-      ],
-      refs: ['saffire'],
-    };
-  }
+  rawLines.forEach((line) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+      tableBuffer.push(trimmed);
+    } else {
+      flushTable();
+      elements.push({ type: 'line', content: line });
+    }
+  });
+  flushTable();
 
-  return null;
+  return (
+    <div className="curie-formatted-text" style={{ fontSize: '13.5px', lineHeight: 1.6, color: '#e2e8f0' }}>
+      {elements.map((el, idx) => {
+        if (el.type === 'table') {
+          return (
+            <div
+              key={idx}
+              className="curie-table-wrapper"
+              style={{
+                overflowX: 'auto',
+                WebkitOverflowScrolling: 'touch',
+                margin: '12px 0',
+                borderRadius: '8px',
+                border: '1px solid rgba(0, 229, 255, 0.35)',
+                background: 'rgba(5, 12, 26, 0.95)',
+                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
+                maxWidth: '100%',
+              }}
+            >
+              <table style={{ width: '100%', minWidth: '520px', borderCollapse: 'collapse', fontSize: '12px', textAlign: 'left', display: 'table' }}>
+                <thead>
+                  <tr style={{ background: 'rgba(0, 229, 255, 0.15)', borderBottom: '1px solid rgba(0, 229, 255, 0.35)', display: 'table-row' }}>
+                    {el.headers.map((h, i) => (
+                      <th key={i} style={{ padding: '8px 12px', color: '#00e5ff', fontWeight: 700, whiteSpace: 'nowrap', display: 'table-cell', borderRight: '1px solid rgba(0, 229, 255, 0.15)' }}>
+                        {renderInlineMarkdown(h)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {el.rows.map((row, rIdx) => (
+                    <tr
+                      key={rIdx}
+                      style={{
+                        borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                        background: rIdx % 2 === 0 ? 'transparent' : 'rgba(255, 255, 255, 0.03)',
+                        display: 'table-row',
+                      }}
+                    >
+                      {row.map((cell, cIdx) => (
+                        <td key={cIdx} style={{ padding: '7px 12px', color: '#cbd5e1', lineHeight: 1.4, display: 'table-cell', borderRight: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                          {renderInlineMarkdown(cell)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
+
+        const trimmed = el.content.trim();
+        if (!trimmed) return <div key={idx} style={{ height: '8px' }} />;
+
+        if (trimmed.startsWith('### ')) {
+          return (
+            <h4 key={idx} style={{ margin: '12px 0 6px 0', fontSize: '15px', color: '#00e5ff', fontWeight: 700 }}>
+              {trimmed.replace(/^###\s+/, '')}
+            </h4>
+          );
+        }
+        if (trimmed.startsWith('#### ')) {
+          return (
+            <h5 key={idx} style={{ margin: '10px 0 4px 0', fontSize: '14px', color: '#38bdf8', fontWeight: 600 }}>
+              {trimmed.replace(/^####\s+/, '')}
+            </h5>
+          );
+        }
+
+        if (trimmed.startsWith('> ')) {
+          return (
+            <blockquote
+              key={idx}
+              style={{
+                margin: '8px 0',
+                padding: '8px 14px',
+                borderLeft: '3px solid #00e5ff',
+                background: 'rgba(0, 229, 255, 0.08)',
+                borderRadius: '0 8px 8px 0',
+                color: '#cbd5e1',
+                fontSize: '13px',
+              }}
+            >
+              {trimmed.replace(/^>\s+/, '')}
+            </blockquote>
+          );
+        }
+
+        if (trimmed.startsWith('* ') || trimmed.startsWith('- ') || /^\d+\./.test(trimmed)) {
+          const cleanLine = trimmed.replace(/^(\*|-|\d+\.)\s+/, '');
+          return (
+            <div key={idx} style={{ display: 'flex', gap: '8px', margin: '4px 0', alignItems: 'flex-start' }}>
+              <span style={{ color: '#00e5ff', fontWeight: 800 }}>•</span>
+              <span>{renderInlineMarkdown(cleanLine)}</span>
+            </div>
+          );
+        }
+
+        return (
+          <p key={idx} style={{ margin: '4px 0' }}>
+            {renderInlineMarkdown(trimmed)}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
+function renderInlineMarkdown(str) {
+  const parts = str.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      const boldText = part.slice(2, -2);
+      if (boldText.toLowerCase().includes('autoextinguida') || boldText.toLowerCase().includes('extinguished')) {
+        return (
+          <span
+            key={i}
+            style={{
+              background: 'rgba(244, 63, 94, 0.15)',
+              color: '#f43f5e',
+              border: '1px solid rgba(244, 63, 94, 0.3)',
+              padding: '1px 6px',
+              borderRadius: '4px',
+              fontWeight: 700,
+            }}
+          >
+            {boldText}
+          </span>
+        );
+      }
+      if (boldText.toLowerCase().includes('sostenida') || boldText.toLowerCase().includes('sustained')) {
+        return (
+          <span
+            key={i}
+            style={{
+              background: 'rgba(37, 240, 138, 0.15)',
+              color: '#25f08a',
+              border: '1px solid rgba(37, 240, 138, 0.3)',
+              padding: '1px 6px',
+              borderRadius: '4px',
+              fontWeight: 700,
+            }}
+          >
+            {boldText}
+          </span>
+        );
+      }
+      return <strong key={i} style={{ color: '#ffffff', fontWeight: 700 }}>{boldText}</strong>;
+    }
+    if (part.startsWith('*') && part.endsWith('*')) {
+      return <em key={i} style={{ color: '#38bdf8' }}>{part.slice(1, -1)}</em>;
+    }
+    return part;
+  });
 }
 
 export default function ChatView() {
-  const { t } = useI18n();
-  const { go, setSelectedExperimentIndex } = useNavigation();
+  const { lang, t } = useI18n();
+  const { go } = useNavigation();
 
-  // Chat message state
+  const [pose, setPose] = useState('quieta');
+  const [talkingFrame, setTalkingFrame] = useState(0);
+  const [isCurieSpeaking, setIsCurieSpeaking] = useState(false);
+  const [isVoiceMuted, setIsVoiceMuted] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [inputValue, setInputValue] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const [sessionId, setSessionId] = useState(null);
+  const [processingStageIndex, setProcessingStageIndex] = useState(0);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
+
+  const activeStreamRef = useRef(null);
+  const processingIntervalRef = useRef(null);
+  const chatViewportRef = useRef(null);
+
   const [messages, setMessages] = useState([
     {
-      role: 'u',
-      text: 'Hola Curie ♡',
-      time: '10:00 AM',
-    },
-    {
-      role: 'b',
-      text: '¡Hola! 👋\nSoy Curie, tu asistente científica.\n¿En qué puedo ayudarte hoy?',
-      answer: null,
-      time: '10:00 AM',
+      id: 1,
+      sender: 'curie',
+      text:
+        lang === 'en'
+          ? 'Hello! I am **Margaret Hamilton**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
+          : '¡Hola! Soy **Margaret Hamilton**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
+      speech:
+        lang === 'en'
+          ? 'Hello! I am Margaret Hamilton, your NASA scientific assistant. How can I help your mission today?'
+          : '¡Hola! Soy Margaret Hamilton, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
+      pose: 'saludando',
+      time: '00:01',
     },
   ]);
 
-  const [inputVal, setInputVal] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [curieMood, setCurieMood] = useState('happy');
-  const endRef = useRef(null);
-  const inputRef = useRef(null);
+  const messagesEndRef = useRef(null);
+  const recognitionRef = useRef(null);
+  const isListeningRef = useRef(false);
 
+  // Sincronizar el mensaje inicial de bienvenida dinámicamente con el idioma activo
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isLoading]);
+    setMessages((prev) => {
+      if (prev.length > 0 && prev[0].id === 1) {
+        const updated = [...prev];
+        updated[0] = {
+          ...updated[0],
+          text:
+            lang === 'en'
+              ? 'Hello! I am **Margaret Hamilton**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
+              : '¡Hola! Soy **Margaret Hamilton**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
+          speech:
+            lang === 'en'
+              ? 'Hello! I am Margaret Hamilton, your NASA scientific assistant. How can I help your mission today?'
+              : '¡Hola! Soy Margaret Hamilton, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
+        };
+        return updated;
+      }
+      return prev;
+    });
+  }, [lang]);
 
-  const getCurrentTime = () => {
-    const d = new Date();
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  // Ciclo dinámico de fotogramas de habla de Marie Curie (boca y gesticulación)
+  useEffect(() => {
+    if (!isCurieSpeaking) {
+      setTalkingFrame(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setTalkingFrame((prev) => (prev === 0 ? 1 : 0));
+    }, 160);
+    return () => clearInterval(interval);
+  }, [isCurieSpeaking]);
+
+  // Inicializar sesión limpia con el backend desde cero (sin precargar áreas ni datos previos)
+  useEffect(() => {
+    initAssistantSession(lang, null, null)
+      .then((res) => {
+        if (res?.session_id) setSessionId(res.session_id);
+      })
+      .catch(() => {});
+  }, [lang]);
+
+  // Manejo de scroll estilo Gemini (libre, sin forzar scroll continuo en cada chunk)
+  const handleScroll = (e) => {
+    const el = e.currentTarget;
+    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 80;
+    setShowScrollBottom(isFar);
   };
 
-  const executeSend = async (queryText) => {
-    const text = (queryText || inputVal).trim();
-    if (!text || isLoading) return;
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    setShowScrollBottom(false);
+  };
 
-    setInputVal('');
-    const userMsg = {
-      role: 'u',
-      text,
-      time: getCurrentTime(),
+  // Ciclo de etapas de procesamiento dinámicas mientras Curie consulta la base de datos
+  useEffect(() => {
+    if (isSending) {
+      setProcessingStageIndex(0);
+      processingIntervalRef.current = setInterval(() => {
+        setProcessingStageIndex((prev) => (prev + 1) % 4);
+      }, 1300);
+    } else {
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+    }
+    return () => {
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
     };
-    setMessages((prev) => [...prev, userMsg]);
-    setIsLoading(true);
-    setCurieMood('thinking');
+  }, [isSending]);
 
+  // Limpieza al desmontar para evitar fugas de memoria o timeouts colgados
+  useEffect(() => {
+    return () => {
+      if (activeStreamRef.current) activeStreamRef.current.abort();
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+    };
+  }, []);
+
+  // Revisar si había una consulta guardada en sessionStorage
+  useEffect(() => {
     try {
-      // 1) Se consulta primero al backend (chatAssistant en lib/api.js).
-      //    Si el backend responde, la respuesta trae `raw`.
-      // 2) Si el backend está apagado, se usan las respuestas locales de respaldo.
-      const ans = await chatAssistant(text);
-      const localAnswer = ans && ans.raw ? null : getEnhancedBotResponse(text, t);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'b',
-          answer: localAnswer || ans,
-          time: getCurrentTime(),
-        },
-      ]);
-      setCurieMood('happy');
+      const initial = sessionStorage.getItem('fg_initial_scenario') || sessionStorage.getItem('fg_curie_prompt');
+      if (initial) {
+        sessionStorage.removeItem('fg_initial_scenario');
+        sessionStorage.removeItem('fg_curie_prompt');
+        setTimeout(() => {
+          handleSend(initial);
+        }, 300);
+      }
+    } catch (e) {}
+  }, [sessionId, lang]);
+
+  // Síntesis de voz (TTS) fluida y continua con keepalive heartbeat anti-corte Chromium
+  const speakVoice = (text) => {
+    if (isVoiceMuted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      if (!text) return;
+
+      const clean = text.replace(/[*_#`\[\]|]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!clean) return;
+
+      const voices = window.speechSynthesis.getVoices();
+      const matchVoice = voices.find(
+        (v) =>
+          v.lang.startsWith(lang === 'en' ? 'en' : 'es') &&
+          (v.name.includes('Sabina') ||
+            v.name.includes('Natural') ||
+            v.name.includes('Google') ||
+            v.name.includes('Elena') ||
+            v.name.includes('Raul'))
+      );
+
+      setIsCurieSpeaking(true);
+      setPose('explicando');
+
+      // Reproducción continua y natural en una sola emisión fluida
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
+      utter.rate = 1.05;
+      if (matchVoice) utter.voice = matchVoice;
+
+      // Keepalive heartbeat para evitar el bug de corte de 15s de Chromium en Windows
+      let keepAliveTimer = setInterval(() => {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        } else {
+          clearInterval(keepAliveTimer);
+        }
+      }, 5000);
+
+      utter.onend = () => {
+        clearInterval(keepAliveTimer);
+        setIsCurieSpeaking(false);
+        setPose('quieta');
+      };
+
+      utter.onerror = () => {
+        clearInterval(keepAliveTimer);
+        setIsCurieSpeaking(false);
+        setPose('quieta');
+      };
+
+      window.speechSynthesis.speak(utter);
     } catch (e) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'b',
-          error: e.message || t('Error al procesar la respuesta'),
-          time: getCurrentTime(),
-        },
-      ]);
-      setCurieMood('happy');
-    } finally {
-      setIsLoading(false);
-      setTimeout(() => inputRef.current?.focus(), 50);
+      console.warn('Error en TTS:', e);
+      setIsCurieSpeaking(false);
     }
   };
 
-  const handlePromptClick = (promptText) => {
-    executeSend(promptText);
+  // Reconocimiento de voz (STT)
+  const startSpeechRecognition = () => {
+    if (typeof window === 'undefined') return;
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert('Tu navegador no tiene soporte para reconocimiento de voz Web Speech API. Te recomendamos Google Chrome o Edge.');
+      return;
+    }
+
+    if (isCurieSpeaking && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      setIsCurieSpeaking(false);
+    }
+
+    try {
+      const recog = new SpeechRec();
+      recog.lang = lang === 'en' ? 'en-US' : 'es-ES';
+      recog.continuous = false;
+      recog.interimResults = false;
+
+      recog.onstart = () => {
+        isListeningRef.current = true;
+        setIsListening(true);
+        setPose('pensando');
+      };
+
+      recog.onresult = (event) => {
+        const rawText = event.results[0][0].transcript;
+        const text = normalizeVoiceTranscript(rawText);
+        if (text) {
+          setInputValue(text);
+          setTimeout(() => {
+            handleSend(text);
+          }, 200);
+        }
+      };
+
+      recog.onerror = () => {
+        isListeningRef.current = false;
+        setIsListening(false);
+        setPose('quieta');
+      };
+
+      recog.onend = () => {
+        isListeningRef.current = false;
+        setIsListening(false);
+        setPose('quieta');
+      };
+
+      recognitionRef.current = recog;
+      recog.start();
+    } catch (err) {
+      setIsListening(false);
+    }
   };
 
-  const handleResetChat = () => {
+  const stopSpeechRecognition = () => {
+    if (recognitionRef.current && isListeningRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch (e) {}
+    }
+    isListeningRef.current = false;
+    setIsListening(false);
+  };
+
+  const toggleMic = () => {
+    if (isListening) {
+      stopSpeechRecognition();
+    } else {
+      startSpeechRecognition();
+    }
+  };
+
+  // Lanzar la Simulación 3D de Llama del experimento
+  const handleLaunch3DSimulation = (exp) => {
+    if (!exp) return;
+    try {
+      sessionStorage.setItem('fg_sim_experiment', JSON.stringify(exp));
+    } catch (e) {}
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsCurieSpeaking(false);
+    go('sim3d');
+  };
+
+  const handleReflectInCatalog = (experiments, conditions) => {
+    applyCurieFilterToFrontend(experiments, conditions);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsCurieSpeaking(false);
+    go('home');
+  };
+
+  // Enviar mensaje al backend de Curie
+  const handleSend = async (textToSend) => {
+    const query = (textToSend || inputValue).trim();
+    if (!query || isSending) return;
+
+    if (activeStreamRef.current) {
+      activeStreamRef.current.fastForward();
+      activeStreamRef.current = null;
+    }
+
+    if (isListening) {
+      stopSpeechRecognition();
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsCurieSpeaking(false);
+    setInputValue('');
+    setIsSending(true);
+    setPose('pensando');
+
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    const userMsg = {
+      id: Date.now(),
+      sender: 'user',
+      text: query,
+      time: timeStr,
+    };
+    setMessages((prev) => [...prev, userMsg]);
+    setTimeout(scrollToBottom, 60);
+
+    try {
+      const res = await askCurieBackend(query, lang, { sessionId });
+      if (res && res.text) {
+        if (res.session_id) setSessionId(res.session_id);
+
+        let evidenceList = res.evidence_used || [];
+        if (!evidenceList || evidenceList.length === 0) {
+          const clientMatches = searchExperimentsByVariables(query, res.detected_conditions);
+          if (clientMatches && clientMatches.length > 0) {
+            evidenceList = clientMatches;
+          }
+        }
+
+        const activeFilters = res.active_filters || {};
+        const explicitInvs = Array.isArray(activeFilters.investigations) ? activeFilters.investigations : [];
+        const filterPillar = activeFilters.pillar || null;
+
+        const queryLower = query.toLowerCase();
+        const reqCount = res.detected_conditions?.requested_count || res.active_filters?.count;
+        if (reqCount && reqCount > 0 && evidenceList.length > reqCount) {
+          evidenceList = evidenceList.slice(0, reqCount);
+        }
+
+        const showExperiments = shouldShowExperimentsList(query, res.detected_conditions, res.ui_action);
+
+        const isResetOrShowAll = /\b(todas?\s+las?\s+investigaciones|ver\s+todas?|mostrar\s+todas?|todas\s+las\s+24|todas\s+las\s+pruebas|limpiar\s+filtros?|quitar\s+filtros?|sin\s+filtros?|restablecer|reset(?:ear)?\s+filtros?)\b/i.test(queryLower);
+
+        if (isResetOrShowAll) {
+          clearCurieFilter();
+        } else if (showExperiments && ((explicitInvs && explicitInvs.length > 0) || filterPillar || (evidenceList && evidenceList.length > 0))) {
+          // Sincronizar inmediatamente el catálogo con la nueva petición del usuario
+          applyCurieFilterToFrontend({
+            query: filterPillar && explicitInvs.length > 0
+              ? `Pilar: ${filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención'} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`
+              : query,
+            detectedConditions: res.detected_conditions,
+            experiments: evidenceList,
+            investigations: explicitInvs,
+            pillar: filterPillar,
+            count: res.active_filters?.count || res.detected_conditions?.requested_count,
+            exact_count_mode: res.active_filters?.exact_count_mode || false,
+          });
+        }
+        let simExp = null;
+        const isGuideOrMeta = res.model_used?.toLowerCase().includes('guide') || res.model_used?.toLowerCase().includes('meta');
+        const isNoData = res.sufficiency_status === 'NO_DATA';
+
+        if (evidenceList && evidenceList.length > 0) {
+          simExp = evidenceList[0];
+        } else if (!isGuideOrMeta && !isNoData) {
+          if (/\b(metano|metan|ch4)\b/i.test(queryLower) || (/\bazul\b/i.test(queryLower) && !/\betilen/i.test(queryLower))) {
+            simExp = BENCHMARK_EXPERIMENTS[0];
+          } else if (/\b(flex|heptano|heptan|gotas?)\b/i.test(queryLower) || /\bllamas?\s+fr[ií]as?\b/i.test(queryLower)) {
+            simExp = BENCHMARK_EXPERIMENTS[3];
+          } else if (/\b(bass|pmma|acr[ií]lic|s[oó]lidos?)\b/i.test(queryLower)) {
+            simExp = BENCHMARK_EXPERIMENTS[4];
+          } else if (/\b(saffire|algod[oó]n|cotton|sibal|telas?)\b/i.test(queryLower)) {
+            simExp = BENCHMARK_EXPERIMENTS[5];
+          } else if (/\b(bre|acme\s+bre|etileno|etilen|c2h4|psi[- ]?20)\b/i.test(queryLower)) {
+            simExp = BENCHMARK_EXPERIMENTS[1];
+          }
+        }
+
+        const botMsgId = Date.now() + 1;
+        const botMsg = {
+          id: botMsgId,
+          sender: 'curie',
+          text: '',
+          fullText: res.text,
+          speech: res.speech || res.text,
+          pose: res.pose || 'explicando',
+          evidence_used: evidenceList,
+          should_show_experiments: showExperiments,
+          detected_conditions: res.detected_conditions,
+          active_filters: res.active_filters || null,
+          sufficiency_status: res.sufficiency_status,
+          sim_experiment: isNoData ? null : simExp,
+          time: timeStr,
+          isStreaming: true,
+        };
+        setMessages((prev) => [...prev, botMsg]);
+        setPose('hablando');
+
+        if (res.speech) {
+          speakVoice(res.speech);
+        }
+
+        const chunks = splitTextIntoChunks(res.text);
+        activeStreamRef.current = streamChunks(chunks, {
+          onChunk: (accumulated) => {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulated } : m))
+            );
+          },
+          onComplete: (fullText) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === botMsgId ? { ...m, text: fullText, isStreaming: false } : m
+              )
+            );
+            activeStreamRef.current = null;
+            setIsSending(false);
+            if (typeof window !== 'undefined' && (!window.speechSynthesis || !window.speechSynthesis.speaking)) {
+              setIsCurieSpeaking(false);
+              setPose('quieta');
+            }
+            if (chatViewportRef.current) {
+              const el = chatViewportRef.current;
+              if (el.scrollHeight - el.scrollTop - el.clientHeight > 70) {
+                setShowScrollBottom(true);
+              }
+            }
+          },
+          chunkDelay: 28,
+        });
+      } else {
+        const errorMsg = {
+          id: Date.now() + 1,
+          sender: 'curie',
+          text: 'No pude conectar con el módulo de Margaret. Por favor verifica que el backend FastAPI esté ejecutándose.',
+          speech: 'No pude conectar con el servidor.',
+          pose: 'sorprendida',
+          time: timeStr,
+        };
+        setMessages((prev) => [...prev, errorMsg]);
+        setPose('sorprendida');
+      }
+    } catch (err) {
+      console.error('Error enviando consulta:', err);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleReset = async () => {
+    if (sessionId) {
+      await resetSessionApi(sessionId).catch(() => {});
+    }
     setMessages([
       {
-        role: 'u',
-        text: 'Hola Curie ♡',
-        time: getCurrentTime(),
-      },
-      {
-        role: 'b',
-        text: '¡Hola de nuevo! ✨ ¿Qué otra duda sobre la ciencia del fuego en el espacio quieres que exploremos?',
-        answer: null,
-        time: getCurrentTime(),
+        id: Date.now(),
+        sender: 'curie',
+        text: 'Chat restaurado. ¿En qué puedo asistirte ahora en tu misión?',
+        speech: 'Chat restaurado.',
+        pose: 'hablando',
+        time: '00:01',
       },
     ]);
-    setCurieMood('wink');
-    setTimeout(() => setCurieMood('happy'), 1200);
   };
 
+  const avatarSrc = isCurieSpeaking
+    ? (pose === 'saludando' ? POSES.saludando : POSES.explicando)
+    : (isSending || pose === 'pensando'
+        ? POSES.pensando
+        : (pose === 'saludando' ? POSES.saludando : POSES.quieta));
+
   return (
-    <main className="view on z curie-full-tab-wrapper" id="chat">
-      {/* CONTENEDOR PRINCIPAL: OCUPA TODA LA PESTAÑA CON EL TEMA FIREGUARD AI */}
-      <div className="curie-chat-container">
-        {/* ==============================================================
-            HEADER DE LA VENTANA (FIREGUARD AI NAVY + CIAN + ORANGE)
-           ============================================================== */}
-        <div className="curie-header">
-          <div className="curie-header-top-row">
-            <div className="curie-header-brand">
-              {/* Badge circular con el robot Curie que sobresale */}
-              <div className="curie-header-badge-wrap">
-                <div
-                  className="curie-header-badge"
-                  onClick={() => {
-                    setCurieMood('wink');
-                    setTimeout(() => setCurieMood('happy'), 1300);
-                  }}
-                  title="Haz clic para interactuar con Curie ♡"
-                  style={{ cursor: 'pointer' }}
-                >
-                  <CurieCharacter type="head" size="medium" mood={curieMood} isInteractive={false} />
-                </div>
-              </div>
-
-              {/* Título y subtítulo limpios */}
-              <div className="curie-header-info">
-                <h1 className="curie-header-title">Curie</h1>
-                <span className="curie-header-subtitle">
-                  {t('Tu asistente científica')} ♡
-                </span>
-              </div>
-            </div>
-
-            {/* Controles de ventana (minimizar y reiniciar) */}
-            <div className="curie-window-controls">
-              <button
-                type="button"
-                className="curie-win-btn"
-                title={t('Minimizar')}
-                onClick={() => setCurieMood('wink')}
-              >
-                —
-              </button>
-              <button
-                type="button"
-                className="curie-win-btn"
-                title={t('Reiniciar conversación')}
-                onClick={handleResetChat}
-              >
-                ✕
-              </button>
-            </div>
-          </div>
-
-          {/* Divisor en forma de onda que une el header con el fondo blanco */}
-          <svg
-            className="curie-header-wave"
-            viewBox="0 0 960 20"
-            preserveAspectRatio="none"
-            fill="#ffffff"
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: 'calc(100vh - 80px)',
+        maxHeight: 'calc(100vh - 80px)',
+        padding: '16px 28px',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+      }}
+    >
+      {/* HEADER DE MARGARET */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px',
+          padding: '14px 20px',
+          background: 'rgba(9, 17, 34, 0.95)',
+          border: '1px solid rgba(0, 229, 255, 0.35)',
+          borderRadius: '16px',
+          boxShadow: '0 8px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 229, 255, 0.12)',
+          marginBottom: '14px',
+          flexShrink: 0,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          {/* Avatar Animado de Margaret */}
+          <div
+            style={{
+              position: 'relative',
+              width: '58px',
+              height: '58px',
+              borderRadius: '50%',
+              border: isCurieSpeaking ? '3px solid #00f0ff' : '2px solid rgba(0, 229, 255, 0.5)',
+              overflow: 'hidden',
+              background: 'radial-gradient(circle, #172554 0%, #070d1b 100%)',
+              boxShadow: isCurieSpeaking ? '0 0 25px rgba(0, 240, 255, 0.8)' : '0 4px 15px rgba(0, 0, 0, 0.6)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              transition: 'all 0.2s ease',
+            }}
           >
-            <path d="M0 20 C140 20 180 0 280 0 C400 0 480 18 960 18 L960 20 L0 20 Z" />
-          </svg>
-        </div>
-
-        {/* ==============================================================
-            CUERPO DEL CHAT (LIMPIO, ELEGANTE Y ENFOCADO EN LA CONVERSACIÓN)
-           ============================================================== */}
-        <div className="curie-chat-body">
-          {/* ESCENA INICIAL:
-              Curie a la izquierda con su laptop y anillos orbitales,
-              y a su lado la burbuja de saludo con su avatar */}
-          <div className="curie-welcome-scene">
-            <div className="curie-character-column">
-              <CurieCharacter
-                type="full"
-                size="large"
-                mood={curieMood}
-                isInteractive={true}
-                onClick={() => {
-                  setCurieMood('wink');
-                  setTimeout(() => setCurieMood('happy'), 1300);
-                }}
-              />
-            </div>
-
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {/* Primer mensaje de usuario */}
-              <div className="curie-message-row user">
-                <div className="curie-bubble-user">
-                  <span>Hola Curie ♡</span>
-                </div>
-                <div className="curie-user-avatar">
-                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                    <circle cx="12" cy="8" r="4.5" />
-                    <path d="M20 20a8 8 0 1 0-16 0" />
-                  </svg>
-                </div>
-              </div>
-
-              {/* Mensaje de bienvenida de Curie */}
-              <div className="curie-message-row bot">
-                <div className="curie-bubble-avatar">
-                  <CurieCharacter type="head" size="avatar" mood={curieMood} isInteractive={false} />
-                </div>
-                <div className="curie-bubble-bot">
-                  <p style={{ fontWeight: 700, fontSize: '16px', color: '#00e5ff' }}>¡Hola! 👋</p>
-                  <p>Soy Curie, tu asistente científica de FireGuard AI.</p>
-                  <p style={{ color: '#ffaa40', fontWeight: 600 }}>¿En qué puedo ayudarte hoy?</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* FLUJO CONTINUO DE CONVERSACIÓN (MENSAJES SUBSECUENTES) */}
-          {messages.slice(2).map((m, idx) => {
-            const isUser = m.role === 'u';
-
-            if (isUser) {
-              return (
-                <div key={idx} className="curie-message-row user">
-                  <div className="curie-bubble-user">
-                    <span>{m.text}</span>
-                  </div>
-                  <div className="curie-user-avatar">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                      <circle cx="12" cy="8" r="4.5" />
-                      <path d="M20 20a8 8 0 1 0-16 0" />
-                    </svg>
-                  </div>
-                </div>
-              );
-            }
-
-            return (
-              <div key={idx} className="curie-message-row bot">
-                <div className="curie-bubble-avatar">
-                  <CurieCharacter type="head" size="avatar" mood="happy" isInteractive={false} />
-                </div>
-
-                <div className="curie-bubble-bot">
-                  {m.error && (
-                    <p style={{ color: '#ff6b84', margin: 0 }}>⚠ {m.error}</p>
-                  )}
-
-                  {m.answer ? (
-                    m.answer.answerable ? (
-                      <>
-                        {m.answer.sections.map((sec, sIdx) => (
-                          <div key={sIdx} style={{ marginBottom: sIdx < m.answer.sections.length - 1 ? '10px' : 0 }}>
-                            <b style={{ display: 'block', color: '#00e5ff', fontSize: '15px', marginBottom: '4px' }}>
-                              {sec.title}
-                            </b>
-                            <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{sec.text}</p>
-                          </div>
-                        ))}
-
-                        {m.answer.refs && m.answer.refs.length > 0 && (
-                          <div style={{ marginTop: '12px', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                            <span style={{ fontSize: '11px', color: '#9cb5d6', alignSelf: 'center', fontWeight: 600 }}>
-                              {t('Experimentos NASA')}:
-                            </span>
-                            {m.answer.refs.map((id) => {
-                              const exp = catalogExperiments.find((x) => x.id === id);
-                              if (!exp) return null;
-                              const originalIdx = catalogExperiments.findIndex((x) => x.id === id);
-                              return (
-                                <button
-                                  key={id}
-                                  type="button"
-                                  className="curie-chip"
-                                  style={{ padding: '3px 10px', fontSize: '11.5px', borderColor: '#00c2ff', color: '#7dd3fc' }}
-                                  onClick={() => {
-                                    setSelectedExperimentIndex(originalIdx >= 0 ? originalIdx : 0);
-                                    go('det');
-                                  }}
-                                >
-                                  📄 {exp.name} ({exp.facility || 'NASA'}) →
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <p style={{ margin: 0 }}>
-                        {t('No dispongo de evidencia experimental en el catálogo para corroborar ese escenario específico.')}
-                      </p>
-                    )
-                  ) : (
-                    <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{m.text}</p>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-
-          {/* INDICADOR DE CARGA / CURIE PENSANDO */}
-          {isLoading && (
-            <div className="curie-message-row bot">
-              <div className="curie-bubble-avatar">
-                <CurieCharacter type="head" size="avatar" mood="thinking" isInteractive={false} />
-              </div>
-              <div className="curie-bubble-bot" style={{ padding: '14px 22px' }}>
-                <span style={{ fontSize: '13px', color: '#38bdf8', fontWeight: 600 }}>
-                  Curie está analizando la ciencia de la NASA…
-                </span>
-                <div className="dots" style={{ marginTop: '8px' }}>
-                  <i style={{ background: '#00e5ff' }} />
-                  <i style={{ background: '#00e5ff' }} />
-                  <i style={{ background: '#00e5ff' }} />
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div ref={endRef} />
-        </div>
-
-        {/* ==============================================================
-            BARRA DE ENTRADA INFERIOR (FULL WIDTH, GLASS NAVY ELEGANTE)
-           ============================================================== */}
-        <div className="curie-input-area">
-          <div className="curie-input-pill">
-            {/* Ícono clip de adjunto */}
-            <button
-              type="button"
-              className="curie-clip-btn"
-              title={t('Pregunta rápida')}
-              onClick={() => {
-                const randomPrompt = PROMPT_SUGGESTIONS[Math.floor(Math.random() * PROMPT_SUGGESTIONS.length)];
-                setInputVal(randomPrompt.text);
+            <img
+              src={avatarSrc}
+              alt="Margaret"
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                objectPosition: 'top center',
+                transform: isCurieSpeaking ? 'scale(1.05)' : 'scale(1)',
+                transition: 'transform 0.15s ease',
               }}
-            >
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-              </svg>
-            </button>
-
-            {/* Input de texto con el placeholder */}
-            <input
-              ref={inputRef}
-              className="curie-input-field"
-              placeholder={t('Escribe tu mensaje…')}
-              value={inputVal}
-              onChange={(e) => setInputVal(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  executeSend();
-                }
-              }}
-              disabled={isLoading}
             />
-
-            {/* Botón circular naranja de envío con la flecha blanca */}
-            <button
-              type="button"
-              className="curie-send-btn"
-              onClick={() => executeSend()}
-              disabled={isLoading || !inputVal.trim()}
-              title={t('Enviar mensaje a Curie')}
-            >
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4">
-                <line x1="22" y1="2" x2="11" y2="13" />
-                <polygon points="22 2 15 22 11 13 2 9 22 2" fill="currentColor" stroke="none" />
-              </svg>
-            </button>
+            <span
+              style={{
+                position: 'absolute',
+                bottom: '2px',
+                right: '2px',
+                width: '12px',
+                height: '12px',
+                borderRadius: '50%',
+                background: isCurieSpeaking ? '#00f0ff' : '#25f08a',
+                border: '2px solid #091122',
+                boxShadow: isCurieSpeaking ? '0 0 8px #00f0ff' : '0 0 6px #25f08a',
+              }}
+            />
           </div>
 
-          {/* Sugerencias rápidas debajo del input */}
-          <div className="curie-chips-row">
-            {PROMPT_SUGGESTIONS.slice(0, 4).map((sug, idx) => (
-              <button
-                key={idx}
-                type="button"
-                className="curie-chip"
-                onClick={() => handlePromptClick(sug.text)}
-                disabled={isLoading}
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <h2 style={{ margin: 0, fontSize: '20px', color: '#ffffff', fontWeight: 800 }}>
+                Margaret Hamilton
+              </h2>
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 800,
+                  padding: '2px 8px',
+                  borderRadius: '6px',
+                  background: isCurieSpeaking ? 'rgba(0, 240, 255, 0.2)' : 'rgba(37, 240, 138, 0.15)',
+                  color: isCurieSpeaking ? '#00f0ff' : '#25f08a',
+                  border: isCurieSpeaking ? '1px solid #00f0ff' : '1px solid rgba(37, 240, 138, 0.4)',
+                }}
               >
-                <span>{sug.icon}</span> {sug.text}
-              </button>
-            ))}
+                {isCurieSpeaking ? (lang === 'en' ? 'LIVE AUDIO' : 'HABLANDO EN VIVO') : (lang === 'en' ? 'ONLINE' : 'EN LÍNEA')}
+              </span>
+            </div>
+            <p style={{ margin: '3px 0 0 0', fontSize: '12.5px', color: '#94a3b8' }}>
+              {isCurieSpeaking
+                ? 'Transmitiendo síntesis de voz científica...'
+                : isSending
+                ? 'Procesando modelo físico-químico con el backend...'
+                : isListening
+                ? 'Escuchando tu voz por micrófono...'
+                : 'Asistente de inteligencia artificial y física de combustión espacial'}
+            </p>
           </div>
+        </div>
+
+        {/* Controles de Voz y Reset */}
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="curie-chip"
+            onClick={() => setIsVoiceMuted(!isVoiceMuted)}
+            style={{
+              padding: '6px 12px',
+              fontSize: '12px',
+              background: isVoiceMuted ? 'rgba(244, 63, 94, 0.15)' : 'rgba(0, 229, 255, 0.15)',
+              borderColor: isVoiceMuted ? '#f43f5e' : '#00e5ff',
+              color: isVoiceMuted ? '#f43f5e' : '#38bdf8',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              fontWeight: 600,
+            }}
+          >
+            {isVoiceMuted ? '🔇 Voz Desactivada' : '🔊 Voz Activada'}
+          </button>
+
+          <button
+            type="button"
+            className="curie-chip"
+            onClick={handleReset}
+            style={{
+              padding: '6px 12px',
+              fontSize: '12px',
+              background: 'rgba(255, 255, 255, 0.06)',
+              borderColor: 'rgba(255, 255, 255, 0.2)',
+              color: '#cbd5e1',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              fontWeight: 600,
+            }}
+          >
+            🔄 Reiniciar Chat
+          </button>
         </div>
       </div>
-    </main>
+
+      {/* FEED DE MENSAJES */}
+      <div
+        ref={chatViewportRef}
+        onScroll={handleScroll}
+        style={{
+          flex: 1,
+          overflowY: 'auto',
+          position: 'relative',
+          background: 'rgba(5, 11, 24, 0.75)',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
+          borderRadius: '16px',
+          padding: '20px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '16px',
+          marginBottom: '12px',
+          boxShadow: 'inset 0 2px 14px rgba(0, 0, 0, 0.6)',
+        }}
+      >
+        {messages.map((msg) => {
+          const isCurie = msg.sender === 'curie';
+          return (
+            <div
+              key={msg.id}
+              style={{
+                display: 'flex',
+                gap: '12px',
+                alignItems: 'flex-start',
+                flexDirection: isCurie ? 'row' : 'row-reverse',
+              }}
+            >
+              {/* Avatar de Mensaje */}
+              <div
+                style={{
+                  width: '38px',
+                  height: '38px',
+                  borderRadius: '50%',
+                  overflow: 'hidden',
+                  background: isCurie ? '#0e1e38' : '#0369a1',
+                  border: isCurie ? '1.5px solid #00e5ff' : '1.5px solid #38bdf8',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                {isCurie ? (
+                  <img
+                    src={avatarSrc}
+                    alt="Margaret Hamilton"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center' }}
+                  />
+                ) : (
+                  <span style={{ fontSize: '15px' }}>👨‍🚀</span>
+                )}
+              </div>
+
+              {/* Burbuja de Mensaje */}
+              <div
+                style={{
+                  maxWidth: '78%',
+                  padding: '14px 18px',
+                  borderRadius: isCurie ? '4px 18px 18px 18px' : '18px 4px 18px 18px',
+                  background: isCurie ? 'rgba(11, 23, 48, 0.95)' : 'rgba(2, 132, 199, 0.25)',
+                  border: isCurie ? '1px solid rgba(0, 229, 255, 0.25)' : '1px solid rgba(56, 189, 248, 0.4)',
+                  boxShadow: '0 4px 15px rgba(0, 0, 0, 0.4)',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 800, color: isCurie ? '#00e5ff' : '#38bdf8' }}>
+                    {isCurie ? 'Margaret Hamilton' : 'Tú'}
+                  </span>
+                  <span style={{ fontSize: '10.5px', color: '#64748b' }}>{msg.time}</span>
+                </div>
+
+                <FormattedMessage text={msg.text} />
+                {msg.isStreaming && <span className="curie-streaming-cursor">▋</span>}
+
+                {/* Controles de chunks en streaming */}
+                {msg.isStreaming && (
+                  <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span className="curie-chunk-badge">
+                      ⚡ {lang === 'en' ? 'Streaming response chunks...' : 'Recibiendo información en chunks...'}
+                    </span>
+                    <button
+                      type="button"
+                      className="curie-fastforward-btn"
+                      onClick={() => activeStreamRef.current?.fastForward()}
+                    >
+                      ⏩ {lang === 'en' ? 'Show all' : 'Mostrar todo'}
+                    </button>
+                  </div>
+                )}
+
+                {/* Gráfica de Barras Comparativa de la NASA (colapsable y ligera) */}
+                {!msg.isStreaming && msg.ui_action?.action_type === 'SHOW_CHART' && msg.ui_action?.data_points && (
+                  <CurieCollapsibleChart uiAction={msg.ui_action} />
+                )}
+
+                {/* Experimentos Encontrados / Evidencia con Origen de Investigación y Variables */}
+                {!msg.isStreaming && msg.should_show_experiments && msg.evidence_used && msg.evidence_used.length > 0 && (
+                  <CurieMatchedExperiments
+                    experiments={msg.evidence_used}
+                    detectedConditions={msg.detected_conditions}
+                  />
+                )}
+              </div>
+            </div>
+          );
+        })}
+
+        {isSending && (
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+            <div
+              style={{
+                width: '38px',
+                height: '38px',
+                borderRadius: '50%',
+                overflow: 'hidden',
+                border: '1.5px solid #00e5ff',
+                flexShrink: 0,
+              }}
+            >
+              <img src={POSES.pensando} alt="Margaret Pensando" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center' }} />
+            </div>
+            <div className="curie-processing-box">
+              <span className="curie-processing-spinner" />
+              <span>
+                {PROCESSING_STAGES[lang]?.[processingStageIndex] || PROCESSING_STAGES.es[processingStageIndex % 4]}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Botón flotante para ir hasta el final */}
+        {showScrollBottom && (
+          <div className="curie-scroll-bottom-container">
+            <button
+              type="button"
+              className="curie-scroll-bottom-btn"
+              onClick={scrollToBottom}
+              title="Ir hasta el final del chat"
+            >
+              <span className="scroll-btn-arrow">↓</span>
+              <span>{lang === 'en' ? 'Scroll to bottom' : 'Ir hasta el final'}</span>
+              <span className="scroll-btn-arrow">↓</span>
+            </button>
+          </div>
+        )}
+
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* SUGERENCIAS RÁPIDAS */}
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '10px', flexShrink: 0 }}>
+        <button
+          type="button"
+          className="curie-chip"
+          onClick={() => handleSend('¿Qué investigaciones de la NASA estudian llamas frías?')}
+          style={{ padding: '4px 10px', fontSize: '11.5px', background: 'rgba(255, 255, 255, 0.05)', color: '#38bdf8', borderRadius: '6px', cursor: 'pointer' }}
+        >
+          ❄️ Llamas Frías en NASA PSI
+        </button>
+        <button
+          type="button"
+          className="curie-chip"
+          onClick={() => handleSend('Compara el experimento BRE-19039-01 con BRE-19039-02')}
+          style={{ padding: '4px 10px', fontSize: '11.5px', background: 'rgba(255, 255, 255, 0.05)', color: '#38bdf8', borderRadius: '6px', cursor: 'pointer' }}
+        >
+          ⚖️ Comparar Ensayos BRE
+        </button>
+        <button
+          type="button"
+          className="curie-chip"
+          onClick={() => handleSend('¿Por qué las llamas de microgravedad son esféricas y no puntiagudas?')}
+          style={{ padding: '4px 10px', fontSize: '11.5px', background: 'rgba(255, 255, 255, 0.05)', color: '#38bdf8', borderRadius: '6px', cursor: 'pointer' }}
+        >
+          🌌 Llama Esférica vs Cono
+        </button>
+        <button
+          type="button"
+          className="curie-chip"
+          onClick={() => handleSend('¿Cómo se extinguen incendios en naves espaciales como Cygnus o la ISS?')}
+          style={{ padding: '4px 10px', fontSize: '11.5px', background: 'rgba(255, 255, 255, 0.05)', color: '#38bdf8', borderRadius: '6px', cursor: 'pointer' }}
+        >
+          🛑 Extinción en Hábitats
+        </button>
+      </div>
+
+      {/* ÁREA DE INPUT CON BOTÓN DE MICRÓFONO */}
+      <div
+        style={{
+          display: 'flex',
+          gap: '10px',
+          alignItems: 'center',
+          background: 'rgba(9, 17, 34, 0.95)',
+          border: '1px solid rgba(0, 229, 255, 0.35)',
+          borderRadius: '12px',
+          padding: '8px 12px',
+          flexShrink: 0,
+        }}
+      >
+        <input
+          type="text"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              handleSend();
+            }
+          }}
+          placeholder={isListening ? t('Escuchando tu voz...') : t('Escribe tu pregunta para Margaret...')}
+          disabled={isSending}
+          style={{
+            flex: 1,
+            background: 'transparent',
+            border: 'none',
+            outline: 'none',
+            color: '#ffffff',
+            fontSize: '13.5px',
+          }}
+        />
+
+        <button
+          type="button"
+          onClick={toggleMic}
+          title={isListening ? t('Detener micrófono') : t('Hablar por micrófono')}
+          style={{
+            background: isListening ? 'rgba(244, 63, 94, 0.25)' : 'rgba(255, 255, 255, 0.08)',
+            border: isListening ? '1px solid #f43f5e' : '1px solid rgba(255, 255, 255, 0.2)',
+            color: '#ffffff',
+            fontSize: '15px',
+            width: '36px',
+            height: '36px',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {isListening ? '🛑' : '🎙️'}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleSend()}
+          disabled={isSending || !inputValue.trim()}
+          title={t('Enviar mensaje')}
+          style={{
+            background: 'linear-gradient(135deg, #00e5ff 0%, #0284c7 100%)',
+            border: 'none',
+            color: '#070d1b',
+            fontWeight: 800,
+            fontSize: '16px',
+            width: '38px',
+            height: '36px',
+            borderRadius: '8px',
+            cursor: isSending || !inputValue.trim() ? 'not-allowed' : 'pointer',
+            opacity: isSending || !inputValue.trim() ? 0.4 : 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          ➤
+        </button>
+      </div>
+    </div>
   );
 }

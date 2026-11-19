@@ -179,7 +179,7 @@ export default function Header() {
           style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}
         >
           <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: '#ff9a4a', marginRight: '2px' }}>
-            {(lang || 'es').toUpperCase()}
+            {(lang || 'en').toUpperCase()}
           </span>
           <svg viewBox="0 0 30 30" width="16" height="16" aria-hidden="true">
             <path

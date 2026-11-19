@@ -1,3 +1,6 @@
-/* Configuración del frontend. Con API_URL vacío se usa el backend SIMULADO (FG.api en extras.js).
-   Cuando el backend exista: window.FG_CONFIG={API_URL:'https://tu-servidor/api'} (ver docs/api-contract.json). */
-window.FG_CONFIG={API_URL:'',TIMEOUT:8000,LATENCY:600};
+/* Configuración del frontend. Conectado al backend de FastAPI de FireGuard AI */
+window.FG_CONFIG = {
+  API_URL: 'http://localhost:8000',
+  TIMEOUT: 15000,
+  LATENCY: 200
+};

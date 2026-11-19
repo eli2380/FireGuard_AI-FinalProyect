@@ -1,6 +1,6 @@
 import { experimentsData } from './data/experimentsData';
 
-const X = experimentsData.experiments;
+const X = Array.isArray(experimentsData) ? experimentsData : (experimentsData?.experiments || []);
 
 const cl = (x) => Math.max(0, Math.min(1, x));
 const rg = (r) => (Array.isArray(r) ? r : [r, r]);

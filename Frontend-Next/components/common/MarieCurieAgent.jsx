@@ -1,83 +1,191 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useI18n } from '@/context/I18nContext';
 import { useNavigation } from '@/context/NavigationContext';
-import { queryCurieBrain } from '@/lib/marieCurieBrain';
-import { askCurieBackend } from '@/lib/api';
+import {
+  askCurieBackend,
+  initAssistantSession,
+  finalizeSessionApi,
+  resetSessionApi,
+  getReportPdfDownloadUrl
+} from '@/lib/api';
+import {
+  BENCHMARK_EXPERIMENTS,
+  detectFuelProfile,
+  FUEL_PROFILES
+} from '@/lib/flame3dProfiles';
+import CurieMatchedExperiments from '@/components/common/CurieMatchedExperiments';
+import CurieCollapsibleChart from '@/components/common/CurieCollapsibleChart';
+import { searchExperimentsByVariables, applyCurieFilterToFrontend, shouldShowExperimentsList } from '@/lib/curieSearchService';
+import { splitTextIntoChunks, streamChunks, PROCESSING_STAGES } from '@/lib/chunkStreamer';
+
+function getFlameColorName(exp) {
+  if (!exp) return 'Azul Eléctrico / Ámbar';
+  const fuelStr = exp.fuel || exp.raw_data?.fuel || exp.key_variables?.fuel || exp.name || '';
+  const fuelType = exp.fuel_type || exp.raw_data?.fuel_type || '';
+  const key = detectFuelProfile(fuelStr, fuelType, exp.title || exp.name);
+  return FUEL_PROFILES[key]?.baseColorName || 'Azul en Microgravedad';
+}
 
 const POSES = {
-  explicando: '/assets/curie-explicando.png',
-  hablando: '/assets/curie-hablando.png',
-  pensando: '/assets/curie-pensando.png',
-  senalando: '/assets/curie-senalando.png',
-  sorprendida: '/assets/curie-sorprendida.png',
+  quieta: '/assets/Margaret_Quieta.gif',
+  hablando: '/assets/Margaret_Explicando.gif',
+  saludando: '/assets/Margaret_Saludando.gif',
+  explicando: '/assets/Margaret_Explicando.gif',
+  pensando: '/assets/Margaret_Pensando.gif',
+  senalando: '/assets/Margaret_Explicando.gif',
+  sorprendida: '/assets/Margaret_Explicando.gif',
 };
 
-function FormattedMessageContent({ text }) {
-  if (!text) return null;
+// Normalizador fonético para términos de la NASA y combustión espacial
+function normalizeVoiceTranscript(raw) {
+  if (!raw) return raw;
+  let text = raw;
+  text = text.replace(/\bvoy\s+a\s+explicarme\b/gi, 'puedes explicarme');
+  text = text.replace(/\b(psy|pci|p\.s\.i\.|pe ese i|pesei|pesi)\b/gi, 'PSI');
+  text = text.replace(/\b(nasa psy|nasa pci)\b/gi, 'NASA PSI');
+  text = text.replace(/\b(acme bre|acme pre)\b/gi, 'ACME BRE');
+  text = text.replace(/\b(safir|safire|safier)\b/gi, 'Saffire');
+  text = text.replace(/\b(bass to|bass 2)\b/gi, 'BASS-II');
+  text = text.replace(/\b(micro gravedad)\b/gi, 'microgravedad');
+  text = text.replace(/\b(o 2|o dos|o-2)\b/gi, 'O2');
+  text = text.replace(/\b(cfi g|cfig|sefeige)\b/gi, 'CFI-G');
+  text = text.replace(/\b(?:que\s+marca|marca|pilar\s+de|pilar|de\s+los\s+\d+\s+que\s+marca|sobre|en)\s+su\s+presi[oó]n\b/gi, '$1 supresión');
+  text = text.replace(/\b(\d+)\s+de\s+(?:los\s+)?(\d+)\s+(?:que\s+marca\s+)?su\s+presi[oó]n\b/gi, '$1 de los $2 que marca supresión');
+  text = text.replace(/\bsu\s+presi[oó]n\b/gi, 'supresión');
+  text = text.replace(/\b(\d+|tres|dos|cuatro|cinco|seis)\s+d[ií]as\b/gi, '$1 de ellas');
+  text = text.replace(/\bmu[eé]strame\s+(\d+|tres|dos|cuatro|cinco|seis)?\s*d[ií]as\b/gi, 'muéstrame $1 de ellas');
+  text = text.replace(/\bexpl[ií]came\s+(\d+|tres|dos|cuatro|cinco|seis)?\s*d[ií]as\b/gi, 'explícame $1 de ellas');
+  return text;
+}
 
-  const lines = text.split('\n');
+// Renderizador Markdown simple y estilizado con soporte completo de tablas
+function FormattedMessage({ text }) {
+  if (!text) return null;
+  const rawLines = text.split('\n');
+
+  // Pre-procesar para agrupar bloques de tabla contiguos
+  const elements = [];
+  let tableBuffer = [];
+
+  const flushTable = () => {
+    if (tableBuffer.length === 0) return;
+    const rows = tableBuffer.filter(line => {
+      const cells = line.split('|').filter(c => c.trim().length > 0);
+      return !cells.every(c => c.trim().includes('---') || c.trim().includes(':---'));
+    });
+
+    if (rows.length > 0) {
+      const headerLine = rows[0];
+      const headerCells = headerLine.split('|').filter(c => c.trim().length > 0).map(c => c.trim());
+      const bodyLines = rows.slice(1);
+
+      elements.push({
+        type: 'table',
+        headers: headerCells,
+        rows: bodyLines.map(l => l.split('|').filter(c => c.trim().length > 0).map(c => c.trim())),
+      });
+    }
+    tableBuffer = [];
+  };
+
+  rawLines.forEach((line) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+      tableBuffer.push(trimmed);
+    } else {
+      flushTable();
+      elements.push({ type: 'line', content: line });
+    }
+  });
+  flushTable();
 
   return (
-    <div className="curie-formatted-msg">
-      {lines.map((line, idx) => {
-        const trimmed = line.trim();
-        if (!trimmed) {
-          return <div key={idx} className="curie-msg-spacer" />;
-        }
-
-        // Section Headers (e.g. 🔬, 📌)
-        if (trimmed.startsWith('🔬') || trimmed.startsWith('📌')) {
-          const cleanText = trimmed.replace(/\*\*/g, '');
+    <div className="curie-formatted-text">
+      {elements.map((el, idx) => {
+        if (el.type === 'table') {
           return (
-            <div key={idx} className="curie-msg-header">
-              {cleanText}
+            <div
+              key={idx}
+              className="curie-table-wrapper"
+              style={{
+                overflowX: 'auto',
+                WebkitOverflowScrolling: 'touch',
+                margin: '12px 0',
+                borderRadius: '8px',
+                border: '1px solid rgba(0, 229, 255, 0.35)',
+                background: 'rgba(5, 12, 26, 0.95)',
+                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
+                maxWidth: '100%',
+              }}
+            >
+              <table style={{ width: '100%', minWidth: '520px', borderCollapse: 'collapse', fontSize: '11.5px', textAlign: 'left', display: 'table' }}>
+                <thead>
+                  <tr style={{ background: 'rgba(0, 229, 255, 0.15)', borderBottom: '1px solid rgba(0, 229, 255, 0.35)', display: 'table-row' }}>
+                    {el.headers.map((h, i) => (
+                      <th key={i} style={{ padding: '8px 12px', color: '#00e5ff', fontWeight: 700, whiteSpace: 'nowrap', display: 'table-cell', borderRight: '1px solid rgba(0, 229, 255, 0.15)' }}>
+                        {renderInlineMarkdown(h)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {el.rows.map((row, rIdx) => (
+                    <tr
+                      key={rIdx}
+                      style={{
+                        borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                        background: rIdx % 2 === 0 ? 'transparent' : 'rgba(255, 255, 255, 0.03)',
+                        display: 'table-row',
+                      }}
+                    >
+                      {row.map((cell, cIdx) => (
+                        <td key={cIdx} style={{ padding: '6px 12px', color: '#cbd5e1', lineHeight: 1.4, display: 'table-cell', borderRight: '1px solid rgba(255, 255, 255, 0.05)' }}>
+                          {renderInlineMarkdown(cell)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           );
         }
 
-        // Warning / Disclaimer
-        if (trimmed.startsWith('⚠️')) {
-          const cleanText = trimmed.replace(/[\*\_]/g, '');
+        const trimmed = el.content.trim();
+        if (!trimmed) return <div key={idx} className="curie-msg-spacer" />;
+
+        if (trimmed.startsWith('### ')) {
+          return <h4 key={idx} className="curie-h3">{trimmed.replace(/^###\s+/, '')}</h4>;
+        }
+        if (trimmed.startsWith('#### ')) {
+          return <h5 key={idx} className="curie-h4">{trimmed.replace(/^####\s+/, '')}</h5>;
+        }
+
+        if (trimmed.startsWith('> ')) {
           return (
-            <div key={idx} className="curie-msg-disclaimer">
-              {cleanText}
+            <blockquote key={idx} className="curie-quote">
+              {trimmed.replace(/^>\s+/, '')}
+            </blockquote>
+          );
+        }
+
+        if (trimmed.startsWith('* ') || trimmed.startsWith('- ') || /^\d+\./.test(trimmed)) {
+          const cleanLine = trimmed.replace(/^(\*|-|\d+\.)\s+/, '');
+          return (
+            <div key={idx} className="curie-bullet">
+              <span className="curie-bullet-dot">•</span>
+              <span className="curie-bullet-text">
+                {renderInlineMarkdown(cleanLine)}
+              </span>
             </div>
           );
         }
 
-        // Bullet point lines (• or 1. or 2.)
-        if (trimmed.startsWith('•') || /^\d+\./.test(trimmed)) {
-          const parts = trimmed.split(/(\*\*[^*]+\*\*)/g);
-          return (
-            <div key={idx} className="curie-msg-bullet">
-              {parts.map((p, pIdx) => {
-                if (p.startsWith('**') && p.endsWith('**')) {
-                  return <strong key={pIdx} className="curie-bold">{p.slice(2, -2)}</strong>;
-                }
-                if (p.startsWith('*') && p.endsWith('*')) {
-                  return <em key={pIdx} className="curie-italic">{p.slice(1, -1)}</em>;
-                }
-                return <span key={pIdx}>{p}</span>;
-              })}
-            </div>
-          );
-        }
-
-        // Standard line
-        const parts = trimmed.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
         return (
-          <p key={idx} className="curie-msg-p">
-            {parts.map((p, pIdx) => {
-              if (p.startsWith('**') && p.endsWith('**')) {
-                return <strong key={pIdx} className="curie-bold">{p.slice(2, -2)}</strong>;
-              }
-              if (p.startsWith('*') && p.endsWith('*')) {
-                return <em key={pIdx} className="curie-italic">{p.slice(1, -1)}</em>;
-              }
-              return <span key={pIdx}>{p}</span>;
-            })}
+          <p key={idx} className="curie-p">
+            {renderInlineMarkdown(trimmed)}
           </p>
         );
       })}
@@ -85,941 +193,1596 @@ function FormattedMessageContent({ text }) {
   );
 }
 
+function renderInlineMarkdown(str) {
+  const parts = str.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      const boldText = part.slice(2, -2);
+      if (boldText.toLowerCase().includes('autoextinguida') || boldText.toLowerCase().includes('extinguished')) {
+        return <span key={i} className="curie-badge badge-ext">{boldText}</span>;
+      }
+      if (boldText.toLowerCase().includes('sostenida') || boldText.toLowerCase().includes('sustained')) {
+        return <span key={i} className="curie-badge badge-sust">{boldText}</span>;
+      }
+      return <strong key={i} className="curie-strong">{boldText}</strong>;
+    }
+    if (part.startsWith('*') && part.endsWith('*')) {
+      return <em key={i} className="curie-em">{part.slice(1, -1)}</em>;
+    }
+    return part;
+  });
+}
+
 export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   const { lang, t } = useI18n();
-  const { go, openDrawer } = useNavigation();
-  const [conversationLang, setConversationLang] = useState(lang);
-  const isEn = conversationLang === 'en';
+  const { go } = useNavigation();
 
-  useEffect(() => {
-    setConversationLang(lang);
-  }, [lang]);
-
-  const navigateToFeature = (drawerId) => {
-    if (onOpenDrawer) onOpenDrawer(drawerId);
-    if (openDrawer) openDrawer(drawerId);
-    if (drawerId === 'simulator') go('sim');
-    else if (drawerId === 'experiments') go('lib');
-    else if (drawerId === 'comparator') go('cmpv');
-    else if (drawerId === 'charts') go('data');
-    else if (drawerId === 'report') go('rep');
-  };
-
-  // AI Active toggle (Point 2: Activar / Desactivar IA)
-  const [isAiActive, setIsAiActive] = useState(true);
-
-  // Chat window minimized/expanded state
-  const [isExpanded, setIsExpanded] = useState(true);
-
-  // Current pose: 'explicando' | 'hablando' | 'pensando' | 'senalando' | 'sorprendida'
-  const [pose, setPose] = useState('hablando');
-  const [isBlinking, setIsBlinking] = useState(false);
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [isListening, setIsListening] = useState(false);
-  const [subtitle, setSubtitle] = useState('');
-  const [inputValue, setInputValue] = useState('');
+  // Estado del recuadro flotante
+  const [isOpen, setIsOpen] = useState(false);
+  const [pose, setPose] = useState('quieta');
   const [isVoiceMuted, setIsVoiceMuted] = useState(false);
+  const [isCurieSpeaking, setIsCurieSpeaking] = useState(false);
+  const [speakingMsgId, setSpeakingMsgId] = useState(null);
+  const [talkingFrame, setTalkingFrame] = useState(0);
+  const [hasSpokenGreeting, setHasSpokenGreeting] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [audioFeedback, setAudioFeedback] = useState('');
+  const [inputValue, setInputValue] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const [sessionId, setSessionId] = useState(null);
+  const [processingStageIndex, setProcessingStageIndex] = useState(0);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(false);
 
-  // Conversation history
+  const activeStreamRef = useRef(null);
+  const processingIntervalRef = useRef(null);
+  const chatViewportRef = useRef(null);
+  const windowContainerRef = useRef(null);
+
+  // Historial de mensajes
   const [messages, setMessages] = useState([
     {
       id: 1,
       sender: 'curie',
-      text: isEn
-        ? 'Hello, Astronaut! I am Marie Curie. I am here to assist your spacecraft fire safety mission with verified NASA experimental data. How can I help you today?'
-        : '¡Hola, tripulante! Soy Marie Curie, tu asistente científica de misión en microgravedad. Dime qué escenario o duda sobre fuego espacial deseas investigar.',
-      time: '00:01',
-      pose: 'hablando',
-    },
+      text: lang === 'en'
+        ? 'Hello! I am **Margaret Hamilton**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
+        : '¡Hola! Soy **Margaret Hamilton**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
+      speech: lang === 'en'
+        ? 'Hello! I am Margaret Hamilton, your NASA scientific assistant. How can I help your mission today?'
+        : '¡Hola! Soy Margaret Hamilton, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
+      pose: 'saludando',
+      time: '00:01'
+    }
   ]);
 
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
-  const synthRef = useRef(typeof window !== 'undefined' ? window.speechSynthesis : null);
+  const isListeningRef = useRef(false);
 
-  // Auto-scroll messages
+  // Sincronizar el mensaje inicial de bienvenida dinámicamente con el idioma activo
   useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length > 0 && prev[0].id === 1) {
+        const updated = [...prev];
+        updated[0] = {
+          ...updated[0],
+          text:
+            lang === 'en'
+              ? 'Hello! I am **Margaret Hamilton**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
+              : '¡Hola! Soy **Margaret Hamilton**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
+          speech:
+            lang === 'en'
+              ? 'Hello! I am Margaret Hamilton, your NASA scientific assistant. How can I help your mission today?'
+              : '¡Hola! Soy Margaret Hamilton, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
+        };
+        return updated;
+      }
+      return prev;
+    });
+  }, [lang]);
+
+  // Ciclo dinámico de fotogramas de habla de Marie Curie (boca y gesticulación)
+  useEffect(() => {
+    if (!isCurieSpeaking) {
+      setTalkingFrame(0);
+      return;
+    }
+    const interval = setInterval(() => {
+      setTalkingFrame((prev) => (prev === 0 ? 1 : 0));
+    }, 160);
+    return () => clearInterval(interval);
+  }, [isCurieSpeaking]);
+
+  // Inicializar sesión limpia con el backend desde cero (sin precargar áreas ni datos previos)
+  useEffect(() => {
+    initAssistantSession(lang, null, null)
+      .then(res => {
+        if (res?.session_id) setSessionId(res.session_id);
+      })
+      .catch(() => {});
+  }, [lang]);
+
+  // Avatar visual unificado y sincronizado en todos los elementos del agente (orbe exterior, header y mensajes)
+  const currentBotAvatar = useMemo(() => {
+    if (isCurieSpeaking) {
+      return pose === 'saludando' ? POSES.saludando : POSES.explicando;
+    }
+    if (isSending || pose === 'pensando') {
+      return POSES.pensando;
+    }
+    if (pose === 'saludando') {
+      return POSES.saludando;
+    }
+    return POSES.quieta;
+  }, [isCurieSpeaking, isSending, pose]);
+
+  // Manejo de scroll estilo Gemini (libre, sin tirones continuos durante la generación)
+  const handleScroll = (e) => {
+    const el = e.currentTarget;
+    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 80;
+    setShowScrollBottom(isFar);
+  };
+
+  const scrollToBottom = () => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages, isSpeaking, subtitle]);
+    setShowScrollBottom(false);
+  };
 
-  // Periodic natural blinking
+  // Ciclo de etapas de procesamiento dinámicas mientras Curie consulta la base de datos
   useEffect(() => {
-    const timer = setInterval(() => {
-      setIsBlinking(true);
-      setTimeout(() => setIsBlinking(false), 240);
-    }, 4500);
-    return () => clearInterval(timer);
-  }, []);
-
-  // Natural animation loop while speaking: moves mouth and alternates gestures
-  useEffect(() => {
-    let animTimer = null;
-    if (isSpeaking) {
-      let toggle = false;
-      animTimer = setInterval(() => {
-        toggle = !toggle;
-        setPose(toggle ? 'explicando' : 'hablando');
-      }, 1400);
+    if (isSending) {
+      setProcessingStageIndex(0);
+      processingIntervalRef.current = setInterval(() => {
+        setProcessingStageIndex((prev) => (prev + 1) % 4);
+      }, 1300);
+    } else {
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
     }
     return () => {
-      if (animTimer) clearInterval(animTimer);
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
     };
-  }, [isSpeaking]);
+  }, [isSending]);
 
-  // Sync pose when activeDrawer changes from parent
+  // Limpieza al desmontar
   useEffect(() => {
-    if (activeDrawer) {
-      setPose('senalando');
-      setIsBlinking(true);
-      const timer = setTimeout(() => {
-        setIsBlinking(false);
-        setPose('explicando');
-      }, 2500);
-      return () => clearTimeout(timer);
+    return () => {
+      if (activeStreamRef.current) activeStreamRef.current.abort();
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+    };
+  }, []);
+
+  // Aislar scroll: cuando el mouse está dentro del chat (pequeño o grande), sólo scrollea el chat y no la página
+  useEffect(() => {
+    const windowEl = windowContainerRef.current;
+    if (!windowEl || !isOpen) return;
+
+    const onWheel = (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      if (chatViewportRef.current) {
+        chatViewportRef.current.scrollTop += e.deltaY;
+      }
+    };
+
+    windowEl.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      windowEl.removeEventListener('wheel', onWheel);
+    };
+  }, [isOpen, isMaximized]);
+
+  // Síntesis de voz (TTS) fluida y continua con keepalive heartbeat anti-corte Chromium
+  const speakVoice = (text, msgId = null) => {
+    if (isVoiceMuted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      if (!text) return;
+
+      const clean = text.replace(/[*_#`\[\]|]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!clean) return;
+
+      const voices = window.speechSynthesis.getVoices();
+      const matchVoice = voices.find(v =>
+        v.lang.startsWith(lang === 'en' ? 'en' : 'es') &&
+        (v.name.includes('Sabina') || v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Elena') || v.name.includes('Raul'))
+      );
+
+      setIsCurieSpeaking(true);
+      setSpeakingMsgId(msgId);
+      setPose('explicando');
+
+      // Reproducción continua y natural en una sola emisión fluida
+      const utter = new SpeechSynthesisUtterance(clean);
+      utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
+      utter.rate = 1.05;
+      if (matchVoice) utter.voice = matchVoice;
+
+      // Keepalive heartbeat para evitar el bug de corte de 15s de Chromium en Windows
+      let keepAliveTimer = setInterval(() => {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
+        } else {
+          clearInterval(keepAliveTimer);
+        }
+      }, 5000);
+
+      utter.onend = () => {
+        clearInterval(keepAliveTimer);
+        setIsCurieSpeaking(false);
+        setSpeakingMsgId(null);
+        setPose('quieta');
+      };
+
+      utter.onerror = () => {
+        clearInterval(keepAliveTimer);
+        setIsCurieSpeaking(false);
+        setSpeakingMsgId(null);
+        setPose('quieta');
+      };
+
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      console.warn('Error en TTS:', e);
+      setIsCurieSpeaking(false);
+      setSpeakingMsgId(null);
     }
-  }, [activeDrawer]);
+  };
 
-  // Web Speech Recognition setup
-  useEffect(() => {
-    if (typeof window !== 'undefined' && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const recog = new SpeechRecognition();
-      recog.continuous = false;
+  // Reconocimiento de voz (STT) - Configuración estable y robusta
+  const startSpeechRecognition = () => {
+    if (typeof window === 'undefined') return;
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert('Tu navegador no tiene soporte para reconocimiento de voz Web Speech API. Te recomendamos Google Chrome o Edge.');
+      return;
+    }
+
+    if (isCurieSpeaking && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      setIsCurieSpeaking(false);
+    }
+
+    try {
+      const recog = new SpeechRec();
+      recog.lang = lang === 'en' ? 'en-US' : 'es-ES';
+      recog.continuous = true;
       recog.interimResults = true;
-      recog.lang = conversationLang === 'en' ? 'en-US' : 'es-ES';
 
       recog.onstart = () => {
+        isListeningRef.current = true;
         setIsListening(true);
         setPose('pensando');
-        setSubtitle(conversationLang === 'en' ? 'Listening to your voice...' : 'Escuchando tu voz...');
+        setAudioFeedback(lang === 'en' ? '🎙️ Listening to your voice...' : '🎙️ Escuchando tu voz...');
       };
 
       recog.onresult = (event) => {
-        let interimTranscript = '';
-        let finalTranscript = '';
+        let interimText = '';
+        let finalText = '';
         for (let i = event.resultIndex; i < event.results.length; ++i) {
           if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript;
+            finalText += event.results[i][0].transcript;
           } else {
-            interimTranscript += event.results[i][0].transcript;
+            interimText += event.results[i][0].transcript;
           }
         }
-        const text = finalTranscript || interimTranscript;
-        setSubtitle(text);
-        if (finalTranscript) {
-          handleSend(finalTranscript);
+        const detected = normalizeVoiceTranscript(finalText || interimText);
+        if (detected) {
+          setAudioFeedback(`🎙️ "${detected}"`);
+          setInputValue(detected);
         }
       };
 
       recog.onerror = (event) => {
+        console.warn('SpeechRecognition error:', event.error);
+        if (event.error === 'not-allowed') {
+          alert('Permiso de micrófono denegado. Por favor permite el acceso al micrófono en tu navegador.');
+        }
+        isListeningRef.current = false;
         setIsListening(false);
-        console.warn('Speech recognition error:', event.error);
-        setSubtitle('');
-        setPose('hablando');
+        setAudioFeedback('');
+        setPose('quieta');
       };
 
       recog.onend = () => {
+        isListeningRef.current = false;
         setIsListening(false);
+        setPose('quieta');
       };
 
       recognitionRef.current = recog;
+      recog.start();
+    } catch (err) {
+      console.warn('Error al iniciar micrófono:', err);
+      setIsListening(false);
+      setAudioFeedback('');
     }
-  }, [conversationLang]);
+  };
 
-  // Voice synthesis helper
-  const speakText = (text, targetLang = conversationLang) => {
-    if (isVoiceMuted || typeof window === 'undefined' || !window.speechSynthesis) return;
+  const stopSpeechRecognition = () => {
+    if (recognitionRef.current && isListeningRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch (e) {}
+    }
+    isListeningRef.current = false;
+    setIsListening(false);
+    setAudioFeedback('');
+  };
+
+  const toggleMic = () => {
+    if (isListening) {
+      stopSpeechRecognition();
+      if (inputValue.trim().length >= 3) {
+        handleSend(inputValue.trim());
+      }
+    } else {
+      startSpeechRecognition();
+    }
+  };
+
+  // Lanzar la Simulación 3D de Llama del experimento seleccionado
+  const handleLaunch3DSimulation = (exp) => {
+    if (!exp) return;
+    const rawData = exp.raw_data || exp;
+    const expPayload = {
+      id: exp.experiment_name || exp.id || 'EXP-NASA',
+      name: exp.experiment_name || exp.name || exp.id,
+      title: exp.title || exp.experiment_name || exp.name,
+      fuel: rawData.fuel || exp.key_variables?.fuel || exp.fuel || 'Combustible NASA',
+      fuel_type: rawData.fuel_type || exp.fuel_type || 'Gas',
+      o2: rawData.o2 ?? exp.key_variables?.o2 ?? exp.o2 ?? 25.0,
+      pressure_kpa: rawData.pressure_kpa ?? exp.key_variables?.pressure_kpa ?? exp.pressure_kpa ?? 101.3,
+      flow_cm_s: rawData.flow_cm_s ?? exp.key_variables?.flow_cm_s ?? exp.flow_cm_s ?? 0.0,
+      temp_c: rawData.temp_c ?? exp.temp_c ?? 1200,
+      result: rawData.result || exp.result || 'Combustión en microgravedad',
+      outcome: rawData.outcome || exp.outcome || 'sustained',
+    };
 
     try {
+      sessionStorage.setItem('fg_sim_experiment', JSON.stringify(expPayload));
+    } catch (e) {}
+
+    // Detener voz activa de Curie
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = targetLang === 'en' ? 'en-US' : 'es-ES';
-      utterance.rate = 1.0;
-      utterance.pitch = 1.1;
-
-      // Select female voice if available for target language
-      const voices = window.speechSynthesis.getVoices();
-      const femaleVoice =
-        voices.find(
-          (v) =>
-            v.lang.startsWith(targetLang === 'en' ? 'en' : 'es') &&
-            /female|sabina|monica|helena|zira|victoria|lucia|samantha|karen/i.test(v.name)
-        ) || voices.find((v) => v.lang.startsWith(targetLang === 'en' ? 'en' : 'es'));
-      if (femaleVoice) utterance.voice = femaleVoice;
-
-      utterance.onstart = () => {
-        setIsSpeaking(true);
-        setPose('hablando');
-      };
-
-      utterance.onend = () => {
-        setIsSpeaking(false);
-        setSubtitle(''); // Clear subtitle after voice finishes
-        setIsBlinking(true);
-        setPose('sorprendida'); // Smiles / perked up at the end
-        setTimeout(() => {
-          setIsBlinking(false);
-          setPose('hablando');
-        }, 1200);
-      };
-
-      utterance.onerror = () => {
-        setIsSpeaking(false);
-        setSubtitle('');
-      };
-
-      window.speechSynthesis.speak(utterance);
-    } catch (err) {
-      console.warn('Speech synthesis failed:', err);
     }
+    setIsCurieSpeaking(false);
+    setIsOpen(false);
+    go('sim3d');
   };
 
-  const toggleListening = () => {
-    if (!isAiActive) return;
+  const handleReflectInCatalog = (experiments, conditions) => {
+    applyCurieFilterToFrontend(experiments, conditions);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsCurieSpeaking(false);
+    setIsOpen(false);
+    go('home');
+  };
+
+  // Enviar mensaje al backend de Curie
+  const handleSend = async (textToSend) => {
+    const query = (textToSend || inputValue).trim();
+    if (!query || isSending) return;
+
+    if (activeStreamRef.current) {
+      activeStreamRef.current.fastForward();
+      activeStreamRef.current = null;
+    }
+
     if (isListening) {
-      recognitionRef.current?.stop();
-      setIsListening(false);
-    } else {
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.lang = conversationLang === 'en' ? 'en-US' : 'es-ES';
-          recognitionRef.current.start();
-        } catch (e) {
-          console.warn('Recognition start error:', e);
-        }
-      }
+      stopSpeechRecognition();
     }
-  };
 
-  const handleSend = (textToSend = null) => {
-    const raw = textToSend || inputValue;
-    if (!raw.trim()) return;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsCurieSpeaking(false);
+    setSpeakingMsgId(null);
+    setInputValue('');
+    setIsSending(true);
+    setPose('pensando');
+    setAudioFeedback('');
+
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
     const userMsg = {
       id: Date.now(),
       sender: 'user',
-      text: raw.trim(),
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      text: query,
+      time: timeStr
+    };
+    setMessages(prev => [...prev, userMsg]);
+    setTimeout(scrollToBottom, 60);
+
+    try {
+      const res = await askCurieBackend(query, lang, { sessionId });
+      if (res && res.text) {
+        if (res.session_id) setSessionId(res.session_id);
+
+        const queryLower = query.toLowerCase();
+        const isSimulationQuery =
+          queryLower.includes('simul') ||
+          queryLower.includes('3d') ||
+          queryLower.includes('llama') ||
+          queryLower.includes('fuego') ||
+          queryLower.includes('como arde') ||
+          queryLower.includes('color');
+
+        const activeFilters = res.active_filters || {};
+        const explicitInvs = Array.isArray(activeFilters.investigations) ? activeFilters.investigations : [];
+        const filterPillar = activeFilters.pillar || null;
+
+        let evidenceList = res.evidence_used || [];
+        if (!evidenceList || evidenceList.length === 0) {
+          const clientMatches = searchExperimentsByVariables(query, res.detected_conditions);
+          if (clientMatches && clientMatches.length > 0) {
+            evidenceList = clientMatches;
+          }
+        }
+
+        const reqCount = res.detected_conditions?.requested_count || res.active_filters?.count;
+        if (reqCount && reqCount > 0 && evidenceList.length > reqCount) {
+          evidenceList = evidenceList.slice(0, reqCount);
+        }
+
+        const showExperiments = shouldShowExperimentsList(query, res.detected_conditions, res.ui_action);
+
+        const isResetOrShowAll = /\b(todas?\s+las?\s+investigaciones|ver\s+todas?|mostrar\s+todas?|todas\s+las\s+24|todas\s+las\s+pruebas|limpiar\s+filtros?|quitar\s+filtros?|sin\s+filtros?|restablecer|reset(?:ear)?\s+filtros?)\b/i.test(queryLower);
+
+        if (isResetOrShowAll) {
+          clearCurieFilter();
+        } else if (showExperiments && ((explicitInvs && explicitInvs.length > 0) || filterPillar || (evidenceList && evidenceList.length > 0))) {
+          // Sincronizar inmediatamente el catálogo con la nueva petición del usuario
+          applyCurieFilterToFrontend({
+            query: filterPillar && explicitInvs.length > 0
+              ? `Pilar: ${filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención'} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`
+              : query,
+            detectedConditions: res.detected_conditions,
+            experiments: evidenceList,
+            investigations: explicitInvs,
+            pillar: filterPillar,
+            count: res.active_filters?.count || res.detected_conditions?.requested_count,
+            exact_count_mode: res.active_filters?.exact_count_mode || false,
+          });
+        }
+
+        let simExp = null;
+        const isGuideOrMeta = res.model_used?.toLowerCase().includes('guide') || res.model_used?.toLowerCase().includes('meta');
+        const isNoData = res.sufficiency_status === 'NO_DATA';
+
+        if (evidenceList && evidenceList.length > 0) {
+          simExp = evidenceList[0];
+        } else if (!isGuideOrMeta && !isNoData) {
+          if (/\b(metano|metan|ch4)\b/i.test(queryLower) || (/\bazul\b/i.test(queryLower) && !/\betilen/i.test(queryLower))) {
+            simExp = BENCHMARK_EXPERIMENTS[0]; // Metano con llama azul pura
+          } else if (/\b(flex|heptano|heptan|gotas?)\b/i.test(queryLower) || /\bllamas?\s+fr[ií]as?\b/i.test(queryLower)) {
+            simExp = BENCHMARK_EXPERIMENTS[3]; // FLEX gota de heptano / llama fría
+          } else if (/\b(bass|pmma|acr[ií]lic|s[oó]lidos?)\b/i.test(queryLower)) {
+            simExp = BENCHMARK_EXPERIMENTS[4]; // BASS PMMA sólido
+          } else if (/\b(saffire|algod[oó]n|cotton|sibal|telas?)\b/i.test(queryLower)) {
+            simExp = BENCHMARK_EXPERIMENTS[5]; // SAFFIRE tela de algodón
+          } else if (/\b(bre|acme\s+bre|etileno|etilen|c2h4|psi[- ]?20)\b/i.test(queryLower)) {
+            simExp = BENCHMARK_EXPERIMENTS[1]; // BRE Etileno
+          } else if (isSimulationQuery) {
+            simExp = BENCHMARK_EXPERIMENTS[0];
+          }
+        } else if (isSimulationQuery && !isNoData) {
+          simExp = BENCHMARK_EXPERIMENTS[0];
+        }
+
+        const botMsgId = Date.now() + 1;
+        const botMsg = {
+          id: botMsgId,
+          sender: 'curie',
+          text: '',
+          fullText: res.text,
+          speech: res.speech || res.text,
+          pose: res.pose || 'explicando',
+          ui_action: res.ui_action,
+          evidence_used: evidenceList,
+          should_show_experiments: showExperiments,
+          detected_conditions: res.detected_conditions,
+          active_filters: res.active_filters || null,
+          sufficiency_status: res.sufficiency_status,
+          sim_experiment: isNoData ? null : simExp,
+          time: timeStr,
+          isStreaming: true,
+        };
+        setMessages(prev => [...prev, botMsg]);
+        setPose('hablando');
+
+        if (res.speech) {
+          speakVoice(res.speech, botMsgId);
+        }
+
+        const chunks = splitTextIntoChunks(res.text);
+        activeStreamRef.current = streamChunks(chunks, {
+          onChunk: (accumulated) => {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulated } : m))
+            );
+          },
+          onComplete: (fullText) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === botMsgId ? { ...m, text: fullText, isStreaming: false } : m
+              )
+            );
+            activeStreamRef.current = null;
+            setIsSending(false);
+            if (typeof window !== 'undefined' && (!window.speechSynthesis || !window.speechSynthesis.speaking)) {
+              setIsCurieSpeaking(false);
+              setSpeakingMsgId(null);
+              setPose('quieta');
+            }
+            if (chatViewportRef.current) {
+              const el = chatViewportRef.current;
+              if (el.scrollHeight - el.scrollTop - el.clientHeight > 70) {
+                setShowScrollBottom(true);
+              }
+            }
+          },
+          chunkDelay: 28,
+        });
+
+        // Si el usuario pidió explícitamente ser llevado a la simulación
+        if (
+          queryLower.includes('llevame') ||
+          queryLower.includes('llévame') ||
+          queryLower.includes('abre la simulacion') ||
+          queryLower.includes('abre la simulación') ||
+          queryLower.includes('ir a la simulacion') ||
+          queryLower.includes('ir a la simulación')
+        ) {
+          setTimeout(() => {
+            handleLaunch3DSimulation(simExp || BENCHMARK_EXPERIMENTS[0]);
+          }, 1600);
+        }
+      } else {
+        const errorMsg = {
+          id: Date.now() + 1,
+          sender: 'curie',
+          text: lang === 'en'
+            ? 'I could not connect to the backend server. Please verify FastAPI is running at http://localhost:8000.'
+            : 'No pude conectar con el servidor backend. Por favor verifica que FastAPI esté activo en http://localhost:8000.',
+          speech: 'No pude conectar con el servidor.',
+          pose: 'sorprendida',
+          time: timeStr
+        };
+        setMessages(prev => [...prev, errorMsg]);
+        setPose('sorprendida');
+        speakVoice(errorMsg.speech, errorMsg.id);
+      }
+    } catch (err) {
+      console.error('Error enviando consulta:', err);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  // Escuchar eventos globales para abrir y consultar a Marie Curie desde cualquier botón de investigación o experimento
+  useEffect(() => {
+    const handleCurieAskEvent = (e) => {
+      const prompt = e.detail?.prompt || e.detail?.text;
+      setIsOpen(true);
+      if (prompt) {
+        setTimeout(() => {
+          handleSend(prompt);
+        }, 150);
+      }
     };
 
-    setMessages((prev) => [...prev, userMsg]);
-    setInputValue('');
-    if (!isListening) {
-      setSubtitle(''); // Only show subtitle during microphone speech
-    }
+    window.addEventListener('curie:open-and-ask', handleCurieAskEvent);
+    window.addEventListener('curie:ask', handleCurieAskEvent);
 
-    if (!isAiActive) {
-      const offlineMsg = {
-        id: Date.now() + 1,
-        sender: 'curie',
-        text: isEn
-          ? 'AI is currently deactivated. Turn on the "Activate AI" switch to enable scientific intelligence and voice.'
-          : 'La inteligencia artificial está desactivada. Activa el interruptor "Activar IA" en la parte superior para consultar a Marie Curie.',
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        pose: 'pensando',
-      };
-      setMessages((prev) => [...prev, offlineMsg]);
-      return;
-    }
-
-    // Curie smiles and gets ready to respond
-    setPose('sorprendida');
-
-    // Process with scientific brain
-    setTimeout(async () => {
-      const local = queryCurieBrain(raw, {}, conversationLang);
-      // Si Curie debe abrir una pantalla (simulador, comparador...), se usa la respuesta local.
-      // Para el resto de las preguntas se consulta el backend, con la local como respaldo.
-      const live = local.action === 'open_drawer' ? null : await askCurieBackend(raw, conversationLang);
-      const response = live || local;
-      const resLang = response.lang || conversationLang;
-      if (resLang !== conversationLang) {
-        setConversationLang(resLang);
-      }
-      setPose(response.pose || 'explicando');
-
-      const curieMsg = {
-        id: Date.now() + 2,
-        sender: 'curie',
-        text: response.text,
-        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        pose: response.pose,
-        action: response.action,
-        drawerId: response.drawerId,
-        actionButtonLabel: response.actionButtonLabel,
-        analysis: response.analysis,
-      };
-
-      setMessages((prev) => [...prev, curieMsg]);
-      
-      // ONLY set subtitle to the short audio sentence while speaking, NOT the whole markdown report!
-      if (response.speech) {
-        setSubtitle(response.speech);
-        speakText(response.speech, resLang);
-      } else {
-        setSubtitle('');
-      }
-
-      if (response.action === 'open_drawer' && response.drawerId) {
-        setPose('senalando');
-        setIsBlinking(true);
+    // Revisar si había una consulta guardada al cargar la página
+    try {
+      const savedPrompt = sessionStorage.getItem('fg_curie_prompt') || sessionStorage.getItem('fg_initial_scenario');
+      if (savedPrompt) {
+        sessionStorage.removeItem('fg_curie_prompt');
+        sessionStorage.removeItem('fg_initial_scenario');
+        setIsOpen(true);
         setTimeout(() => {
-          setIsBlinking(false);
-          setPose('explicando');
-        }, 1800);
-        navigateToFeature(response.drawerId);
+          handleSend(savedPrompt);
+        }, 250);
       }
-    }, 450);
+    } catch (e) {}
+
+    return () => {
+      window.removeEventListener('curie:open-and-ask', handleCurieAskEvent);
+      window.removeEventListener('curie:ask', handleCurieAskEvent);
+    };
+  }, [sessionId, lang]);
+
+  // Reiniciar conversación limpia
+  const handleReset = async () => {
+    if (sessionId) {
+      await resetSessionApi(sessionId).catch(() => {});
+    }
+    setMessages([
+      {
+        id: Date.now(),
+        sender: 'curie',
+        text: lang === 'en'
+          ? 'Chat reset. How can I assist your space mission now?'
+          : 'Chat restaurado. ¿En qué puedo asistirte ahora en tu misión?',
+        speech: lang === 'en' ? 'Chat reset.' : 'Chat restaurado.',
+        pose: 'hablando',
+        time: '00:01'
+      }
+    ]);
   };
 
-  const handleInputChange = (e) => {
-    setInputValue(e.target.value);
-    if (!isSpeaking) {
-      if (e.target.value.length > 0) {
-        setPose('pensando'); // User is typing -> Curie curious expression
-      } else {
-        setPose('hablando');
-      }
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
     }
   };
 
-  const getStatusText = () => {
-    if (!isAiActive) return isEn ? 'AI Deactivated' : 'IA Desactivada';
-    if (isSpeaking) return isEn ? 'Explaining science...' : 'Explicando datos...';
-    if (isListening) return isEn ? 'Listening to you...' : 'Escuchándote...';
-    return isEn ? 'Online · Scientific Assistant' : 'En línea · Asistente Científica';
+  // Abrir chat y presentar saludo con voz hablada animada
+  const handleOpenChat = () => {
+    setIsOpen(true);
+    if (!hasSpokenGreeting && !isVoiceMuted) {
+      setHasSpokenGreeting(true);
+      setTimeout(() => {
+        const welcomeSpeech =
+          lang === 'en'
+            ? 'Hello! I am Margaret Hamilton, your NASA scientific assistant. How can I help your mission today?'
+            : '¡Hola! Soy Margaret Hamilton, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?';
+        speakVoice(messages[0]?.speech || welcomeSpeech, 1);
+      }, 250);
+    }
   };
 
   return (
-    <aside
-      className={`curie-assistant-root ${isExpanded ? 'expanded' : 'collapsed'}`}
-      aria-label="Marie Curie Asistente de IA"
-    >
-      {/* Expanded Chat & Voice Container */}
-      {isExpanded && (
-        <div className="curie-chat-card">
-          {/* Header */}
-          <div className="curie-header">
-            <div className="curie-header-title">
-              <span className="curie-avatar-mini">
-                <img src={POSES[pose] || POSES.hablando} alt="Curie" />
-                <span className={`curie-live-dot ${isAiActive ? 'online' : 'offline'}`} />
-              </span>
-              <div>
-                <div className="curie-name-row">
-                  <h4>Marie Curie</h4>
-                  <span className="curie-badge-sub">NASA PSI</span>
-                </div>
-                <small className="curie-status-text">{getStatusText()}</small>
-              </div>
+    <>
+      {/* Botón Flotante Redondo de Margaret (Solo la foto animada) */}
+      {!isOpen && (
+        <button
+          type="button"
+          className={`curie-floating-orb ${isCurieSpeaking ? 'orb-speaking' : ''}`}
+          aria-label="Hablar con Margaret"
+          onClick={handleOpenChat}
+          title="Margaret · IA Científica de la NASA (Haz clic para hablar)"
+        >
+          {/* Ondas externas de voz al hablar */}
+          {isCurieSpeaking && (
+            <div className="curie-outer-waves">
+              <span className="curie-voice-ring ring-1" />
+              <span className="curie-voice-ring ring-2" />
+              <span className="curie-voice-ring ring-3" />
             </div>
+          )}
 
-            <div className="curie-header-actions">
-              {/* AI On/Off Switch */}
-              <button
-                type="button"
-                className={`curie-toggle-ai ${isAiActive ? 'active' : 'inactive'}`}
-                onClick={() => setIsAiActive(!isAiActive)}
-                title={isAiActive ? t('Desactivar IA') : t('Activar IA')}
-              >
-                <span className="toggle-switch-ball" />
-                <span className="toggle-label">{isAiActive ? 'IA ACTIVA' : 'IA OFF'}</span>
-              </button>
-
-              {/* Sound mute toggle */}
-              <button
-                type="button"
-                className="curie-icon-btn"
-                onClick={() => setIsVoiceMuted(!isVoiceMuted)}
-                title={isVoiceMuted ? 'Activar voz' : 'Silenciar voz'}
-              >
-                {isVoiceMuted ? '🔇' : '🔊'}
-              </button>
-
-              {/* Minimize */}
-              <button
-                type="button"
-                className="curie-icon-btn"
-                onClick={() => setIsExpanded(false)}
-                title="Minimizar"
-              >
-                –
-              </button>
-            </div>
+          {/* Avatar principal circular de Margaret Hamilton */}
+          <div className={`curie-avatar-circle ${isCurieSpeaking ? 'curie-avatar-talking' : ''}`}>
+            <img
+              src={currentBotAvatar}
+              alt="Margaret Hamilton"
+              className={`curie-avatar-img ${isCurieSpeaking ? 'img-talking' : ''}`}
+            />
+            <span className={`curie-pulse-dot ${isCurieSpeaking ? 'speaking-dot' : ''}`} />
           </div>
 
-          {/* Subtitle live bar (Point 2.1) - only displayed during voice recognition or speaking */}
-          {((isListening && subtitle) || (isSpeaking && subtitle)) && (
-            <div className="curie-subtitles-bar">
-              <div className="sub-tag">
-                {isListening ? '🎙️ TU VOZ (MICRÓFONO)' : '🗣️ CURIE (VOZ)'}
-              </div>
-              <p className="sub-text">{subtitle}</p>
+          {/* Mini ecualizador de voz sobre el avatar */}
+          {isCurieSpeaking && (
+            <div className="curie-mini-eq" title="Margaret transmitiendo voz">
+              <span className="eq-bar b1" />
+              <span className="eq-bar b2" />
+              <span className="eq-bar b3" />
+              <span className="eq-bar b4" />
             </div>
           )}
+        </button>
+      )}
 
-          {/* Contextual guidance banner when experiments drawer or catalog is open */}
-          {activeDrawer === 'experiments' && (
-            <div className="curie-drawer-guide-banner">
-              <div className="guide-header">
-                <span className="guide-icon">👩‍🚀</span>
-                <b>{isEn ? 'Marie Curie · Research Assistant' : 'Marie Curie · Asistente de Investigación'}</b>
-              </div>
-              <p className="guide-text">
-                {isEn
-                  ? 'Do you wish to inspect a specific experiment (such as Saffire, FLEX, or SoFIE), explore its variables, review documented results, or request a comparison?'
-                  : '¿Deseas consultar algún experimento específico (como Saffire, FLEX o SoFIE), conocer sus variables, revisar sus resultados o solicitar información más detallada?'}
-              </p>
-              <div className="guide-chips">
-                <button
-                  type="button"
-                  onClick={() => handleSend(isEn ? 'Tell me about Saffire-VI at 30% oxygen' : 'Cuéntame sobre Saffire-VI a 30% de oxígeno')}
-                >
-                  Saffire-VI (30% O₂)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSend(isEn ? 'What are cool flames in NASA FLEX?' : '¿Qué descubrió NASA FLEX sobre llamas frías?')}
-                >
-                  FLEX (Llamas frías)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSend(isEn ? 'Compare Saffire-I and Saffire-III' : 'Comparar Saffire-I y Saffire-III')}
-                >
-                  Comparar Saffire
-                </button>
-              </div>
-            </div>
+      {/* Recuadro flotante en la parte inferior derecha o maximizado */}
+      {isOpen && (
+        <>
+          {isMaximized && (
+            <div
+              className="curie-maximized-backdrop"
+              onClick={() => setIsMaximized(false)}
+            />
           )}
-
-          {/* Messages list */}
-          <div className="curie-messages-body">
-            {messages.map((m) => (
-              <div key={m.id} className={`curie-msg-row ${m.sender}`}>
-                {m.sender === 'curie' && (
-                  <img
-                    src={POSES[m.pose] || POSES.hablando}
-                    alt="Curie"
-                    className="curie-msg-avatar"
-                  />
-                )}
-                <div className="curie-msg-bubble">
-                  <div className="curie-msg-content">
-                    <FormattedMessageContent text={m.text} />
+          <div
+            ref={windowContainerRef}
+            className={`curie-chat-window ${isMaximized ? 'curie-maximized' : ''}`}
+            aria-label="Ventana de Chat Margaret"
+          >
+            {/* Header con Avatar de Margaret y Controles */}
+            <header className="curie-window-header">
+              <div className="curie-header-left">
+                <div className="curie-header-avatar-box">
+                  {isCurieSpeaking && (
+                    <>
+                      <span className="curie-voice-ring ring-1" />
+                      <span className="curie-voice-ring ring-2" />
+                      <span className="curie-voice-ring ring-3" />
+                    </>
+                  )}
+                  <div className={`curie-header-avatar ${isCurieSpeaking ? 'curie-avatar-talking' : ''}`}>
+                    <img
+                      src={currentBotAvatar}
+                      alt="Margaret Hamilton"
+                      className={`curie-avatar-img ${isCurieSpeaking ? 'img-talking' : ''}`}
+                    />
+                    <span className={`curie-status-dot ${isCurieSpeaking ? 'speaking' : 'online'}`} />
                   </div>
 
-                  {/* Action pill if message suggests a drawer */}
-                  {m.action === 'open_drawer' && m.drawerId && (
-                    <button
-                      type="button"
-                      className="curie-action-pill"
-                      onClick={() => navigateToFeature(m.drawerId)}
+                  {isCurieSpeaking && (
+                    <div className="curie-mini-eq" title="Margaret Hamilton transmitiendo voz">
+                      <span className="eq-bar b1" />
+                      <span className="eq-bar b2" />
+                      <span className="eq-bar b3" />
+                      <span className="eq-bar b4" />
+                    </div>
+                  )}
+                </div>
+                <div className="curie-header-info">
+                  <div className="curie-title-row">
+                    <h4 className="curie-agent-name">Margaret Hamilton</h4>
+                  </div>
+                  <span className="curie-status-label">
+                    {isCurieSpeaking ? (
+                      <span className="curie-speaking-text">
+                        <span className="curie-eq-inline">
+                          <span className="mini-bar mb1" />
+                          <span className="mini-bar mb2" />
+                          <span className="mini-bar mb3" />
+                        </span>
+                        {t('Hablando por voz...')}
+                      </span>
+                    ) : isSending ? (
+                      t('Consultando catálogo NASA...')
+                    ) : isListening ? (
+                      t('Escuchando tu voz...')
+                    ) : (
+                      t('En línea • Voz Activa')
+                    )}
+                  </span>
+                </div>
+              </div>
+
+              <div className="curie-header-controls">
+                {/* Botón Silenciar / Activar Voz */}
+                <button
+                  type="button"
+                  className="curie-control-btn"
+                  onClick={() => setIsVoiceMuted(!isVoiceMuted)}
+                  title={isVoiceMuted ? t('Activar voz') : t('Silenciar voz')}
+                  aria-label={isVoiceMuted ? t('Activar voz') : t('Silenciar voz')}
+                >
+                  {isVoiceMuted ? '🔇' : '🔊'}
+                </button>
+
+                {/* Botón Reiniciar Chat */}
+                <button
+                  type="button"
+                  className="curie-control-btn"
+                  onClick={handleReset}
+                  title={t('Reiniciar conversación')}
+                  aria-label={t('Reiniciar conversación')}
+                >
+                  🔄
+                </button>
+
+                {/* Botón Agrandar / Minimizar */}
+                {isMaximized ? (
+                  <button
+                    type="button"
+                    className="curie-control-btn curie-minimize-btn"
+                    onClick={() => setIsMaximized(false)}
+                    title={t('Minimizar a tamaño normal')}
+                    aria-label={t('Minimizar a tamaño normal')}
+                  >
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7" />
+                    </svg>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="curie-control-btn curie-expand-btn"
+                    onClick={() => setIsMaximized(true)}
+                    title={t('Agrandar chat')}
+                    aria-label={t('Agrandar chat')}
+                  >
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                    </svg>
+                  </button>
+                )}
+
+                {/* Botón Quitar / Cerrar Chat */}
+                <button
+                  type="button"
+                  className="curie-control-btn curie-close-btn"
+                  onClick={() => {
+                    stopSpeechRecognition();
+                    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                      window.speechSynthesis.cancel();
+                    }
+                    setIsOpen(false);
+                    setIsMaximized(false);
+                  }}
+                  title={t('Quitar chat')}
+                  aria-label={t('Quitar chat')}
+                >
+                  ✕
+                </button>
+              </div>
+            </header>
+
+          {/* Subtítulo / Indicador de Audio en Vivo */}
+          {audioFeedback && (
+            <div className="curie-audio-bar">
+              <span className="curie-audio-wave">●</span>
+              <span className="curie-audio-text">{audioFeedback}</span>
+            </div>
+          )}
+
+          {/* Feed de Mensajes */}
+          <div className="curie-messages-viewport" ref={chatViewportRef} onScroll={handleScroll}>
+            {messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`curie-msg-row ${msg.sender === 'user' ? 'user-row' : 'bot-row'}`}
+              >
+                {/* Avatar de Marie Curie en los mensajes del bot */}
+                {msg.sender === 'curie' && (
+                  <div className="curie-msg-avatar-box">
+                    {isCurieSpeaking && (speakingMsgId === msg.id || (!speakingMsgId && msg.id === messages[messages.length - 1]?.id)) && (
+                      <>
+                        <span className="curie-voice-ring ring-1" />
+                        <span className="curie-voice-ring ring-2" />
+                      </>
+                    )}
+                    <div
+                      className={`curie-msg-avatar ${
+                        isCurieSpeaking && (speakingMsgId === msg.id || (!speakingMsgId && msg.id === messages[messages.length - 1]?.id))
+                          ? 'curie-avatar-talking'
+                          : ''
+                      }`}
                     >
-                      <span>🚀</span>
-                      {m.actionButtonLabel || (
-                        m.drawerId === 'simulator'
-                          ? (isEn ? 'Open Dual Simulator' : 'Abrir Simulador')
-                          : m.drawerId === 'experiments'
-                          ? (isEn ? 'View Experiments Catalog' : 'Ver Catálogo de Experimentos')
-                          : m.drawerId === 'comparator'
-                          ? (isEn ? 'Open Comparator' : 'Abrir Comparador')
-                          : m.drawerId === 'charts'
-                          ? (isEn ? 'View Charts' : 'Ver Gráficas')
-                          : (isEn ? 'Generate Scientific Report' : 'Generar Reporte Científico')
-                      )}
-                    </button>
+                      <img
+                        src={currentBotAvatar}
+                        alt="Margaret Hamilton"
+                        className={`curie-avatar-img ${
+                          isCurieSpeaking && (speakingMsgId === msg.id || (!speakingMsgId && msg.id === messages[messages.length - 1]?.id))
+                            ? 'img-talking'
+                            : ''
+                        }`}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className={`curie-msg-bubble ${msg.sender === 'user' ? 'user-bubble' : 'bot-bubble'}`}>
+                  <FormattedMessage text={msg.text} />
+                  {msg.isStreaming && <span className="curie-streaming-cursor">▋</span>}
+
+                  {/* Controles de chunks en streaming */}
+                  {msg.isStreaming && (
+                    <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                      <span className="curie-chunk-badge" style={{ fontSize: '9px' }}>
+                        ⚡ {lang === 'en' ? 'Streaming response chunks...' : 'Recibiendo información en chunks...'}
+                      </span>
+                      <button
+                        type="button"
+                        className="curie-fastforward-btn"
+                        onClick={() => activeStreamRef.current?.fastForward()}
+                        style={{ fontSize: '10px', padding: '2px 8px' }}
+                      >
+                        ⏩ {lang === 'en' ? 'Show all' : 'Mostrar todo'}
+                      </button>
+                    </div>
                   )}
 
-                  <span className="curie-msg-time">{m.time}</span>
+                  {/* Tarjeta de Gráfica Comparativa de la NASA (colapsable y ligera) */}
+                  {!msg.isStreaming && msg.ui_action?.action_type === 'SHOW_CHART' && msg.ui_action?.data_points && (
+                    <CurieCollapsibleChart uiAction={msg.ui_action} />
+                  )}
+
+                  {/* Botón de Descarga de Reporte PDF */}
+                  {!msg.isStreaming && msg.ui_action?.action_type === 'DOWNLOAD_REPORT' && msg.ui_action?.description && (
+                    <div className="curie-inline-pdf-card curie-natural-enter">
+                      <a
+                        href={msg.ui_action.description}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="curie-pdf-download-btn"
+                      >
+                        📄 Descargar Reporte Ejecutivo en PDF
+                      </a>
+                    </div>
+                  )}
+
+                  {/* Experimentos Encontrados / Evidencia con Origen de Investigación y Variables */}
+                  {!msg.isStreaming && msg.should_show_experiments && msg.evidence_used && msg.evidence_used.length > 0 && (
+                    <CurieMatchedExperiments
+                      experiments={msg.evidence_used}
+                      detectedConditions={msg.detected_conditions}
+                    />
+                  )}
+
+                  <div className="curie-msg-footer">
+                    <span className="curie-msg-time">{msg.time}</span>
+                    {msg.sender === 'curie' && (
+                      <button
+                        type="button"
+                        className={`curie-msg-speech-btn ${isCurieSpeaking && speakingMsgId === msg.id ? 'active' : ''}`}
+                        onClick={() => {
+                          if (isCurieSpeaking && speakingMsgId === msg.id) {
+                            if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                              window.speechSynthesis.cancel();
+                            }
+                            setIsCurieSpeaking(false);
+                            setSpeakingMsgId(null);
+                          } else {
+                            speakVoice(msg.speech || msg.text, msg.id);
+                          }
+                        }}
+                        title={isCurieSpeaking && speakingMsgId === msg.id ? 'Detener voz' : 'Escuchar a Margaret hablar'}
+                      >
+                        {isCurieSpeaking && speakingMsgId === msg.id ? '⏹️ Detener' : '🔊 Escuchar'}
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
+
+            {/* Indicador de Pensando / Procesando en vivo */}
+            {isSending && (
+              <div className="curie-msg-row bot-row">
+                <div className="curie-msg-avatar">
+                  <img src={POSES.pensando} alt="Margaret Pensando" />
+                </div>
+                <div className="curie-msg-bubble bot-bubble curie-processing-box" style={{ maxWidth: '85%' }}>
+                  <span className="curie-processing-spinner" />
+                  <span style={{ fontSize: '11.5px', color: '#7dd3fc', lineHeight: 1.4 }}>
+                    {PROCESSING_STAGES[lang]?.[processingStageIndex] || PROCESSING_STAGES.es[processingStageIndex % 4]}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* Botón flotante para ir hasta el final */}
+            {showScrollBottom && (
+              <div className="curie-scroll-bottom-container">
+                <button
+                  type="button"
+                  className="curie-scroll-bottom-btn"
+                  onClick={scrollToBottom}
+                  title="Ir hasta el final del chat"
+                >
+                  <span className="scroll-btn-arrow">↓</span>
+                  <span>{lang === 'en' ? 'Scroll to bottom' : 'Ir hasta el final'}</span>
+                  <span className="scroll-btn-arrow">↓</span>
+                </button>
+              </div>
+            )}
+
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Quick suggestions pills */}
-          <div className="curie-quick-prompts">
+          {/* Sugerencias Rápidas */}
+          <div className="curie-quick-chips">
             <button
               type="button"
-              className="quick-chip"
-              onClick={() => handleSend(isEn ? 'Analyze a lunar base with 30% oxygen, 10.2 psi, polymers, and controlled ventilation' : 'Analiza una base lunar con 30% de oxígeno, 10.2 psi, polímeros y ventilación controlada')}
+              className="curie-chip"
+              onClick={() => handleSend('compara el experimento BRE-19039-01 con BRE-19039-02')}
             >
-              🌙 {isEn ? 'Lunar Base (30% O₂)' : 'Base Lunar (30% O₂)'}
+              ⚖️ Comparar ensayos BRE
             </button>
             <button
               type="button"
-              className="quick-chip"
-              onClick={() => handleSend(isEn ? 'Show me all available experiments' : 'Quiero ver todos los experimentos disponibles')}
+              className="curie-chip"
+              onClick={() => handleSend('cuéntame sobre la investigación CFI-G y llamas frías')}
             >
-              📚 {isEn ? 'All experiments' : 'Ver experimentos'}
+              🔬 ¿Qué es CFI-G?
             </button>
             <button
               type="button"
-              className="quick-chip"
-              onClick={() => handleSend(isEn ? 'Why are microgravity flames spherical and blue?' : '¿Por qué la llama en el espacio es una esfera azul?')}
+              className="curie-chip"
+              onClick={() => handleSend('¿Por qué el fuego se apaga en microgravedad?')}
             >
-              🔵 {isEn ? 'Spherical blue flame' : 'Llama esférica azul'}
-            </button>
-            <button
-              type="button"
-              className="quick-chip"
-              onClick={() => handleSend(isEn ? 'What is a cold flame in NASA FLEX?' : '¿Qué es una llama fría en NASA FLEX?')}
-            >
-              ❄️ {isEn ? 'Cold flames' : 'Llamas frías'}
-            </button>
-            <button
-              type="button"
-              className="quick-chip"
-              onClick={() => handleSend(isEn ? 'Open the combustion simulator' : 'Abre el simulador de combustión')}
-            >
-              🔥 {isEn ? 'Simulator' : 'Simulador'}
-            </button>
-            <button
-              type="button"
-              className="quick-chip"
-              onClick={() => handleSend(isEn ? 'Generate mission scientific report' : 'Generar reporte científico de misión')}
-            >
-              📄 {isEn ? 'Report' : 'Reporte'}
+              🌌 Fuego en Microgravedad
             </button>
           </div>
 
-          {/* Input & voice controls bar */}
-          <div className="curie-input-bar">
-            {/* Voice microphone button */}
-            <button
-              type="button"
-              className={`curie-mic-btn ${isListening ? 'listening' : ''}`}
-              onClick={toggleListening}
-              disabled={!isAiActive}
-              title={isListening ? 'Detener dictado' : 'Hablar con Marie Curie'}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                <line x1="12" y1="19" x2="12" y2="23" />
-                <line x1="8" y1="23" x2="16" y2="23" />
-              </svg>
-            </button>
-
-            {/* Manual text input */}
+          {/* Barra de Entrada de Mensaje con Botón de Audio / Micrófono */}
+          <div className="curie-input-area">
             <input
               type="text"
-              className="curie-input-field"
-              placeholder={
-                isAiActive
-                  ? isEn
-                    ? 'Ask Curie or describe a lunar/space scenario…'
-                    : 'Pregúntale a Curie o describe un escenario…'
-                  : isEn
-                  ? 'AI deactivated (turn on switch above)'
-                  : 'IA desactivada (activa el botón arriba)'
-              }
+              className="curie-text-input"
               value={inputValue}
-              onChange={handleInputChange}
-              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              disabled={!isAiActive}
+              onChange={(e) => setInputValue(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={isListening ? t('Escuchando tu voz...') : t('Escribe tu pregunta para Margaret...')}
+              disabled={isSending}
             />
 
-            {/* Send button */}
+            {/* Botón de Micrófono (Audio STT) */}
+            <button
+              type="button"
+              className={`curie-mic-btn ${isListening ? 'recording' : ''}`}
+              onClick={toggleMic}
+              title={isListening ? t('Detener micrófono') : t('Hablar por micrófono')}
+              disabled={isSending}
+            >
+              {isListening ? '🛑' : '🎙️'}
+            </button>
+
+            {/* Botón Enviar */}
             <button
               type="button"
               className="curie-send-btn"
               onClick={() => handleSend()}
-              disabled={!isAiActive || !inputValue.trim()}
-              title="Enviar consulta"
+              disabled={isSending || !inputValue.trim()}
+              title={t('Enviar mensaje')}
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <line x1="22" y1="2" x2="11" y2="13" />
-                <polygon points="22 2 15 22 11 13 2 9 22 2" />
-              </svg>
+              ➤
             </button>
           </div>
         </div>
-      )}
+      </>
+    )}
 
-      {/* Marie Curie Astronaut Character in the bottom right corner */}
-      <div
-        className={`curie-astronaut-figure ${isSpeaking ? 'speaking' : ''} ${isListening ? 'listening' : ''}`}
-        onClick={() => setIsExpanded(!isExpanded)}
-        title="Marie Curie · Asistente Espacial (Clic para abrir/cerrar)"
-      >
-        {/* Holographic orbital halo */}
-        <div className="curie-halo" />
-
-        {/* Speech bubble indicator when collapsed */}
-        {!isExpanded && (
-          <div className="curie-collapsed-bubble">
-            <span>👋 {isEn ? 'Ask me!' : '¡Consúltame!'}</span>
-          </div>
-        )}
-
-        {/* Real cropped astronaut image matching reference */}
-        <div className="curie-img-wrapper">
-          <img
-            src={POSES[pose] || POSES.hablando}
-            alt={`Marie Curie ${pose}`}
-            className={`curie-suit-img ${isBlinking ? 'blink' : ''}`}
-          />
-        </div>
-
-        {/* Small live status pill */}
-        <div className="curie-status-pill">
-          <span className="dot" />
-          <span>Curie</span>
-        </div>
-      </div>
-
+      {/* Estilos encapsulados para el recuadro flotante y el lanzador */}
       <style jsx>{`
-        .curie-assistant-root {
+        /* Botón Flotante Redondo de Marie Curie (Solo la foto con animación) */
+        .curie-floating-orb {
           position: fixed;
           bottom: 24px;
           right: 28px;
-          z-index: 99999;
-          display: flex;
-          align-items: flex-end;
-          gap: 16px;
-          font-family: inherit;
-        }
-
-        /* Character Figure */
-        .curie-astronaut-figure {
-          position: relative;
-          width: 140px;
-          height: 180px;
+          z-index: 99990;
+          width: 68px;
+          height: 68px;
+          padding: 0;
+          margin: 0;
+          border: none;
+          background: transparent;
           cursor: pointer;
-          user-select: none;
-          transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-          filter: drop-shadow(0 14px 28px rgba(0, 194, 255, 0.25));
-        }
-
-        .curie-astronaut-figure:hover {
-          transform: translateY(-4px) scale(1.03);
-        }
-
-        .curie-halo {
-          position: absolute;
-          inset: -10px;
+          outline: none;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(0, 194, 255, 0.18) 0%, transparent 70%);
-          animation: curiePulse 4s infinite ease-in-out;
-          pointer-events: none;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          user-select: none;
+          transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+          animation: floatCurieMascot 4s ease-in-out infinite;
         }
 
-        .curie-img-wrapper {
+        @keyframes floatCurieMascot {
+          0%, 100% {
+            transform: translateY(0);
+          }
+          50% {
+            transform: translateY(-5px);
+          }
+        }
+
+        .curie-floating-orb:hover {
+          transform: translateY(-4px) scale(1.08);
+        }
+
+        .curie-floating-orb:active {
+          transform: translateY(0) scale(0.96);
+        }
+
+        .curie-floating-orb.orb-speaking {
+          animation: floatingButtonTalkPulse 1s infinite alternate;
+        }
+
+        @keyframes floatingButtonTalkPulse {
+          0% {
+            transform: translateY(0) scale(1);
+          }
+          100% {
+            transform: translateY(-2px) scale(1.04);
+          }
+        }
+
+        /* Contenedores relativos para el avatar con ondas de voz y ecualizador */
+        .curie-avatar-box {
           position: relative;
+          width: 56px;
+          height: 56px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .curie-header-avatar-box {
+          position: relative;
+          width: 40px;
+          height: 40px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .curie-msg-avatar-box {
+          position: relative;
+          width: 34px;
+          height: 34px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          margin-top: 2px;
+        }
+
+        /* Ondas expansivas de voz (Holographic Voice Waves) */
+        .curie-outer-waves {
+          position: absolute;
+          inset: 0;
+          border-radius: 50%;
+          pointer-events: none;
+          z-index: 1;
+        }
+
+        .curie-voice-ring {
+          position: absolute;
+          inset: -4px;
+          border-radius: 50%;
+          border: 1.5px solid #00f0ff;
+          pointer-events: none;
+          z-index: 1;
+          opacity: 0;
+          animation: voiceRingPulse 1.4s cubic-bezier(0.1, 0.8, 0.3, 1) infinite;
+        }
+
+        .curie-voice-ring.ring-1 {
+          animation-delay: 0s;
+        }
+        .curie-voice-ring.ring-2 {
+          animation-delay: 0.45s;
+        }
+        .curie-voice-ring.ring-3 {
+          animation-delay: 0.9s;
+        }
+
+        @keyframes voiceRingPulse {
+          0% {
+            transform: scale(0.96);
+            opacity: 0.95;
+            border-color: rgba(0, 240, 255, 0.95);
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+          }
+          50% {
+            border-color: rgba(56, 189, 248, 0.5);
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+          }
+          100% {
+            transform: scale(1.68);
+            opacity: 0;
+            border-color: rgba(0, 240, 255, 0);
+            box-shadow: none;
+          }
+        }
+
+        .curie-avatar-circle {
+          position: relative;
+          width: 68px;
+          height: 68px;
+          border-radius: 50%;
+          border: 2.5px solid #00f0ff;
+          overflow: hidden;
+          background: radial-gradient(circle, #172554 0%, #070d1b 100%);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          z-index: 2;
+          box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 240, 255, 0.45);
+          transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+        }
+
+        .curie-floating-orb:hover .curie-avatar-circle {
+          border-color: #38bdf8;
+          box-shadow: 0 14px 40px rgba(0, 0, 0, 0.9), 0 0 35px rgba(0, 240, 255, 0.7);
+        }
+
+        /* Avatar en estado hablando (Borde resplandeciente) */
+        .curie-avatar-talking {
+          border-color: #00f0ff !important;
+          box-shadow: 0 0 24px rgba(0, 240, 255, 0.95), 0 0 40px rgba(56, 189, 248, 0.5), inset 0 0 12px rgba(0, 240, 255, 0.5) !important;
+          animation: talkingBorderGlow 0.7s infinite alternate !important;
+        }
+
+        @keyframes talkingBorderGlow {
+          0% {
+            border-color: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.7), inset 0 0 4px rgba(56, 189, 248, 0.3);
+          }
+          100% {
+            border-color: #00f0ff;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.95), 0 0 32px rgba(0, 194, 255, 0.5), inset 0 0 10px rgba(0, 240, 255, 0.6);
+          }
+        }
+
+        .curie-avatar-img {
           width: 100%;
           height: 100%;
-          display: flex;
-          align-items: flex-end;
-          justify-content: center;
+          object-fit: cover;
+          object-position: top center;
+          transition: transform 0.15s ease-out;
         }
 
-        .curie-suit-img {
-          max-width: 100%;
-          max-height: 100%;
-          object-fit: contain;
-          transition: opacity 0.15s ease, filter 0.3s ease;
+        /* Movimiento de cabeza y boca mientras Curie habla */
+        .img-talking {
+          animation: curieTalkingHead 0.32s infinite ease-in-out alternate;
+          filter: drop-shadow(0 0 4px rgba(0, 240, 255, 0.4));
         }
 
-        .curie-suit-img.blink {
-          opacity: 0.88;
+        @keyframes curieTalkingHead {
+          0% {
+            transform: scale(1.02) translateY(0);
+          }
+          50% {
+            transform: scale(1.06, 0.96) translateY(-1.5px);
+          }
+          100% {
+            transform: scale(0.98, 1.03) translateY(1px);
+          }
         }
 
-        .curie-astronaut-figure.speaking .curie-suit-img {
-          animation: curieSpeakBob 0.6s infinite alternate ease-in-out;
-        }
-
-        .curie-astronaut-figure.listening .curie-halo {
-          background: radial-gradient(circle, rgba(255, 122, 20, 0.3) 0%, transparent 70%);
-          animation: curiePulse 1s infinite alternate ease-in-out;
-        }
-
-        .curie-status-pill {
+        /* Mini ecualizador de audio en el casco de Marie Curie */
+        .curie-mini-eq {
           position: absolute;
-          bottom: 2px;
+          bottom: -4px;
           left: 50%;
           transform: translateX(-50%);
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          background: rgba(8, 18, 38, 0.9);
-          border: 1px solid rgba(0, 194, 255, 0.4);
-          padding: 2px 10px;
-          border-radius: 999px;
-          font-size: 11px;
-          font-weight: 600;
-          color: #7dd3fc;
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+          display: flex;
+          align-items: flex-end;
+          gap: 2px;
+          height: 12px;
+          background: rgba(7, 13, 27, 0.9);
+          padding: 2px 4px;
+          border-radius: 6px;
+          border: 1px solid rgba(0, 240, 255, 0.6);
+          box-shadow: 0 0 8px rgba(0, 240, 255, 0.7);
+          z-index: 10;
         }
 
-        .curie-status-pill .dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          background: #00c2ff;
-          box-shadow: 0 0 8px #00c2ff;
+        .eq-bar {
+          width: 2.5px;
+          background: #00f0ff;
+          border-radius: 1px;
+          animation: eqDance 0.5s infinite ease-in-out alternate;
+        }
+        .eq-bar.b1 { height: 4px; animation-delay: 0.05s; }
+        .eq-bar.b2 { height: 10px; animation-delay: 0.22s; }
+        .eq-bar.b3 { height: 7px; animation-delay: 0.12s; }
+        .eq-bar.b4 { height: 9px; animation-delay: 0.3s; }
+
+        @keyframes eqDance {
+          0% { height: 3px; background: #38bdf8; }
+          50% { height: 11px; background: #00f0ff; }
+          100% { height: 4px; background: #38bdf8; }
         }
 
-        .curie-collapsed-bubble {
+        .curie-pulse-dot {
           position: absolute;
-          top: -34px;
-          right: 0;
-          background: #00c2ff;
-          color: #031127;
-          font-weight: 700;
-          font-size: 12px;
-          padding: 4px 12px;
-          border-radius: 12px;
-          box-shadow: 0 6px 16px rgba(0, 194, 255, 0.4);
-          white-space: nowrap;
-          animation: floatTag 3s infinite ease-in-out;
+          bottom: 2px;
+          right: 2px;
+          width: 12px;
+          height: 12px;
+          border-radius: 50%;
+          background: #22c55e;
+          border: 2px solid #070d1b;
+          box-shadow: 0 0 8px #22c55e;
+          z-index: 3;
         }
 
-        /* Chat Card */
-        .curie-chat-card {
-          width: 480px;
-          max-width: calc(100vw - 180px);
-          height: 620px;
-          max-height: calc(100vh - 80px);
-          background: rgba(6, 15, 32, 0.96);
-          backdrop-filter: blur(24px);
-          -webkit-backdrop-filter: blur(24px);
-          border: 1px solid rgba(0, 194, 255, 0.35);
+        /* Punto de estado cuando está hablando */
+        .speaking-dot {
+          background: #00f0ff !important;
+          border-color: #070d1b !important;
+          box-shadow: 0 0 10px #00f0ff !important;
+          animation: pulseSpeakingDot 0.6s infinite alternate !important;
+        }
+
+        @keyframes pulseSpeakingDot {
+          0% { transform: scale(0.9); opacity: 0.8; }
+          100% { transform: scale(1.35); opacity: 1; box-shadow: 0 0 14px #00f0ff; }
+        }
+
+
+        /* Fondo difuminado al maximizar el chat */
+        .curie-maximized-backdrop {
+          position: fixed;
+          inset: 0;
+          background: rgba(3, 8, 20, 0.72);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          z-index: 99985;
+          animation: curieBackdropFade 0.25s ease-out;
+        }
+
+        @keyframes curieBackdropFade {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+
+        /* Ventana / Recuadro Flotante en la Esquina Inferior Derecha */
+        .curie-chat-window {
+          position: fixed;
+          bottom: 84px;
+          right: 24px;
+          width: 440px;
+          max-width: calc(100vw - 32px);
+          height: 600px;
+          max-height: calc(100vh - 100px);
+          background: rgba(7, 13, 27, 0.97);
+          border: 1px solid rgba(56, 189, 248, 0.35);
           border-radius: 20px;
+          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 35px rgba(56, 189, 248, 0.2);
+          backdrop-filter: blur(20px);
+          -webkit-backdrop-filter: blur(20px);
+          z-index: 99990;
           display: flex;
           flex-direction: column;
           overflow: hidden;
-          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 35px rgba(0, 194, 255, 0.18);
-          animation: slideUpFade 0.3s ease-out;
+          overscroll-behavior: contain !important;
+          font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+          animation: slideUpIn 0.25s ease-out;
+          transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1), height 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.28s ease;
+        }
+
+        /* Estado Maximizado / Agrandado del Chat */
+        .curie-chat-window.curie-maximized {
+          bottom: auto;
+          right: auto;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          width: min(1200px, calc(100vw - 48px));
+          max-width: calc(100vw - 48px);
+          height: min(840px, calc(100vh - 48px));
+          max-height: calc(100vh - 48px);
+          border-radius: 22px;
+          border: 1.5px solid rgba(0, 229, 255, 0.5);
+          box-shadow: 0 25px 80px rgba(0, 0, 0, 0.95), 0 0 60px rgba(0, 229, 255, 0.3);
+        }
+
+        .curie-chat-window.curie-maximized .curie-msg-bubble {
+          max-width: 80%;
+          font-size: 14.5px;
+          line-height: 1.6;
+        }
+
+        .curie-chat-window.curie-maximized .curie-messages-viewport {
+          padding: 24px 32px;
+          gap: 16px;
+        }
+
+        @keyframes slideUpIn {
+          from {
+            opacity: 0;
+            transform: translateY(16px) scale(0.97);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
         }
 
         /* Header */
-        .curie-header {
+        .curie-window-header {
           padding: 12px 16px;
-          background: linear-gradient(180deg, rgba(0, 194, 255, 0.12) 0%, rgba(6, 15, 32, 0.4) 100%);
-          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+          background: linear-gradient(180deg, rgba(56, 189, 248, 0.12) 0%, rgba(7, 13, 27, 0.6) 100%);
+          border-bottom: 1px solid rgba(56, 189, 248, 0.2);
           display: flex;
           align-items: center;
           justify-content: space-between;
+          flex-shrink: 0;
         }
 
-        .curie-header-title {
+        .curie-header-left {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
         }
 
-        .curie-avatar-mini {
+        .curie-header-avatar {
           position: relative;
-          width: 38px;
-          height: 38px;
+          width: 40px;
+          height: 40px;
           border-radius: 50%;
-          background: #081a38;
-          border: 1.5px solid #00c2ff;
+          border: 2px solid #38bdf8;
           overflow: hidden;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          background: #0f172a;
+          flex-shrink: 0;
         }
 
-        .curie-avatar-mini img {
+        .curie-header-avatar img {
           width: 100%;
           height: 100%;
           object-fit: cover;
           object-position: top center;
         }
 
-        .curie-live-dot {
+        .curie-status-dot {
           position: absolute;
           bottom: 1px;
           right: 1px;
-          width: 8px;
-          height: 8px;
+          width: 9px;
+          height: 9px;
           border-radius: 50%;
-          border: 1.5px solid #060f20;
+          background: #22c55e;
+          border: 2px solid #070d1b;
         }
 
-        .curie-live-dot.online {
-          background: #10b981;
-          box-shadow: 0 0 6px #10b981;
+        .curie-status-dot.speaking {
+          background: #38bdf8;
+          box-shadow: 0 0 8px #38bdf8;
+          animation: pulseSpeaking 1s infinite alternate;
         }
 
-        .curie-live-dot.offline {
-          background: #64748b;
+        @keyframes pulseSpeaking {
+          0% { transform: scale(0.9); }
+          100% { transform: scale(1.3); }
         }
 
-        .curie-name-row {
+        .curie-title-row {
           display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-
-        .curie-name-row h4 {
-          margin: 0;
-          font-size: 15px;
-          font-weight: 700;
-          color: #ffffff;
-        }
-
-        .curie-badge-sub {
-          background: rgba(0, 194, 255, 0.18);
-          border: 1px solid rgba(0, 194, 255, 0.4);
-          color: #7dd3fc;
-          font-size: 10px;
-          padding: 1px 6px;
-          border-radius: 6px;
-          font-weight: 700;
-          letter-spacing: 0.5px;
-        }
-
-        .curie-status-text {
-          font-size: 11px;
-          color: #94a3b8;
-        }
-
-        .curie-header-actions {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-
-        .curie-toggle-ai {
-          display: inline-flex;
           align-items: center;
           gap: 6px;
-          background: rgba(15, 23, 42, 0.8);
-          border: 1px solid rgba(0, 194, 255, 0.4);
-          border-radius: 20px;
-          padding: 4px 10px;
-          cursor: pointer;
-          font-size: 10px;
+        }
+
+        .curie-agent-name {
+          margin: 0;
+          font-size: 0.95rem;
           font-weight: 700;
-          color: #94a3b8;
-          transition: all 0.2s ease;
+          color: #f8fafc;
         }
 
-        .curie-toggle-ai.active {
-          border-color: #00c2ff;
+        .curie-badge-tag {
+          font-size: 0.62rem;
+          font-weight: 800;
+          background: rgba(56, 189, 248, 0.2);
           color: #38bdf8;
-          background: rgba(0, 194, 255, 0.15);
+          border: 1px solid rgba(56, 189, 248, 0.4);
+          padding: 1px 5px;
+          border-radius: 4px;
         }
 
-        .toggle-switch-ball {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          background: #64748b;
-          transition: all 0.2s ease;
+        .badge-speaking {
+          background: rgba(0, 240, 255, 0.25) !important;
+          color: #00f0ff !important;
+          border-color: rgba(0, 240, 255, 0.6) !important;
+          box-shadow: 0 0 10px rgba(0, 240, 255, 0.4) !important;
+          animation: pulseSpeakingBadge 1s infinite alternate;
         }
 
-        .curie-toggle-ai.active .toggle-switch-ball {
-          background: #00c2ff;
-          box-shadow: 0 0 6px #00c2ff;
+        @keyframes pulseSpeakingBadge {
+          0% { opacity: 0.85; }
+          100% { opacity: 1; }
         }
 
-        .curie-icon-btn {
-          background: transparent;
+        .curie-speaking-text {
+          color: #00f0ff;
+          font-weight: 600;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+        }
+
+        .curie-eq-inline {
+          display: inline-flex;
+          align-items: flex-end;
+          gap: 2px;
+          height: 10px;
+        }
+
+        .mini-bar {
+          width: 2px;
+          background: #00f0ff;
+          border-radius: 1px;
+          animation: eqDance 0.45s infinite ease-in-out alternate;
+        }
+        .mini-bar.mb1 { height: 3px; animation-delay: 0.05s; }
+        .mini-bar.mb2 { height: 9px; animation-delay: 0.2s; }
+        .mini-bar.mb3 { height: 6px; animation-delay: 0.12s; }
+
+        .curie-status-label {
+          font-size: 0.72rem;
+          color: #94a3b8;
+          display: block;
+        }
+
+        .curie-header-controls {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .curie-control-btn {
+          background: rgba(255, 255, 255, 0.06);
           border: 1px solid rgba(255, 255, 255, 0.1);
           color: #cbd5e1;
-          width: 28px;
-          height: 28px;
+          width: 32px;
+          height: 32px;
           border-radius: 8px;
+          cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
-          cursor: pointer;
-          font-size: 13px;
-          transition: all 0.2s ease;
+          font-size: 0.85rem;
+          transition: all 0.2s;
         }
 
-        .curie-icon-btn:hover {
-          background: rgba(255, 255, 255, 0.1);
-          color: #ffffff;
+        .curie-control-btn:hover {
+          background: rgba(56, 189, 248, 0.2);
+          color: #38bdf8;
+          border-color: rgba(56, 189, 248, 0.4);
         }
 
-        /* Subtitles bar */
-        .curie-subtitles-bar {
-          background: rgba(0, 194, 255, 0.08);
-          border-bottom: 1px solid rgba(0, 194, 255, 0.2);
-          padding: 8px 14px;
+        .curie-expand-btn:hover {
+          background: rgba(0, 240, 255, 0.2);
+          color: #00f0ff;
+          border-color: rgba(0, 240, 255, 0.5);
+          box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
         }
 
-        .sub-tag {
-          font-size: 9px;
-          font-weight: 800;
-          color: #00c2ff;
-          letter-spacing: 0.6px;
-          margin-bottom: 2px;
+        .curie-minimize-btn:hover {
+          background: rgba(168, 85, 247, 0.2);
+          color: #c084fc;
+          border-color: rgba(168, 85, 247, 0.5);
+          box-shadow: 0 0 10px rgba(168, 85, 247, 0.3);
         }
 
-        .sub-text {
-          margin: 0;
-          font-size: 12px;
-          line-height: 1.4;
-          color: #e2e8f0;
-          font-style: italic;
+        .curie-close-btn:hover {
+          background: rgba(239, 68, 68, 0.25);
+          color: #ef4444;
+          border-color: rgba(239, 68, 68, 0.4);
         }
 
-        /* Drawer Guide Banner */
-        .curie-drawer-guide-banner {
-          background: linear-gradient(135deg, rgba(0, 194, 255, 0.16) 0%, rgba(14, 30, 60, 0.7) 100%);
-          border-bottom: 1px solid rgba(0, 194, 255, 0.35);
-          padding: 10px 14px;
-          animation: slideDown 0.25s ease-out;
-        }
-
-        .guide-header {
+        /* Barra de Audio */
+        .curie-audio-bar {
+          background: rgba(56, 189, 248, 0.1);
+          border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+          padding: 6px 14px;
           display: flex;
           align-items: center;
-          gap: 6px;
-          font-size: 11px;
+          gap: 8px;
+          font-size: 0.75rem;
           color: #38bdf8;
-          font-weight: 700;
-          margin-bottom: 4px;
         }
 
-        .guide-icon {
-          font-size: 14px;
+        .curie-audio-wave {
+          color: #ef4444;
+          animation: waveBlink 0.8s infinite;
         }
 
-        .guide-text {
-          margin: 0 0 8px 0;
-          font-size: 11.5px;
-          line-height: 1.4;
-          color: #e2e8f0;
+        @keyframes waveBlink {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.3; }
         }
 
-        .guide-chips {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
+        .curie-audio-text {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
 
-        .guide-chips button {
-          all: unset;
-          cursor: pointer;
-          font-size: 10.5px;
-          font-weight: 600;
-          padding: 3px 8px;
-          border-radius: 12px;
-          background: rgba(0, 194, 255, 0.2);
-          border: 1px solid rgba(0, 194, 255, 0.4);
-          color: #f0f9ff;
-          transition: all 0.15s ease;
-        }
-
-        .guide-chips button:hover {
-          background: #00c2ff;
-          color: #031127;
-        }
-
-        /* Messages Body */
-        .curie-messages-body {
+        /* Viewport de Mensajes */
+        .curie-messages-viewport {
           flex: 1;
           overflow-y: auto;
+          overscroll-behavior: contain !important;
           padding: 14px;
           display: flex;
           flex-direction: column;
@@ -1028,343 +1791,516 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
 
         .curie-msg-row {
           display: flex;
-          align-items: flex-end;
           gap: 10px;
+          align-items: flex-start;
         }
 
-        .curie-msg-row.user {
+        .curie-msg-row.user-row {
           justify-content: flex-end;
         }
 
         .curie-msg-avatar {
-          width: 36px;
-          height: 36px;
+          position: relative;
+          width: 34px;
+          height: 34px;
           border-radius: 50%;
+          border: 1.5px solid #38bdf8;
+          overflow: hidden;
+          background: #0f172a;
+          flex-shrink: 0;
+          box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+          z-index: 2;
+          transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .curie-msg-avatar img {
+          width: 100%;
+          height: 100%;
           object-fit: cover;
           object-position: top center;
-          background: #091730;
-          border: 1.5px solid #00c2ff;
-          box-shadow: 0 0 10px rgba(0, 194, 255, 0.3);
-          flex-shrink: 0;
-          margin-bottom: 2px;
+          transition: transform 0.15s ease-out;
         }
 
         .curie-msg-bubble {
-          max-width: 86%;
-          padding: 14px 18px;
-          border-radius: 18px;
-          font-size: 13.5px;
-          line-height: 1.55;
+          max-width: 82%;
+          padding: 10px 14px;
+          border-radius: 14px;
+          font-size: 0.85rem;
+          line-height: 1.45;
           position: relative;
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
         }
 
-        .curie-msg-row.curie .curie-msg-bubble {
-          background: #09152b;
-          border: 1.5px solid #174070;
-          color: #f1f5f9;
-          border-bottom-left-radius: 4px;
-        }
-
-        .curie-msg-row.user .curie-msg-bubble {
+        .curie-msg-bubble.user-bubble {
           background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-          color: #ffffff;
+          color: #f0f9ff;
           border-bottom-right-radius: 4px;
-          border: 1px solid rgba(255, 255, 255, 0.2);
+          border: 1px solid rgba(56, 189, 248, 0.4);
         }
 
-        .curie-msg-content {
-          max-height: 280px;
-          overflow-y: auto;
-          overflow-x: hidden;
-          padding-right: 6px;
-          scrollbar-width: thin;
-          scrollbar-color: #00c2ff rgba(255, 255, 255, 0.05);
-          scroll-behavior: smooth;
+        .curie-msg-bubble.bot-bubble {
+          background: rgba(15, 23, 42, 0.85);
+          color: #e2e8f0;
+          border-bottom-left-radius: 4px;
+          border: 1px solid rgba(56, 189, 248, 0.25);
+          box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
         }
 
-        .curie-msg-content::-webkit-scrollbar {
-          width: 6px;
-        }
-
-        .curie-msg-content::-webkit-scrollbar-track {
-          background: rgba(255, 255, 255, 0.04);
-          border-radius: 6px;
-        }
-
-        .curie-msg-content::-webkit-scrollbar-thumb {
-          background: #00c2ff;
-          border-radius: 6px;
-        }
-
-        .curie-msg-content::-webkit-scrollbar-thumb:hover {
-          background: #38bdf8;
-        }
-
-        /* Formatted Message Elements */
-        .curie-formatted-msg {
-          font-size: 13.5px;
-          line-height: 1.55;
-        }
-
-        .curie-msg-header {
-          font-size: 14px;
-          font-weight: 700;
-          color: #38bdf8;
-          margin-bottom: 6px;
+        .curie-msg-footer {
           display: flex;
           align-items: center;
+          justify-content: space-between;
+          margin-top: 6px;
+          padding-top: 4px;
+          border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .curie-msg-time {
+          font-size: 0.65rem;
+          color: #94a3b8;
+        }
+
+        .curie-msg-speech-btn {
+          background: rgba(56, 189, 248, 0.1);
+          border: 1px solid rgba(56, 189, 248, 0.3);
+          color: #7dd3fc;
+          font-size: 0.7rem;
+          font-weight: 600;
+          padding: 2px 7px;
+          border-radius: 6px;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          transition: all 0.2s ease;
+        }
+
+        .curie-msg-speech-btn:hover {
+          background: rgba(0, 240, 255, 0.2);
+          border-color: #00f0ff;
+          color: #ffffff;
+          transform: scale(1.05);
+        }
+
+        .curie-msg-speech-btn.active {
+          background: rgba(0, 240, 255, 0.3);
+          border-color: #00f0ff;
+          color: #00f0ff;
+          box-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+          animation: pulseSpeakingBadge 0.8s infinite alternate;
+        }
+
+        /* Formateo de Mensaje */
+        .curie-formatted-text {
+          display: flex;
+          flex-direction: column;
           gap: 6px;
-          border-bottom: 1px solid rgba(0, 194, 255, 0.2);
-          padding-bottom: 4px;
         }
 
-        .curie-msg-bullet {
-          margin: 5px 0;
-          padding-left: 4px;
-          line-height: 1.55;
+        .curie-h3 {
+          font-size: 0.95rem;
+          font-weight: 700;
+          color: #38bdf8;
+          margin: 4px 0 2px 0;
         }
 
-        .curie-msg-p {
-          margin: 5px 0;
-          line-height: 1.55;
+        .curie-h4 {
+          font-size: 0.88rem;
+          font-weight: 600;
+          color: #bae6fd;
+          margin: 2px 0;
+        }
+
+        .curie-p {
+          margin: 0;
         }
 
         .curie-msg-spacer {
-          height: 6px;
+          height: 4px;
         }
 
-        .curie-bold {
-          color: #7dd3fc;
-          font-weight: 700;
+        .curie-bullet {
+          display: flex;
+          align-items: flex-start;
+          gap: 6px;
         }
 
-        .curie-italic {
+        .curie-bullet-dot {
+          color: #38bdf8;
+        }
+
+        .curie-quote {
+          margin: 4px 0;
+          padding: 4px 10px;
+          background: rgba(56, 189, 248, 0.08);
+          border-left: 3px solid #38bdf8;
           font-style: italic;
           color: #cbd5e1;
         }
 
-        .curie-msg-disclaimer {
-          margin-top: 8px;
-          padding: 8px 10px;
-          background: rgba(255, 122, 20, 0.12);
-          border-left: 3px solid #ff7a14;
-          border-radius: 0 8px 8px 0;
-          font-size: 11.5px;
-          line-height: 1.45;
-          color: #fed7aa;
+        .curie-table-row {
+          display: flex;
+          gap: 8px;
+          padding: 4px 0;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+          font-size: 0.78rem;
         }
 
-        .curie-msg-time {
-          display: block;
-          font-size: 10.5px;
-          color: #71829d;
-          margin-top: 6px;
-          text-align: right;
-          font-family: inherit;
+        .curie-table-cell {
+          flex: 1;
         }
 
-        .curie-action-pill {
+        .curie-badge {
+          display: inline-block;
+          font-size: 0.7rem;
+          font-weight: 700;
+          padding: 1px 6px;
+          border-radius: 4px;
+          margin: 0 2px;
+        }
+
+        .curie-badge.badge-ext {
+          background: rgba(239, 68, 68, 0.2);
+          color: #fca5a5;
+          border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+
+        .curie-badge.badge-sust {
+          background: rgba(34, 197, 94, 0.2);
+          color: #86efac;
+          border: 1px solid rgba(34, 197, 94, 0.4);
+        }
+
+        .curie-strong {
+          color: #f8fafc;
+          font-weight: 700;
+        }
+
+        .curie-em {
+          color: #93c5fd;
+          font-style: italic;
+        }
+
+        /* Tarjeta de Gráfica Inline */
+        .curie-inline-chart-card {
           margin-top: 8px;
-          display: inline-flex;
+          padding: 10px;
+          background: rgba(10, 18, 36, 0.9);
+          border: 1px solid rgba(56, 189, 248, 0.3);
+          border-radius: 10px;
+        }
+
+        .curie-chart-header {
+          display: flex;
           align-items: center;
           gap: 6px;
-          background: rgba(0, 194, 255, 0.2);
-          border: 1px solid #00c2ff;
-          color: #e0f2fe;
+          margin-bottom: 8px;
+          font-size: 0.78rem;
           font-weight: 700;
-          font-size: 12px;
-          padding: 6px 12px;
-          border-radius: 10px;
+          color: #38bdf8;
+        }
+
+        .curie-chart-bars {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .curie-bar-row {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+
+        .bar-label-line {
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.72rem;
+        }
+
+        .bar-exp-name {
+          color: #e2e8f0;
+          font-weight: 600;
+        }
+
+        .bar-category {
+          font-size: 0.68rem;
+          font-weight: 700;
+        }
+
+        .bar-track {
+          position: relative;
+          height: 14px;
+          background: rgba(255, 255, 255, 0.08);
+          border-radius: 4px;
+          overflow: hidden;
+          display: flex;
+          align-items: center;
+        }
+
+        .bar-fill {
+          height: 100%;
+          border-radius: 4px;
+          transition: width 0.4s ease;
+        }
+
+        .bar-val {
+          position: absolute;
+          right: 6px;
+          font-size: 0.65rem;
+          font-weight: 700;
+          color: #f8fafc;
+          text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Botón de Descarga PDF */
+        .curie-inline-pdf-card {
+          margin-top: 8px;
+        }
+
+        .curie-pdf-download-btn {
+          display: block;
+          text-align: center;
+          background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+          color: #f0f9ff;
+          padding: 8px 12px;
+          border-radius: 8px;
+          font-weight: 600;
+          font-size: 0.78rem;
+          text-decoration: none;
+          border: 1px solid rgba(56, 189, 248, 0.4);
+          transition: transform 0.2s;
+        }
+
+        .curie-pdf-download-btn:hover {
+          transform: translateY(-1px);
+          background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+        }
+
+        /* Tarjeta Interactiva de Simulación 3D */
+        .curie-inline-sim-card {
+          margin-top: 10px;
+          margin-bottom: 4px;
+          padding: 12px 14px;
+          background: linear-gradient(135deg, rgba(8, 18, 40, 0.95) 0%, rgba(14, 30, 68, 0.9) 100%);
+          border: 1.5px solid rgba(0, 240, 255, 0.45);
+          border-radius: 12px;
+          box-shadow: 0 4px 18px rgba(0, 240, 255, 0.15);
+        }
+
+        .curie-sim-header {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 10px;
+        }
+
+        .sim-fire-icon {
+          font-size: 1.35rem;
+          filter: drop-shadow(0 0 6px rgba(0, 240, 255, 0.8));
+          animation: flamePulse 1.5s infinite alternate;
+        }
+
+        @keyframes flamePulse {
+          0% { transform: scale(0.95); }
+          100% { transform: scale(1.15); }
+        }
+
+        .sim-header-info {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+
+        .sim-title {
+          font-size: 0.82rem;
+          color: #f8fafc;
+          font-weight: 700;
+        }
+
+        .sim-subtitle {
+          font-size: 0.72rem;
+          color: #94a3b8;
+        }
+
+        .curie-sim-launch-btn {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 8px 14px;
+          background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+          color: #ffffff;
+          border: 1px solid #38bdf8;
+          border-radius: 8px;
+          font-size: 0.78rem;
+          font-weight: 700;
           cursor: pointer;
           transition: all 0.2s ease;
+          box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
         }
 
-        .curie-action-pill:hover {
-          background: #00c2ff;
-          color: #031127;
+        .curie-sim-launch-btn:hover {
+          background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+          border-color: #00f0ff;
+          transform: translateY(-1px);
+          box-shadow: 0 6px 18px rgba(0, 240, 255, 0.4);
         }
 
-        /* Quick chips */
-        .curie-quick-prompts {
+        .sim-badge-cta {
+          font-size: 0.65rem;
+          background: rgba(0, 0, 0, 0.35);
+          padding: 2px 6px;
+          border-radius: 4px;
+          color: #7dd3fc;
+        }
+
+        /* Typing Dots */
+        .curie-typing-bubble {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          padding: 10px 14px;
+        }
+
+        .typing-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #38bdf8;
+          animation: typingBounce 1.2s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typingBounce {
+          0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+          30% { transform: translateY(-4px); opacity: 1; }
+        }
+
+        /* Chips Rápidos */
+        .curie-quick-chips {
+          padding: 6px 14px;
           display: flex;
           gap: 6px;
-          padding: 6px 12px;
           overflow-x: auto;
-          background: rgba(4, 10, 22, 0.6);
-          border-top: 1px solid rgba(255, 255, 255, 0.05);
-        }
-
-        .curie-quick-prompts::-webkit-scrollbar {
-          height: 3px;
-        }
-
-        .curie-quick-prompts::-webkit-scrollbar-thumb {
-          background: rgba(0, 194, 255, 0.3);
-        }
-
-        .quick-chip {
-          flex-shrink: 0;
-          background: rgba(15, 23, 42, 0.9);
-          border: 1px solid rgba(0, 194, 255, 0.25);
-          color: #bae6fd;
-          font-size: 11px;
-          padding: 4px 10px;
-          border-radius: 20px;
-          cursor: pointer;
           white-space: nowrap;
-          transition: all 0.2s ease;
+          border-top: 1px solid rgba(255, 255, 255, 0.05);
+          background: rgba(5, 10, 22, 0.6);
+          scrollbar-width: none;
         }
 
-        .quick-chip:hover {
-          background: rgba(0, 194, 255, 0.2);
-          border-color: #00c2ff;
-          color: #ffffff;
+        .curie-quick-chips::-webkit-scrollbar {
+          display: none;
         }
 
-        /* Input Bar */
-        .curie-input-bar {
-          padding: 10px 12px;
-          background: rgba(6, 15, 32, 0.98);
-          border-top: 1px solid rgba(255, 255, 255, 0.08);
+        .curie-chip {
+          background: rgba(56, 189, 248, 0.1);
+          border: 1px solid rgba(56, 189, 248, 0.25);
+          color: #bae6fd;
+          font-size: 0.72rem;
+          padding: 4px 10px;
+          border-radius: 12px;
+          cursor: pointer;
+          transition: all 0.2s;
+          flex-shrink: 0;
+        }
+
+        .curie-chip:hover {
+          background: rgba(56, 189, 248, 0.22);
+          border-color: #38bdf8;
+          color: #f0f9ff;
+        }
+
+        /* Área de Input */
+        .curie-input-area {
+          padding: 10px 14px;
+          background: rgba(10, 17, 34, 0.95);
+          border-top: 1px solid rgba(56, 189, 248, 0.2);
           display: flex;
           align-items: center;
           gap: 8px;
+          flex-shrink: 0;
+        }
+
+        .curie-text-input {
+          flex: 1;
+          background: rgba(15, 23, 42, 0.85);
+          border: 1px solid rgba(56, 189, 248, 0.3);
+          border-radius: 10px;
+          color: #f8fafc;
+          padding: 8px 12px;
+          font-size: 0.82rem;
+          outline: none;
+          transition: border-color 0.2s;
+        }
+
+        .curie-text-input:focus {
+          border-color: #38bdf8;
+          box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+        }
+
+        .curie-text-input:disabled {
+          opacity: 0.5;
         }
 
         .curie-mic-btn {
-          width: 38px;
-          height: 38px;
-          border-radius: 12px;
-          background: rgba(15, 23, 42, 0.8);
-          border: 1px solid rgba(0, 194, 255, 0.35);
-          color: #38bdf8;
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          color: #f8fafc;
+          font-size: 1rem;
+          cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
-          cursor: pointer;
-          transition: all 0.2s ease;
+          transition: all 0.2s;
         }
 
-        .curie-mic-btn svg {
-          width: 18px;
-          height: 18px;
+        .curie-mic-btn:hover {
+          background: rgba(56, 189, 248, 0.2);
+          border-color: #38bdf8;
         }
 
-        .curie-mic-btn:hover:not(:disabled) {
-          background: rgba(0, 194, 255, 0.2);
-          border-color: #00c2ff;
-          color: #ffffff;
+        .curie-mic-btn.recording {
+          background: rgba(239, 68, 68, 0.25);
+          border-color: #ef4444;
+          box-shadow: 0 0 12px rgba(239, 68, 68, 0.5);
+          animation: micPulse 1s infinite alternate;
         }
 
-        .curie-mic-btn.listening {
-          background: #ff7a14;
-          border-color: #ff9a4a;
-          color: #ffffff;
-          animation: pulseOrange 1.2s infinite;
-        }
-
-        .curie-input-field {
-          flex: 1;
-          background: rgba(15, 23, 42, 0.8);
-          border: 1px solid rgba(255, 255, 255, 0.12);
-          border-radius: 12px;
-          padding: 8px 12px;
-          font-size: 13px;
-          color: #ffffff;
-          outline: none;
-          transition: border-color 0.2s ease;
-        }
-
-        .curie-input-field:focus {
-          border-color: #00c2ff;
-        }
-
-        .curie-input-field:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
+        @keyframes micPulse {
+          0% { transform: scale(1); }
+          100% { transform: scale(1.08); }
         }
 
         .curie-send-btn {
-          width: 38px;
-          height: 38px;
-          border-radius: 12px;
-          background: #00c2ff;
-          border: none;
-          color: #031127;
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+          border: 1px solid rgba(56, 189, 248, 0.4);
+          color: #f0f9ff;
+          font-size: 0.9rem;
+          cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
-
-        .curie-send-btn svg {
-          width: 18px;
-          height: 18px;
+          transition: all 0.2s;
         }
 
         .curie-send-btn:hover:not(:disabled) {
-          background: #38bdf8;
-          transform: scale(1.04);
+          background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
+          transform: translateY(-1px);
         }
 
         .curie-send-btn:disabled {
-          background: rgba(255, 255, 255, 0.1);
-          color: rgba(255, 255, 255, 0.3);
+          opacity: 0.4;
           cursor: not-allowed;
         }
-
-        /* Animations */
-        @keyframes curiePulse {
-          0%, 100% {
-            transform: scale(1);
-            opacity: 0.6;
-          }
-          50% {
-            transform: scale(1.08);
-            opacity: 0.9;
-          }
-        }
-
-        @keyframes curieSpeakBob {
-          0% {
-            transform: translateY(0);
-          }
-          100% {
-            transform: translateY(-4px);
-          }
-        }
-
-        @keyframes floatTag {
-          0%, 100% {
-            transform: translateY(0);
-          }
-          50% {
-            transform: translateY(-4px);
-          }
-        }
-
-        @keyframes slideUpFade {
-          from {
-            opacity: 0;
-            transform: translateY(16px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        @keyframes pulseOrange {
-          0%, 100% {
-            box-shadow: 0 0 0 0 rgba(255, 122, 20, 0.6);
-          }
-          50% {
-            box-shadow: 0 0 0 10px rgba(255, 122, 20, 0);
-          }
-        }
       `}</style>
-    </aside>
+    </>
   );
 }

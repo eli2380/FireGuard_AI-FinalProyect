@@ -1,7 +1,7 @@
 // Auditoría REAL: todo se calcula a partir del catálogo cargado (nada inventado).
 import { experimentsData } from './experimentsData';
 
-const X = experimentsData.experiments;
+const X = Array.isArray(experimentsData) ? experimentsData : (experimentsData?.experiments || []);
 // Unidades originales publicadas (Saffire IV–VI reportan kPa; el catálogo las normaliza a atm).
 const RAW_P = { saffire4: '100.0 kPa', saffire5: '70.7 kPa', saffire6: '≈54–55 kPa' };
 const FIELDS = [['gravity_g', 'Gravedad'], ['o2', 'O₂'], ['pressure_atm', 'Presión'], ['flow_cm_s', 'Flujo']];

@@ -1,96 +1,240 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigation } from '@/context/NavigationContext';
 import { useI18n } from '@/context/I18nContext';
 import { catalogExperiments } from '@/lib/api';
+import { getActiveCurieFilter, clearCurieFilter } from '@/lib/curieSearchService';
 
-const CARD_IMAGES = [
-  '/assets/experiments-card-1.jpg',
-  '/assets/experiments-card-2.jpg',
-  '/assets/experiments-card-3.jpg',
-  '/assets/experiments-card-4.jpg',
-  '/assets/experiments-card-5.jpg',
-  '/assets/experiments-card-6.jpg',
-];
+// Map real investigation visuals to NASA combustion imagery and flame diagrams
+const INVESTIGATION_VISUALS = {
+  BRE: {
+    badge: 'ACME BRE · PSI-20',
+    color: '#00e5ff',
+    tag: 'ISS · Combustion Integrated Rack',
+    img: '/assets/experiments-card-1.jpg',
+    flameType: 'Simulación de Plásticos en Quemador de Gas',
+  },
+  'BASS-II': {
+    badge: 'BASS-II · PSI-25',
+    color: '#25f08a',
+    tag: 'ISS · Microgravity Science Glovebox',
+    img: '/assets/experiments-card-2.jpg',
+    flameType: 'Combustión de Sólidos Reales (PMMA / Algodón)',
+  },
+  BASS: {
+    badge: 'BASS · PSI-26',
+    color: '#38bdf8',
+    tag: 'ISS · Microgravity Science Glovebox',
+    img: '/assets/experiments-card-3.jpg',
+    flameType: 'Ensayos Fundacionales de Supresión en Sólidos',
+  },
+  'CFI-G': {
+    badge: 'CFI-G · PSI-159',
+    color: '#a78bfa',
+    tag: 'ISS · CIR MDCA',
+    img: '/assets/experiments-card-4.jpg',
+    flameType: 'Llamas Frías Esféricas Invisibles (300–600 °C)',
+  },
+  FLEX: {
+    badge: 'FLEX · PSI-69',
+    color: '#f43f5e',
+    tag: 'ISS · CIR Droplet Chamber',
+    img: '/assets/experiments-card-5.jpg',
+    flameType: 'Gotas Líquidas Flotantes (Heptano / Metanol)',
+  },
+  'FLEX-2': {
+    badge: 'FLEX-2 · PSI-68',
+    color: '#fb7185',
+    tag: 'ISS · CIR Droplet Chamber',
+    img: '/assets/experiments-card-6.jpg',
+    flameType: 'Gotas Esféricas y Combustión Secundaria',
+  },
+  'SAFFIRE-II': {
+    badge: 'SAFFIRE-II · PSI-99',
+    color: '#ff7a2e',
+    tag: 'Vehículo Cygnus · Vuelo Orbital',
+    img: '/assets/experiments-card-1.jpg',
+    flameType: 'Incendios a Escala Real en Nave de Carga',
+  },
+  'SAFFIRE-I': {
+    badge: 'SAFFIRE-I · PSI-98',
+    color: '#ff7a2e',
+    tag: 'Vehículo Cygnus · Vuelo Orbital',
+    img: '/assets/experiments-card-1.jpg',
+    flameType: 'Incendio a Gran Escala sobre Tela Sibal',
+  },
+  'SAFFIRE-III': {
+    badge: 'SAFFIRE-III · PSI-100',
+    color: '#ff7a2e',
+    tag: 'Vehículo Cygnus · Vuelo Orbital',
+    img: '/assets/experiments-card-1.jpg',
+    flameType: 'Propagación a Gran Escala con Flujo Forzado',
+  },
+  'E-FIELD': {
+    badge: 'E-FIELD · PSI-22',
+    color: '#eab308',
+    tag: 'ISS · CIR Chamber',
+    img: '/assets/experiments-card-4.jpg',
+    flameType: 'Control y Extinción por Campos Eléctricos',
+  },
+  'SAME-R': {
+    badge: 'SAME-R · PSI-101',
+    color: '#94a3b8',
+    tag: 'ISS · Sensor Rack',
+    img: '/assets/experiments-card-3.jpg',
+    flameType: 'Detección de Humo y Aglomeración de Aerosoles',
+  },
+  SAME: {
+    badge: 'SAME · PSI-102',
+    color: '#94a3b8',
+    tag: 'ISS · Sensor Rack',
+    img: '/assets/experiments-card-3.jpg',
+    flameType: 'Aerosoles de Pirólisis y Cables Sobrecalentados',
+  },
+};
 
 export default function ExperimentsView({ embedded = false } = {}) {
-  const { go, setSelectedExperimentIndex, selectedExperimentIndex } = useNavigation();
-  const { t } = useI18n();
+  const { go, setSelectedExperimentIndex } = useNavigation();
+  const { t, lang } = useI18n();
 
-  // 0: Biblioteca (lista de experimentos), 1: Ficha del experimento (panel de detalle)
-  const [activeTab, setActiveTab] = useState(0);
+  // Filters state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedInv, setSelectedInv] = useState('ALL');
+  const [selectedOutcome, setSelectedOutcome] = useState('ALL'); // 'ALL' | 'sustained' | 'extinguished' | 'unstable'
+  const [selectedFuelType, setSelectedFuelType] = useState('ALL'); // 'ALL' | 'Gas' | 'Sólido' | 'Líquido'
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAGE_SIZE = 12;
 
-  const [query, setQuery] = useState('');
-  const [sortOrder, setSortOrder] = useState('d'); // 'd' (descending/recent) or 'a' (ascending)
-  const [showFilters, setShowFilters] = useState(true);
-  const [isListView, setIsListView] = useState(false);
+  // Selected detail modal
+  const [detailExp, setDetailExp] = useState(null);
 
-  // Selected filters
-  const [filters, setFilters] = useState({
-    fuel: '',
-    gravity: '',
-    type: '',
-    institution: '',
-    year: '',
-  });
+  // Filtro activo sincronizado de Marie Curie
+  const [curieFilter, setCurieFilter] = useState(null);
 
-  // Panel tab: 0 = Detalles, 1 = Resultados, 2 = Publicaciones
-  const [panelTab, setPanelTab] = useState(0);
+  useEffect(() => {
+    const active = getActiveCurieFilter();
+    if (active) {
+      setCurieFilter(active);
+    }
 
-  // Unique options for dropdowns
-  const options = useMemo(() => {
-    const fuels = [...new Set(catalogExperiments.map((e) => e.fuel_type).filter(Boolean))].sort();
-    const gravities = [...new Set(catalogExperiments.map((e) => e.gravity).filter(Boolean))].sort();
-    const types = [...new Set(catalogExperiments.map((e) => e.facility).filter(Boolean))].sort();
-    const institutions = [...new Set(catalogExperiments.map((e) => e.institution).filter(Boolean))].sort();
-    const years = [...new Set(catalogExperiments.map((e) => e.year).filter(Boolean))].sort((a, b) => b - a);
-    return { fuels, gravities, types, institutions, years };
+    const handleCurieFilterEvent = (e) => {
+      const data = e.detail;
+      if (data) {
+        setCurieFilter(data);
+        setCurrentPage(1);
+      }
+    };
+
+    const handleClearFilterEvent = () => {
+      setCurieFilter(null);
+    };
+
+    window.addEventListener('curie:filter-experiments', handleCurieFilterEvent);
+    window.addEventListener('curie:clear-filter', handleClearFilterEvent);
+
+    return () => {
+      window.removeEventListener('curie:filter-experiments', handleCurieFilterEvent);
+      window.removeEventListener('curie:clear-filter', handleClearFilterEvent);
+    };
   }, []);
 
-  // Filtered and sorted experiments
-  const filteredList = useMemo(() => {
-    const q = query.toLowerCase().trim();
-    return catalogExperiments
-      .map((e, index) => ({ e, index }))
-      .filter(({ e }) => {
-        if (q && !(e.name + ' ' + (e.title || '') + ' ' + (e.objective || '')).toLowerCase().includes(q)) {
-          return false;
-        }
-        if (filters.fuel && e.fuel_type !== filters.fuel) return false;
-        if (filters.gravity && e.gravity !== filters.gravity) return false;
-        if (filters.type && e.facility !== filters.type) return false;
-        if (filters.institution && e.institution !== filters.institution) return false;
-        if (filters.year && String(e.year) !== String(filters.year)) return false;
-        return true;
-      })
-      .sort((a, b) => {
-        const yA = a.e.year || 0;
-        const yB = b.e.year || 0;
-        return sortOrder === 'a' ? yA - yB : yB - yA;
-      });
-  }, [query, sortOrder, filters]);
+  // Filtered experiments list
+  const filteredExperiments = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
 
-  const activeExp = catalogExperiments[selectedExperimentIndex] || catalogExperiments[0];
+    return catalogExperiments.filter((exp) => {
+      // Filtro activo de Marie Curie
+      if (curieFilter) {
+        const expIds = curieFilter.experimentIds || [];
+        const expList = curieFilter.experiments || [];
+        const invList = curieFilter.investigations || [];
+
+        if (expIds.length > 0 || expList.length > 0 || invList.length > 0) {
+          const expNameUp = String(exp.name || exp.id || '').toUpperCase();
+          const expInvUp = String(exp.investigation || '').toUpperCase();
+
+          const matchesId = expIds.some((id) => {
+            const idUp = String(id).toUpperCase();
+            return expNameUp.includes(idUp) || idUp.includes(expNameUp);
+          });
+
+          const matchesExpObj = expList.some((e) => {
+            const eName = String(e.experiment_name || e.name || e.id || '').toUpperCase();
+            return eName && (expNameUp.includes(eName) || eName.includes(expNameUp));
+          });
+
+          const matchesInv = invList.some((inv) => {
+            const invUp = String(typeof inv === 'string' ? inv : (inv?.id || inv?.name || '')).toUpperCase();
+            return invUp && (expInvUp.includes(invUp) || invUp.includes(expInvUp));
+          });
+
+          if (!matchesId && !matchesExpObj && !matchesInv) return false;
+        }
+      }
+
+      // Text search
+      if (q) {
+        const text = (
+          exp.name +
+          ' ' +
+          (exp.title || '') +
+          ' ' +
+          (exp.investigation || '') +
+          ' ' +
+          (exp.fuel || '') +
+          ' ' +
+          (exp.objective || '')
+        ).toLowerCase();
+        if (!text.includes(q)) return false;
+      }
+
+      // Filter by Investigation
+      if (selectedInv !== 'ALL') {
+        if (exp.investigation !== selectedInv) return false;
+      }
+
+      // Filter by Outcome
+      if (selectedOutcome !== 'ALL') {
+        const out = (exp.outcome || '').toLowerCase();
+        if (selectedOutcome === 'sustained' && !out.includes('sustain')) return false;
+        if (selectedOutcome === 'extinguished' && !out.includes('extinguish') && !out.includes('quench')) return false;
+        if (selectedOutcome === 'unstable' && !out.includes('unstable')) return false;
+      }
+
+      // Filter by Fuel Type
+      if (selectedFuelType !== 'ALL') {
+        if (exp.fuel_type !== selectedFuelType) return false;
+      }
+
+      return true;
+    });
+  }, [searchQuery, selectedInv, selectedOutcome, selectedFuelType, curieFilter]);
+
+  // Pagination calculation
+  const totalItems = filteredExperiments.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  const pagedExperiments = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredExperiments.slice(start, start + PAGE_SIZE);
+  }, [filteredExperiments, currentPage]);
+
+  const handlePageChange = (newPage) => {
+    if (newPage >= 1 && newPage <= totalPages) {
+      setCurrentPage(newPage);
+      window.scrollTo({ top: 120, behavior: 'smooth' });
+    }
+  };
 
   const handleResetFilters = () => {
-    setQuery('');
-    setFilters({ fuel: '', gravity: '', type: '', institution: '', year: '' });
+    setSearchQuery('');
+    setSelectedInv('ALL');
+    setSelectedOutcome('ALL');
+    setSelectedFuelType('ALL');
+    setCurieFilter(null);
+    clearCurieFilter();
+    setCurrentPage(1);
   };
-
-  const handleCardClick = (index) => {
-    setSelectedExperimentIndex(index);
-    setActiveTab(1); // Switch to Ficha del experimento tab
-    window.scrollTo({ top: 120, behavior: 'smooth' });
-  };
-
-  const isAllActive =
-    !query &&
-    !filters.fuel &&
-    !filters.gravity &&
-    !filters.type &&
-    !filters.institution &&
-    !filters.year;
 
   const Container = embedded ? 'section' : 'main';
 
@@ -98,362 +242,673 @@ export default function ExperimentsView({ embedded = false } = {}) {
     <Container
       className={embedded ? 'home-experiments-container on z' : 'view on z'}
       id={embedded ? 'home-experiments' : 'lib'}
-      style={{ paddingTop: 0, paddingLeft: 0, paddingRight: 0 }}
+      style={{
+        paddingLeft: embedded ? 0 : '32px',
+        paddingRight: embedded ? 0 : '32px',
+        paddingTop: '16px',
+        paddingBottom: '60px',
+        width: '100%',
+        boxSizing: 'border-box',
+      }}
     >
-      <div className="xw">
-        <div className="xb">
-          <div className="xh">
-            <svg viewBox="0 0 24 28">
-              <path d="M9 2h6M10 2v7l-6 12a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-12V2" />
-            </svg>
-            <div>
-              <h2>{t('Experimentos')}</h2>
-              <p>{t('Explora los experimentos que hacen avanzar la ciencia de la combustión.')}</p>
-            </div>
-            <span className="tag t-u">{t('DATOS DE MUESTRA')}</span>
+      {/* HEADER CIENTÍFICO AEROESPACIAL */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', marginBottom: '20px' }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{ fontSize: '26px' }}>🔬</span>
+            <h2 style={{ margin: 0, fontSize: '26px', letterSpacing: '-0.5px' }}>
+              {t('Catálogo Oficial de Ensayos de Combustión')}
+            </h2>
+            <span className="tag t-u" style={{ background: 'rgba(37, 240, 138, 0.15)', borderColor: '#25f08a', color: '#25f08a' }}>
+              ✓ 1,219 CORRIDAS REALES NASA PSI
+            </span>
           </div>
+          <p style={{ margin: '6px 0 0 0', color: '#8fa0b8', fontSize: '14.5px', maxWidth: '850px', lineHeight: 1.5 }}>
+            {t(
+              'Explora cada una de las 1,219 pruebas de combustión realizadas en órbita a bordo de la Estación Espacial Internacional y vehículos Cygnus. Examina parámetros de oxígeno, presiones, regímenes de flujo y desenlaces certificados.'
+            )}
+          </p>
         </div>
 
-        {/* Module tabs: Biblioteca / Ficha del experimento */}
-        <div className="mt" role="tablist">
+        {/* ACCIONES RÁPIDAS */}
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
           <button
             type="button"
-            role="tab"
-            aria-selected={activeTab === 0}
-            className={activeTab === 0 ? 'on' : ''}
-            onClick={() => setActiveTab(0)}
+            onClick={() => go('set')}
+            style={{
+              padding: '10px 16px',
+              background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+              color: '#ffffff',
+              border: '1px solid #38bdf8',
+              borderRadius: '10px',
+              fontWeight: 600,
+              fontSize: '13.5px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+            }}
           >
-            {t('Biblioteca')}
+            🔥 {t('Simular en 3D')}
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={activeTab === 1}
-            className={activeTab === 1 ? 'on' : ''}
-            onClick={() => setActiveTab(1)}
+            onClick={() => go('data')}
+            style={{
+              padding: '10px 16px',
+              background: 'rgba(9, 17, 34, 0.85)',
+              color: '#38bdf8',
+              border: '1px solid rgba(0, 229, 255, 0.3)',
+              borderRadius: '10px',
+              fontWeight: 600,
+              fontSize: '13.5px',
+              cursor: 'pointer',
+            }}
           >
-            {t('Ficha del experimento')}
+            📊 {t('Ver 21 Gráficos Reales')}
           </button>
         </div>
+      </div>
 
-        {/* TAB 0: BIBLIOTECA (Search, filters, cards grid) */}
-        {activeTab === 0 && (
-          <>
-            {/* Search and control bar */}
-            <div className="xs">
-              <div className="xq">
-                <svg viewBox="0 0 24 24">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M20 20l-4-4" />
-                </svg>
-                <input
-                  id="xq"
-                  placeholder={t('Buscar experimentos…')}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
+      {/* BARRA DE FILTRADO Y BÚSQUEDA AVANZADA */}
+      <div
+        className="card"
+        style={{
+          padding: '18px 22px',
+          background: 'rgba(9, 17, 34, 0.95)',
+          border: '1px solid rgba(0, 229, 255, 0.25)',
+          borderRadius: '14px',
+          marginBottom: '24px',
+        }}
+      >
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+          {/* Input de Búsqueda */}
+          <div style={{ flex: '1 1 260px', position: 'relative', display: 'flex', alignItems: 'center' }}>
+            <span style={{ position: 'absolute', left: '12px', fontSize: '15px', color: '#00e5ff' }}>🔍</span>
+            <input
+              type="text"
+              placeholder={t('Buscar por código (ej: BRE-19039-01, CFI, BASS), combustible o notas...')}
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+              style={{
+                width: '100%',
+                padding: '10px 14px 10px 38px',
+                background: 'rgba(6, 12, 24, 0.85)',
+                border: '1px solid rgba(0, 229, 255, 0.3)',
+                borderRadius: '10px',
+                color: '#ffffff',
+                fontSize: '13.5px',
+                outline: 'none',
+              }}
+            />
+          </div>
+
+          {/* Filtro: Investigación NASA */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span style={{ fontSize: '12.5px', color: '#8fa0b8', fontWeight: 600 }}>Proyecto:</span>
+            <select
+              value={selectedInv}
+              onChange={(e) => {
+                setSelectedInv(e.target.value);
+                setCurrentPage(1);
+              }}
+              style={{
+                padding: '10px 12px',
+                background: 'rgba(6, 12, 24, 0.85)',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
+                borderRadius: '10px',
+                color: '#ffffff',
+                fontSize: '13px',
+                outline: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="ALL">Todas las Investigaciones (12)</option>
+              <option value="BRE">ACME BRE (43 corridas)</option>
+              <option value="BASS-II">BASS-II (129 corridas)</option>
+              <option value="BASS">BASS-I (121 corridas)</option>
+              <option value="CFI-G">CFI-G (333 corridas)</option>
+              <option value="FLEX">FLEX (274 corridas)</option>
+              <option value="FLEX-2">FLEX-2 (160 corridas)</option>
+              <option value="SAFFIRE-II">SAFFIRE-II (15 corridas)</option>
+              <option value="SAFFIRE-I">SAFFIRE-I (4 corridas)</option>
+              <option value="SAFFIRE-III">SAFFIRE-III (2 corridas)</option>
+              <option value="E-FIELD">E-FIELD (21 corridas)</option>
+              <option value="SAME-R">SAME-R (109 corridas)</option>
+              <option value="SAME">SAME (8 corridas)</option>
+            </select>
+          </div>
+
+          {/* Filtro: Desenlace */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span style={{ fontSize: '12.5px', color: '#8fa0b8', fontWeight: 600 }}>Desenlace:</span>
+            <select
+              value={selectedOutcome}
+              onChange={(e) => {
+                setSelectedOutcome(e.target.value);
+                setCurrentPage(1);
+              }}
+              style={{
+                padding: '10px 12px',
+                background: 'rgba(6, 12, 24, 0.85)',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
+                borderRadius: '10px',
+                color: '#ffffff',
+                fontSize: '13px',
+                outline: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="ALL">Todos los Desenlaces</option>
+              <option value="sustained">🟢 Sostenida (Estable)</option>
+              <option value="extinguished">🔴 Autoextinguida (Asfixia)</option>
+              <option value="unstable">🟡 Inestable / Oscilante</option>
+            </select>
+          </div>
+
+          {/* Filtro: Tipo de Combustible */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <span style={{ fontSize: '12.5px', color: '#8fa0b8', fontWeight: 600 }}>Fase:</span>
+            <select
+              value={selectedFuelType}
+              onChange={(e) => {
+                setSelectedFuelType(e.target.value);
+                setCurrentPage(1);
+              }}
+              style={{
+                padding: '10px 12px',
+                background: 'rgba(6, 12, 24, 0.85)',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
+                borderRadius: '10px',
+                color: '#ffffff',
+                fontSize: '13px',
+                outline: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              <option value="ALL">Todas las Fases</option>
+              <option value="Gas">Gas (Etileno, Metano, Butano)</option>
+              <option value="Sólido">Sólido (Acrílico PMMA, Telas, Algodón)</option>
+              <option value="Líquido">Líquido (Heptano, Metanol en gotas)</option>
+            </select>
+          </div>
+
+          {/* Reset button */}
+          {(searchQuery || selectedInv !== 'ALL' || selectedOutcome !== 'ALL' || selectedFuelType !== 'ALL' || curieFilter) && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              style={{
+                padding: '10px 14px',
+                background: 'rgba(239, 68, 68, 0.15)',
+                color: '#f87171',
+                border: '1px solid #ef4444',
+                borderRadius: '10px',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Limpiar filtros
+            </button>
+          )}
+        </div>
+
+        {/* Banner de Filtro Activo de Marie Curie */}
+        {curieFilter && (
+          <div
+            style={{
+              marginTop: '12px',
+              padding: '10px 16px',
+              borderRadius: '10px',
+              background: 'linear-gradient(90deg, rgba(0, 229, 255, 0.12), rgba(56, 189, 248, 0.08))',
+              border: '1px solid rgba(0, 229, 255, 0.35)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '8px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '16px' }}>🔬</span>
+              <div>
+                <b style={{ color: '#00e5ff', fontSize: '13px' }}>
+                  Filtro activo de Margaret:
+                </b>{' '}
+                <span style={{ color: '#f8fafc', fontSize: '13px' }}>
+                  {curieFilter.query || 'Ensayos coincidentes con tus parámetros de búsqueda'}
+                </span>
+                <span style={{ color: '#94a3b8', fontSize: '12px', marginLeft: '8px' }}>
+                  ({filteredExperiments.length} ensayos coincidentes)
+                </span>
               </div>
-
-              <button
-                type="button"
-                className="xfb"
-                id="xfb"
-                onClick={() => setShowFilters(!showFilters)}
-              >
-                {t('⛉ Filtros')}
-              </button>
-
-              <select
-                id="xso"
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
-              >
-                <option value="d">{t('Más recientes')}</option>
-                <option value="a">{t('Más antiguos')}</option>
-              </select>
             </div>
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              style={{
+                padding: '4px 10px',
+                fontSize: '11.5px',
+                borderRadius: '6px',
+                background: 'rgba(255, 255, 255, 0.08)',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                color: '#ffffff',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
+            >
+              ✕ Quitar filtro
+            </button>
+          </div>
+        )}
 
-            {/* Filter dropdowns */}
-            <div className="xr" id="xr" style={{ display: showFilters ? 'flex' : 'none' }}>
-              <button
-                type="button"
-                className={`xa ${isAllActive ? 'on' : ''}`}
-                id="xall"
-                onClick={handleResetFilters}
+        {/* Indicador de Conteo */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', fontSize: '13px', color: '#8fa0b8', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '10px' }}>
+          <span>
+            Mostrando <b>{Math.min(PAGE_SIZE, pagedExperiments.length)}</b> de <b style={{ color: '#00e5ff' }}>{totalItems.toLocaleString()}</b> ensayos certificados de la NASA
+          </span>
+          <span>Página {currentPage} de {totalPages}</span>
+        </div>
+      </div>
+
+      {/* GRID DE TARJETAS DE ENSAYO CIENTÍFICO (DISEÑO AEROESPACIAL PREMIUM) */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
+          gap: '20px',
+          marginBottom: '30px',
+        }}
+      >
+        {pagedExperiments.length === 0 ? (
+          <div style={{ gridColumn: '1 / -1', padding: '60px 20px', textAlign: 'center', background: 'rgba(9, 17, 34, 0.6)', borderRadius: '16px', border: '1px dashed rgba(255, 255, 255, 0.15)' }}>
+            <span style={{ fontSize: '36px', display: 'block', marginBottom: '12px' }}>🛰️</span>
+            <h3 style={{ margin: '0 0 6px 0', fontSize: '18px', color: '#ffffff' }}>No se encontraron ensayos con estos filtros</h3>
+            <p style={{ margin: 0, color: '#8fa0b8', fontSize: '14px' }}>Intenta cambiar los parámetros de búsqueda o limpiar los filtros.</p>
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              style={{
+                marginTop: '16px',
+                padding: '8px 18px',
+                background: '#0284c7',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '8px',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Restablecer filtros
+            </button>
+          </div>
+        ) : (
+          pagedExperiments.map((exp, idx) => {
+            const visual = INVESTIGATION_VISUALS[exp.investigation] || {
+              badge: exp.investigation,
+              color: '#38bdf8',
+              tag: exp.facility || 'ISS Microgravedad',
+              img: '/assets/experiments-card-1.jpg',
+              flameType: 'Ensayo de Combustión Orbital',
+            };
+
+            const isSustained = exp.obs_state === 'sust' || (exp.outcome || '').includes('sustain');
+            const isExtinguished = exp.obs_state === 'out' || (exp.outcome || '').includes('extinguish');
+
+            return (
+              <div
+                key={exp.id || idx}
+                className="card"
+                onClick={() => setDetailExp(exp)}
+                style={{
+                  background: 'rgba(9, 17, 34, 0.9)',
+                  border: `1px solid rgba(0, 229, 255, 0.2)`,
+                  borderRadius: '14px',
+                  overflow: 'hidden',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  transition: 'all 0.22s ease',
+                  boxShadow: '0 4px 20px rgba(0, 0, 0, 0.5)',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-4px)';
+                  e.currentTarget.style.borderColor = visual.color;
+                  e.currentTarget.style.boxShadow = `0 10px 30px rgba(0, 229, 255, 0.25)`;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.borderColor = 'rgba(0, 229, 255, 0.2)';
+                  e.currentTarget.style.boxShadow = '0 4px 20px rgba(0, 0, 0, 0.5)';
+                }}
               >
-                {t('Todos')} <i id="xn">{filteredList.length}</i>
-              </button>
-
-              <select
-                id="x1"
-                value={filters.fuel}
-                onChange={(e) => setFilters({ ...filters, fuel: e.target.value })}
-              >
-                <option value="">{t('Combustible')}</option>
-                {options.fuels.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                id="x2"
-                value={filters.gravity}
-                onChange={(e) => setFilters({ ...filters, gravity: e.target.value })}
-              >
-                <option value="">{t('Gravedad')}</option>
-                {options.gravities.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                id="x3"
-                value={filters.type}
-                onChange={(e) => setFilters({ ...filters, type: e.target.value })}
-              >
-                <option value="">{t('Instalación')}</option>
-                {options.types.map((tp) => (
-                  <option key={tp} value={tp}>
-                    {tp}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                id="x4"
-                value={filters.institution}
-                onChange={(e) => setFilters({ ...filters, institution: e.target.value })}
-              >
-                <option value="">{t('Autor')}</option>
-                {options.institutions.map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                id="x5"
-                value={filters.year}
-                onChange={(e) => setFilters({ ...filters, year: e.target.value })}
-              >
-                <option value="">{t('Año')}</option>
-                {options.years.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-
-              <span className="xv">
-                <button
-                  type="button"
-                  id="xvg"
-                  className={!isListView ? 'on' : ''}
-                  onClick={() => setIsListView(false)}
+                {/* Header de la tarjeta */}
+                <div
+                  style={{
+                    padding: '12px 16px',
+                    background: 'rgba(6, 12, 24, 0.95)',
+                    borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}
                 >
-                  ▦
-                </button>
-                <button
-                  type="button"
-                  id="xvl"
-                  className={isListView ? 'on' : ''}
-                  onClick={() => setIsListView(true)}
-                >
-                  ☰
-                </button>
-              </span>
-            </div>
+                  <span
+                    style={{
+                      padding: '3px 10px',
+                      borderRadius: '6px',
+                      background: `rgba(0, 229, 255, 0.12)`,
+                      border: `1px solid ${visual.color}`,
+                      color: visual.color,
+                      fontWeight: 700,
+                      fontSize: '11.5px',
+                      letterSpacing: '0.5px',
+                    }}
+                  >
+                    {visual.badge}
+                  </span>
 
-            {/* Cards Grid */}
-            <div className={`xg ${isListView ? 'list' : ''}`} id="xg">
-              {filteredList.length === 0 ? (
-                <p className="mut" style={{ padding: '20px' }}>
-                  {t('Sin resultados con estos filtros.')}
-                </p>
-              ) : (
-                filteredList.map(({ e, index }) => {
-                  const img = CARD_IMAGES[index % CARD_IMAGES.length];
-                  const isSelected = index === selectedExperimentIndex;
-                  return (
+                  {/* Badge de Desenlace Certificado */}
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '3px 10px',
+                      borderRadius: '20px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      background: isSustained ? 'rgba(37, 240, 138, 0.18)' : (isExtinguished ? 'rgba(239, 68, 68, 0.18)' : 'rgba(245, 158, 11, 0.18)'),
+                      color: isSustained ? '#25f08a' : (isExtinguished ? '#f87171' : '#fbbf24'),
+                      border: `1px solid ${isSustained ? '#25f08a' : (isExtinguished ? '#ef4444' : '#f59e0b')}`,
+                    }}
+                  >
+                    {isSustained ? '● SOSTENIDA' : (isExtinguished ? '■ AUTOEXTINGUIDA' : '▲ INESTABLE')}
+                  </span>
+                </div>
+
+                {/* Contenido Principal */}
+                <div style={{ padding: '16px 18px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                  <div>
+                    {/* Código del Ensayo */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                      <span style={{ fontSize: '13px', color: '#8fa0b8' }}>Ensayo:</span>
+                      <b style={{ fontSize: '16px', color: '#ffffff', letterSpacing: '0.3px' }}>{exp.name}</b>
+                      <span style={{ fontSize: '11px', color: '#64748b', marginLeft: 'auto' }}>{visual.tag}</span>
+                    </div>
+
+                    <div style={{ fontSize: '13px', color: '#38bdf8', marginBottom: '14px', fontWeight: 600 }}>
+                      🧪 {exp.fuel} · <span style={{ color: '#94a3b8' }}>Fase: {exp.fuel_type}</span>
+                    </div>
+
+                    {/* Matriz de Parámetros Físicos Cuantitativos */}
                     <div
-                      key={e.id}
-                      className={`xc ${isSelected ? 'on' : ''}`}
-                      data-i={index}
-                      onClick={() => handleCardClick(index)}
-                      style={{ cursor: 'pointer' }}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(3, 1fr)',
+                        gap: '8px',
+                        background: 'rgba(6, 12, 24, 0.65)',
+                        padding: '10px 12px',
+                        borderRadius: '10px',
+                        border: '1px solid rgba(255, 255, 255, 0.06)',
+                        marginBottom: '14px',
+                        fontSize: '12px',
+                      }}
                     >
-                      <div className="xi">
-                        <img src={img} alt={e.name} />
-                        <span className="nb">NASA</span>
+                      <div>
+                        <span style={{ color: '#8fa0b8', display: 'block' }}>OXÍGENO</span>
+                        <b style={{ color: '#00e5ff', fontSize: '13.5px' }}>
+                          {exp.o2 != null ? `${exp.o2}% O₂` : '21.0%'}
+                        </b>
                       </div>
-                      <div className="xt">
-                        <b>{e.name} · {e.title}</b>
-                        <p>{e.objective || e.facility}</p>
-                        <div className="xf">
-                          <span>📅 {e.year || 'n/d'}</span>
-                          <i />
-                          <span>{e.gravity}</span>
-                          <button
-                            type="button"
-                            title={t('Ver detalles →')}
-                            onClick={(ev) => {
-                              ev.stopPropagation();
-                              setSelectedExperimentIndex(index);
-                              go('det');
-                            }}
-                          >
-                            →
-                          </button>
-                        </div>
+                      <div>
+                        <span style={{ color: '#8fa0b8', display: 'block' }}>PRESIÓN</span>
+                        <b style={{ color: '#25f08a', fontSize: '13.5px' }}>
+                          {exp.pressure_kpa != null ? `${exp.pressure_kpa} kPa` : '101.3 kPa'}
+                        </b>
+                      </div>
+                      <div>
+                        <span style={{ color: '#8fa0b8', display: 'block' }}>FLUJO AIRE</span>
+                        <b style={{ color: '#ff9a4a', fontSize: '13.5px' }}>
+                          {exp.flow_cm_s != null ? `${exp.flow_cm_s} cm/s` : '0 cm/s'}
+                        </b>
                       </div>
                     </div>
-                  );
-                })
-              )}
-            </div>
 
-            <div className="xpg" id="xpg">
-              <button type="button">←</button>
-              <button type="button" className="on">
-                1
-              </button>
-              <button type="button">→</button>
-            </div>
-          </>
-        )}
+                    {/* Breve Resumen Físico */}
+                    <p style={{ margin: 0, color: '#94a3b8', fontSize: '12.5px', lineHeight: 1.45, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                      {exp.objective || 'Ensayo de combustión orbital para caracterizar límites de extinción y propagación.'}
+                    </p>
+                  </div>
 
-        {/* TAB 1: FICHA DEL EXPERIMENTO */}
-        {activeTab === 1 && (
-          <aside className="xp" id="xpn" style={{ position: 'static', maxWidth: '780px', margin: '0 auto' }}>
-            <div className="xi" style={{ height: '220px' }}>
-              <img
-                src={CARD_IMAGES[selectedExperimentIndex % CARD_IMAGES.length]}
-                alt=""
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
-              <span className="nb">NASA</span>
-            </div>
-            <h3 style={{ fontSize: '26px', marginTop: '16px' }}>{activeExp.name} · {activeExp.title}</h3>
-            <p style={{ fontSize: '15px', lineHeight: 1.6 }}>{activeExp.objective || 'Experimento diseñado para estudiar la combustión en microgravedad.'}</p>
+                  {/* Acciones de la Tarjeta */}
+                  <div style={{ display: 'flex', gap: '8px', marginTop: '14px', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '12px' }}>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const query = `Explícame el ensayo ${exp.name} de ${exp.investigation} con combustible ${exp.fuel} a ${exp.o2}% de O2 y desenlace ${exp.outcome}.`;
+                        if (typeof window !== 'undefined') {
+                          window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query } }));
+                        }
+                      }}
+                      style={{
+                        flex: 1,
+                        padding: '8px 12px',
+                        background: 'rgba(0, 229, 255, 0.12)',
+                        border: '1px solid #00e5ff',
+                        borderRadius: '8px',
+                        color: '#00e5ff',
+                        fontWeight: 600,
+                        fontSize: '12px',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '6px',
+                      }}
+                    >
+                      <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '18px', height: '18px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center' }} />
+                      Preguntar a Margaret
+                    </button>
 
-            <div className="xk">
-              <button
-                type="button"
-                className={panelTab === 0 ? 'on' : ''}
-                onClick={() => setPanelTab(0)}
-              >
-                {t('ⓘ Detalles')}
-              </button>
-              <button
-                type="button"
-                className={panelTab === 1 ? 'on' : ''}
-                onClick={() => setPanelTab(1)}
-              >
-                {t('Resultados')}
-              </button>
-              <button
-                type="button"
-                className={panelTab === 2 ? 'on' : ''}
-                onClick={() => setPanelTab(2)}
-              >
-                {t('Publicaciones')}
-              </button>
-            </div>
-
-            {panelTab === 0 && (
-              <div className="xd" style={{ fontSize: '14.5px' }}>
-                <svg viewBox="0 0 24 24">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 21c1-5 15-5 16 0" />
-                </svg>
-                <span>{t('Autor')}</span>
-                <b>{activeExp.institution || 'NASA'}</b>
-
-                <svg viewBox="0 0 24 24">
-                  <rect x="3" y="5" width="18" height="16" rx="2" />
-                  <path d="M3 10h18M8 3v4M16 3v4" />
-                </svg>
-                <span>{t('Año')}</span>
-                <b>{activeExp.year || 'n/d'}</b>
-
-                <svg viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7v5l3 2" />
-                </svg>
-                <span>{t('Condiciones')}</span>
-                <b>{activeExp.gravity}</b>
-
-                <svg viewBox="0 0 24 24">
-                  <path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-10z" />
-                </svg>
-                <span>{t('Combustible')}</span>
-                <b>{activeExp.fuel}</b>
-
-                <svg viewBox="0 0 24 24">
-                  <path d="M9 18V6l10-2v12M9 18a3 3 0 1 1-3-3M19 16a3 3 0 1 1-3-3" />
-                </svg>
-                <span>{t('Tipo')}</span>
-                <b>{activeExp.fuel_type}</b>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDetailExp(exp);
+                      }}
+                      style={{
+                        padding: '8px 12px',
+                        background: 'rgba(255, 255, 255, 0.08)',
+                        border: '1px solid rgba(255, 255, 255, 0.15)',
+                        borderRadius: '8px',
+                        color: '#cbd5e1',
+                        fontWeight: 600,
+                        fontSize: '12px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Ficha →
+                    </button>
+                  </div>
+                </div>
               </div>
-            )}
-
-            {panelTab === 1 && (
-              <p style={{ padding: '20px 4px', color: '#4a4b63', fontSize: '15px', lineHeight: 1.7 }}>
-                {activeExp.result || t('Sin resultado verificado todavía.')}
-              </p>
-            )}
-
-            {panelTab === 2 && (
-              <p style={{ padding: '20px 4px', fontSize: '15px', lineHeight: 1.7, color: '#4a4b63' }}>
-                {t('Datos y publicaciones originales:')}{' '}
-                <a
-                  href={activeExp.data_url || 'https://psi.nasa.gov'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: '#6fa8ff', fontWeight: 600 }}
-                >
-                  Datos NASA PSI
-                </a>{' '}
-                ·{' '}
-                <a
-                  href={activeExp.source?.url || '#'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: '#6fa8ff', fontWeight: 600 }}
-                >
-                  {t('Publicación')}
-                </a>
-              </p>
-            )}
-
-            <div style={{ display: 'flex', gap: '12px', marginTop: '20px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="xo"
-                id="xrep"
-                style={{ flex: 1, minWidth: '220px' }}
-                onClick={() => go('det')}
-              >
-                {t('▤ Ver informe completo ↗')}
-              </button>
-
-              <button
-                type="button"
-                className="btn"
-                style={{ borderRadius: '24px', padding: '12px 24px', height: '46px', boxSizing: 'border-box' }}
-                onClick={() => setActiveTab(0)}
-              >
-                ← {t('Volver al catálogo')}
-              </button>
-            </div>
-          </aside>
+            );
+          })
         )}
       </div>
+
+      {/* CONTROLES DE PAGINACIÓN */}
+      {totalPages > 1 && (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', marginTop: '20px' }}>
+          <button
+            type="button"
+            onClick={() => handlePageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            style={{
+              padding: '8px 14px',
+              background: 'rgba(9, 17, 34, 0.9)',
+              border: '1px solid rgba(0, 229, 255, 0.3)',
+              borderRadius: '8px',
+              color: currentPage === 1 ? '#475569' : '#ffffff',
+              cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
+              fontWeight: 700,
+            }}
+          >
+            ← Anterior
+          </button>
+
+          <span style={{ fontSize: '13px', color: '#8fa0b8', padding: '0 8px' }}>
+            Página <b style={{ color: '#00e5ff' }}>{currentPage}</b> de {totalPages}
+          </span>
+
+          <button
+            type="button"
+            onClick={() => handlePageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            style={{
+              padding: '8px 14px',
+              background: 'rgba(9, 17, 34, 0.9)',
+              border: '1px solid rgba(0, 229, 255, 0.3)',
+              borderRadius: '8px',
+              color: currentPage === totalPages ? '#475569' : '#ffffff',
+              cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
+              fontWeight: 700,
+            }}
+          >
+            Siguiente →
+          </button>
+        </div>
+      )}
+
+      {/* MODAL DETALLADO DE FICHA TÉCNICA DEL EXPERIMENTO */}
+      {detailExp && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(3, 7, 18, 0.88)',
+            backdropFilter: 'blur(10px)',
+            zIndex: 99999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px',
+          }}
+          onClick={() => setDetailExp(null)}
+        >
+          <div
+            style={{
+              background: '#091122',
+              border: '1px solid #00e5ff',
+              borderRadius: '16px',
+              maxWidth: '720px',
+              width: '100%',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+              padding: '24px',
+              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.9)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+              <div>
+                <span className="tag t-u" style={{ background: 'rgba(0, 229, 255, 0.15)', borderColor: '#00e5ff', color: '#00e5ff' }}>
+                  {detailExp.investigation} · NASA FLIGHT DATA
+                </span>
+                <h3 style={{ margin: '6px 0 0 0', fontSize: '22px', color: '#ffffff' }}>{detailExp.name}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailExp(null)}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.1)',
+                  border: 'none',
+                  color: '#ffffff',
+                  fontSize: '18px',
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '50%',
+                  cursor: 'pointer',
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px', background: 'rgba(6, 12, 24, 0.85)', padding: '16px', borderRadius: '12px', border: '1px solid rgba(255, 255, 255, 0.08)', marginBottom: '16px', fontSize: '13.5px' }}>
+              <div>
+                <span style={{ color: '#8fa0b8', display: 'block' }}>Combustible</span>
+                <b style={{ color: '#ffffff' }}>{detailExp.fuel}</b>
+              </div>
+              <div>
+                <span style={{ color: '#8fa0b8', display: 'block' }}>Fase y Tipo</span>
+                <b style={{ color: '#38bdf8' }}>{detailExp.fuel_type}</b>
+              </div>
+              <div>
+                <span style={{ color: '#8fa0b8', display: 'block' }}>Concentración de Oxígeno</span>
+                <b style={{ color: '#00e5ff' }}>{detailExp.o2 != null ? `${detailExp.o2}% O₂` : '21.0%'}</b>
+              </div>
+              <div>
+                <span style={{ color: '#8fa0b8', display: 'block' }}>Presión Ambiental</span>
+                <b style={{ color: '#25f08a' }}>{detailExp.pressure_kpa != null ? `${detailExp.pressure_kpa} kPa` : '101.3 kPa'}</b>
+              </div>
+              <div>
+                <span style={{ color: '#8fa0b8', display: 'block' }}>Velocidad de Flujo Forzado</span>
+                <b style={{ color: '#ff9a4a' }}>{detailExp.flow_cm_s != null ? `${detailExp.flow_cm_s} cm/s` : '0 cm/s'}</b>
+              </div>
+              <div>
+                <span style={{ color: '#8fa0b8', display: 'block' }}>Desenlace Oficial</span>
+                <b style={{ color: (detailExp.outcome || '').includes('sustain') ? '#25f08a' : '#f87171' }}>
+                  {detailExp.result || detailExp.outcome}
+                </b>
+              </div>
+            </div>
+
+            <div style={{ marginBottom: '20px' }}>
+              <h5 style={{ margin: '0 0 6px 0', color: '#8fa0b8', fontSize: '13px', textTransform: 'uppercase' }}>Notas y Observaciones de Vuelo</h5>
+              <p style={{ margin: 0, color: '#cbd5e1', fontSize: '14px', lineHeight: 1.6, background: 'rgba(6, 12, 24, 0.6)', padding: '12px 14px', borderRadius: '8px' }}>
+                {detailExp.objective || 'Sin notas adicionales en el registro de vuelo.'}
+              </p>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  const query = `Explícame en detalle qué se observó en el ensayo ${detailExp.name} de ${detailExp.investigation}.`;
+                  setDetailExp(null);
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query } }));
+                  }
+                }}
+                style={{
+                  padding: '10px 18px',
+                  background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+                  color: '#ffffff',
+                  border: '1px solid #38bdf8',
+                  borderRadius: '10px',
+                  fontWeight: 600,
+                  fontSize: '13.5px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center' }} />
+                Consultar con Margaret
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </Container>
   );
 }

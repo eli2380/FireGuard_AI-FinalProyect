@@ -23,7 +23,7 @@
 import { experimentsData } from './data/experimentsData';
 import { parse as baseParse, match as baseMatch } from './evidence';
 
-const EXPERIMENTS = experimentsData.experiments;
+const EXPERIMENTS = Array.isArray(experimentsData) ? experimentsData : (experimentsData?.experiments || []);
 
 // 4 Thematic Families
 export const EXPERIMENT_FAMILIES = {
@@ -642,11 +642,11 @@ export function queryCurieBrain(userMessage, currentContext = {}, defaultLang = 
       pose: 'hablando',
       lang,
       text: isEn
-        ? 'Greetings, Astronaut! I am Marie Curie, your scientific aerospace fire safety assistant. I operate strictly with verified NASA PSI combustion data (Saffire, FLEX, SoFIE, BASS). Describe an operational scenario (such as a lunar base or orbital module), or ask to view experiments, charts, reports, or simulations.'
-        : '¡Saludos, tripulante! Soy Marie Curie, tu asistente científica de misión. Trabajo respaldada exclusivamente por la base de datos de combustión de la NASA (Saffire, FLEX, SoFIE, BASS). Puedes describirme un escenario espacial (como una base lunar o nave), o pedirme consultar experimentos, gráficas, reportes o simulaciones.',
+        ? 'Greetings, Astronaut! I am Margaret Hamilton, your scientific aerospace fire safety assistant. I operate strictly with verified NASA PSI combustion data (Saffire, FLEX, SoFIE, BASS). Describe an operational scenario (such as a lunar base or orbital module), or ask to view experiments, charts, reports, or simulations.'
+        : '¡Saludos, tripulante! Soy Margaret Hamilton, tu asistente científica de misión. Trabajo respaldada exclusivamente por la base de datos de combustión de la NASA (Saffire, FLEX, SoFIE, BASS). Puedes describirme un escenario espacial (como una base lunar o nave), o pedirme consultar experimentos, gráficas, reportes o simulaciones.',
       speech: isEn
-        ? 'Greetings! I am Marie Curie. How may I assist your scientific fire safety mission today?'
-        : '¡Saludos! Soy Marie Curie. ¿En qué escenario o análisis de combustión espacial puedo ayudarte hoy?',
+        ? 'Greetings! I am Margaret Hamilton. How may I assist your scientific fire safety mission today?'
+        : '¡Saludos! Soy Margaret Hamilton. ¿En qué escenario o análisis de combustión espacial puedo ayudarte hoy?',
     };
   }
 

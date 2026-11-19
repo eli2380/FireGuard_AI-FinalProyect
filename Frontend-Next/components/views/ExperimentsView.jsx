@@ -150,26 +150,28 @@ export default function ExperimentsView({ embedded = false } = {}) {
         const expList = curieFilter.experiments || [];
         const invList = curieFilter.investigations || [];
 
-        if (expIds.length > 0 || expList.length > 0 || invList.length > 0) {
+        if (expIds.length > 0 || expList.length > 0) {
           const expNameUp = String(exp.name || exp.id || '').toUpperCase();
-          const expInvUp = String(exp.investigation || '').toUpperCase();
 
           const matchesId = expIds.some((id) => {
             const idUp = String(id).toUpperCase();
-            return expNameUp.includes(idUp) || idUp.includes(expNameUp);
+            return expNameUp === idUp || expNameUp.includes(idUp) || idUp.includes(expNameUp);
           });
 
           const matchesExpObj = expList.some((e) => {
             const eName = String(e.experiment_name || e.name || e.id || '').toUpperCase();
-            return eName && (expNameUp.includes(eName) || eName.includes(expNameUp));
+            return eName && (expNameUp === eName || expNameUp.includes(eName) || eName.includes(expNameUp));
           });
 
+          if (!matchesId && !matchesExpObj) return false;
+        } else if (invList.length > 0) {
+          const expInvUp = String(exp.investigation || '').toUpperCase();
           const matchesInv = invList.some((inv) => {
             const invUp = String(typeof inv === 'string' ? inv : (inv?.id || inv?.name || '')).toUpperCase();
             return invUp && (expInvUp.includes(invUp) || invUp.includes(expInvUp));
           });
 
-          if (!matchesId && !matchesExpObj && !matchesInv) return false;
+          if (!matchesInv) return false;
         }
       }
 
@@ -477,7 +479,7 @@ export default function ExperimentsView({ embedded = false } = {}) {
               <span style={{ fontSize: '16px' }}>🔬</span>
               <div>
                 <b style={{ color: '#00e5ff', fontSize: '13px' }}>
-                  Filtro activo de Marie Curie:
+                  Filtro activo de Margaret:
                 </b>{' '}
                 <span style={{ color: '#f8fafc', fontSize: '13px' }}>
                   {curieFilter.query || 'Ensayos coincidentes con tus parámetros de búsqueda'}
@@ -694,7 +696,9 @@ export default function ExperimentsView({ embedded = false } = {}) {
                         e.stopPropagation();
                         const query = `Explícame el ensayo ${exp.name} de ${exp.investigation} con combustible ${exp.fuel} a ${exp.o2}% de O2 y desenlace ${exp.outcome}.`;
                         sessionStorage.setItem('fg_initial_scenario', query);
-                        go('chat');
+                        if (typeof window !== 'undefined') {
+                          window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query, preserveCatalog: true, isConsultation: true } }));
+                        }
                       }}
                       style={{
                         flex: 1,
@@ -712,8 +716,8 @@ export default function ExperimentsView({ embedded = false } = {}) {
                         gap: '6px',
                       }}
                     >
-                      <img src="/assets/curie-hablando.png" alt="Curie" style={{ width: '18px', height: '18px', borderRadius: '50%' }} />
-                      Preguntar a Curie
+                      <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '18px', height: '18px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center' }} />
+                      Preguntar a Margaret
                     </button>
 
                     <button
@@ -932,6 +936,9 @@ export default function ExperimentsView({ embedded = false } = {}) {
                   const query = `Explícame en detalle qué se observó en el ensayo ${detailExp.name} de ${detailExp.investigation}.`;
                   sessionStorage.setItem('fg_initial_scenario', query);
                   setDetailExp(null);
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query, preserveCatalog: true, isConsultation: true } }));
+                  }
                   go('chat');
                 }}
                 style={{
@@ -948,8 +955,8 @@ export default function ExperimentsView({ embedded = false } = {}) {
                   gap: '8px',
                 }}
               >
-                <img src="/assets/curie-hablando.png" alt="Curie" style={{ width: '22px', height: '22px', borderRadius: '50%' }} />
-                Consultar con Curie
+                <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center' }} />
+                Consultar con Margaret
               </button>
             </div>
           </div>

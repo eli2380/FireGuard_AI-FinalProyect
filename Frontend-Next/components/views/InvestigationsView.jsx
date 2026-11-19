@@ -14,21 +14,45 @@ const codeToPsiMap = {
   'ACME BRE': 'PSI-20',
   'ACME-BRE': 'PSI-20',
   'CFI-G': 'PSI-159',
-  'CFI': 'PSI-159',
-  'ACME CFI': 'PSI-159',
+  'CFIG': 'PSI-159',
   'ACME CFI-G': 'PSI-159',
   'ACME-CFI-G': 'PSI-159',
+  'CFI': 'PSI-39',
+  'ACME CFI': 'PSI-39',
   'BASS-II': 'PSI-25',
   'BASS-2': 'PSI-25',
+  'BASS2': 'PSI-25',
   'BASS': 'PSI-26',
+  'BASS-I': 'PSI-26',
   'FLEX': 'PSI-69',
   'FLEX-2': 'PSI-68',
+  'FLEX2': 'PSI-68',
   'SAFFIRE-I': 'PSI-98',
+  'SAFFIRE1': 'PSI-98',
   'SAFFIRE-II': 'PSI-99',
+  'SAFFIRE2': 'PSI-99',
   'SAFFIRE-III': 'PSI-100',
+  'SAFFIRE3': 'PSI-100',
   'E-FIELD': 'PSI-22',
+  'EFIELD': 'PSI-22',
   'SAME-R': 'PSI-101',
+  'SAMER': 'PSI-101',
   'SAME': 'PSI-102',
+  'SPICE': 'PSI-107',
+  'DAFT': 'PSI-47',
+  'SLICE': 'PSI-106',
+  'S-FLAME': 'PSI-23',
+  'SFLAME': 'PSI-23',
+  'FLAME DESIGN': 'PSI-10',
+  'FLAMEDESIGN': 'PSI-10',
+  'CLD FLAME': 'PSI-21',
+  'CLD': 'PSI-21',
+  'CFD BASS': 'PSI-62',
+  'CFD SPICE': 'PSI-60',
+  'CFD COOL FLAMES': 'PSI-117',
+  'CFD-TCP': 'PSI-117',
+  'QUANTITATIVE COOL FLAMES': 'PSI-142',
+  'MIST': 'PSI-115',
 };
 
 export default function InvestigationsView() {
@@ -55,19 +79,20 @@ export default function InvestigationsView() {
       if (!filterObj) return;
       const nextExp = {};
 
-      // Expandir por investigaciones listadas
-      if (Array.isArray(filterObj.investigations)) {
-        filterObj.investigations.forEach((item) => {
-          const invKey = typeof item === 'string' ? item : (item?.id || item?.name);
-          if (invKey) {
-            nextExp[invKey] = true;
-            const mapped = codeToPsiMap[String(invKey).toUpperCase()];
-            if (mapped) nextExp[mapped] = true;
-          }
-        });
+      const hasMatchedExperiments = (
+        !filterObj.is_investigations_request || filterObj.target_type === 'investigations_with_experiments'
+      ) && (
+        (Array.isArray(filterObj.experiments) && filterObj.experiments.length > 0) ||
+        (Array.isArray(filterObj.experimentIds) && filterObj.experimentIds.length > 0)
+      );
+
+      // Si no hay experimentos explícitos o es una solicitud de investigaciones, mantener acordeones colapsados
+      if (!hasMatchedExperiments) {
+        setExpandedInvs({});
+        return;
       }
 
-      // Expandir por experimentos contenidos
+      // Expandir ÚNICAMENTE por experimentos contenidos
       if (Array.isArray(filterObj.experiments)) {
         filterObj.experiments.forEach((exp) => {
           const invId = exp.investigation_id || exp.investigation_code || exp.investigation;
@@ -101,8 +126,14 @@ export default function InvestigationsView() {
       const effectivePillar = active.pillar || active.detectedConditions?.safety_pillar;
       if (effectivePillar) {
         setSelectedPillar(effectivePillar);
+      } else {
+        setSelectedPillar('ALL');
       }
-      setSelectedTier('ALL');
+      if (active.tier) {
+        setSelectedTier(active.tier);
+      } else {
+        setSelectedTier('ALL');
+      }
       setSelectedGravity('ALL');
       setSearchQuery('');
     }
@@ -115,8 +146,14 @@ export default function InvestigationsView() {
         const effectivePillar = data.pillar || data.detectedConditions?.safety_pillar;
         if (effectivePillar) {
           setSelectedPillar(effectivePillar);
+        } else {
+          setSelectedPillar('ALL');
         }
-        setSelectedTier('ALL');
+        if (data.tier) {
+          setSelectedTier(data.tier);
+        } else {
+          setSelectedTier('ALL');
+        }
         setSelectedGravity('ALL');
         setSearchQuery('');
       }
@@ -125,6 +162,7 @@ export default function InvestigationsView() {
     const handleClearFilterEvent = () => {
       setCurieFilter(null);
       setSelectedPillar('ALL');
+      setSelectedTier('ALL');
     };
 
     window.addEventListener('curie:filter-experiments', handleCurieFilterEvent);
@@ -217,13 +255,10 @@ export default function InvestigationsView() {
               const cStr = (typeof curieInv === 'string' ? curieInv : (curieInv?.id || curieInv?.name || '')).toUpperCase().trim();
               if (!cStr) return false;
               const mappedPsi = codeToPsiMap[cStr];
-              return (
-                invIdUp === cStr ||
-                (mappedPsi && invIdUp === mappedPsi) ||
-                invNameUp === cStr ||
-                invNameUp.includes(cStr) ||
-                cStr.includes(invIdUp)
-              );
+              if (invIdUp === cStr || (mappedPsi && invIdUp === mappedPsi)) return true;
+              if (invNameUp === cStr) return true;
+              if (cStr.length > 5 && invNameUp.includes(cStr)) return true;
+              return false;
             });
 
             const matchesExp = expList.some((exp) => {
@@ -250,7 +285,11 @@ export default function InvestigationsView() {
               );
             });
 
-            if (!matchesInv && !matchesExp && !matchesExpId) return false;
+            if (invList.length > 0) {
+              if (!matchesInv) return false;
+            } else {
+              if (!matchesExp && !matchesExpId) return false;
+            }
           }
         }
 
@@ -280,9 +319,9 @@ export default function InvestigationsView() {
   };
 
   const handleAskCurie = (inv) => {
-    const prompt = `Cuéntame sobre la investigación ${inv.id} (${inv.name}) de la NASA y cuáles son sus hallazgos clave para la seguridad aeroespacial.`;
+    const prompt = `Cuéntame sobre la investigación ${inv.id} (${inv.name}) de la NASA y cuáles son sus hallazgos clave para la seguridad en misiones espaciales.`;
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt } }));
+      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt, preserveCatalog: true, isConsultation: true } }));
     }
   };
 
@@ -295,7 +334,7 @@ export default function InvestigationsView() {
 
   // Experimentos a mostrar directamente en el banner de Curie (resuelve objetos completos si solo vienen IDs)
   const curieBannerExperiments = useMemo(() => {
-    if (!curieFilter) return [];
+    if (!curieFilter || curieFilter.is_investigations_request) return [];
     let list = [];
     if (Array.isArray(curieFilter.experiments) && curieFilter.experiments.length > 0) {
       list = curieFilter.experiments;
@@ -361,7 +400,7 @@ export default function InvestigationsView() {
     const prompt = `Analicemos el experimento ${exp.id} (${exp.title || exp.name}) de la investigación NASA ${exp.investigation || inv?.name || 'NASA PSI'}. Combustible: ${exp.fuel}, O2: ${exp.o2 != null ? exp.o2 + '%' : '21%'}, Presión: ${exp.pressure_kpa || 101.3} kPa, Flujo: ${exp.flow_cm_s || 0} cm/s. Explícame su fenomenología de combustión, el mecanismo de extinción observado y su relevancia para la seguridad contra incendios en misiones espaciales.`;
     if (selectedExpModal) setSelectedExpModal(null);
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt } }));
+      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt, preserveCatalog: true, isConsultation: true } }));
     }
   };
 
@@ -840,7 +879,7 @@ export default function InvestigationsView() {
 
             // Función auxiliar para saber si un ensayo coincide con el filtro de Curie
             const checkExpCurieMatch = (exp) => {
-              if (!curieFilter) return false;
+              if (!curieFilter || curieFilter.is_investigations_request) return false;
               if (curieFilter.experimentIds && (
                 curieFilter.experimentIds.includes(exp.id) ||
                 curieFilter.experimentIds.includes(exp.name) ||
@@ -872,16 +911,17 @@ export default function InvestigationsView() {
 
             // Si hay filtro de Curie activo, priorizar los ensayos coincidentes al inicio de la lista
             let matchedInThisInvCount = 0;
-            if (curieFilter) {
+            if (curieFilter && !curieFilter.is_investigations_request) {
               const matched = [];
               const others = [];
 
               // 1. Agregar primero cualquier experimento que venga directamente en curieFilter para esta investigación
               if (Array.isArray(curieFilter.experiments)) {
                 for (const ce of curieFilter.experiments) {
-                  const ceInv = (ce.investigation || ce.investigation_code || '').toUpperCase();
-                  const isForThisInv = (ceInv === 'BRE' && inv.id === 'PSI-20') ||
-                                       (ceInv === 'CFI-G' && inv.id === 'PSI-159') ||
+                  const ceInv = (ce.investigation || ce.investigation_code || '').toUpperCase().trim();
+                  const mappedPsi = codeToPsiMap[ceInv] || ce.investigation_id || '';
+                  const isForThisInv = (mappedPsi && mappedPsi === inv.id) ||
+                                       (ceInv === inv.id.toUpperCase()) ||
                                        (ceInv && (ceInv.includes(inv.id) || inv.id.includes(ceInv)));
                   if (isForThisInv) {
                     const ceId = ce.id || ce.name || ce.experiment_name;
@@ -905,7 +945,13 @@ export default function InvestigationsView() {
               // 2. Revisar los de invExperiments
               for (const e of filteredExpList) {
                 const eId = e.id || e.name || e.experiment_name;
-                const alreadyInMatched = matched.some(m => (m.id || m.name || m.experiment_name) === eId);
+                const eIdStr = String(eId).toUpperCase().trim();
+                const alreadyInMatched = matched.some(m => {
+                  const mId = String(m.id || '').toUpperCase().trim();
+                  const mName = String(m.name || '').toUpperCase().trim();
+                  const mExpName = String(m.experiment_name || '').toUpperCase().trim();
+                  return mId === eIdStr || mName === eIdStr || mExpName === eIdStr;
+                });
                 if (checkExpCurieMatch(e)) {
                   if (!alreadyInMatched) matched.push(e);
                 } else {
@@ -913,44 +959,59 @@ export default function InvestigationsView() {
                 }
               }
 
-              filteredExpList = [...matched, ...others];
+              const combinedRaw = [...matched, ...others];
+              const dedupedList = [];
+              const seenExpKeys = new Set();
+              for (const item of combinedRaw) {
+                const k = String(item.id || item.name || item.experiment_name || '').trim();
+                if (k && !seenExpKeys.has(k)) {
+                  seenExpKeys.add(k);
+                  dedupedList.push(item);
+                } else if (!k) {
+                  dedupedList.push(item);
+                }
+              }
+              filteredExpList = dedupedList;
               matchedInThisInvCount = matched.length;
             }
 
             // Auto-expandir si la investigación tiene ensayos coincidentes de Curie (a menos que el usuario la colapse explícitamente)
-            const isCurieMatchedInv = matchedInThisInvCount > 0 || (!!curieFilter && (
-              (curieFilter.investigations && curieFilter.investigations.some(k => {
-                const ku = String(k).toUpperCase();
-                const mappedK = codeToPsiMap[ku];
-                return ku === inv.id || ku.includes(inv.id) || inv.id.includes(ku) ||
-                       (mappedK && mappedK === inv.id) ||
-                       (ku.includes('BRE') && inv.id === 'PSI-20') ||
-                       (ku.includes('CFI') && inv.id === 'PSI-159') ||
-                       (ku.includes('BASS-II') && inv.id === 'PSI-25') ||
-                       (ku === 'BASS' && inv.id === 'PSI-26') ||
-                       (ku.includes('SAME') && (inv.id === 'PSI-101' || inv.id === 'PSI-102')) ||
-                       (ku.includes('FLEX') && (inv.id === 'PSI-69' || inv.id === 'PSI-68')) ||
-                       (ku.includes('SAFFIRE') && (inv.id === 'PSI-98' || inv.id === 'PSI-99' || inv.id === 'PSI-100'));
-              })) ||
+            const hasExplicitExpMatch = !curieFilter?.is_investigations_request && (
+              (Array.isArray(curieFilter?.experiments) && curieFilter.experiments.length > 0) ||
+              (Array.isArray(curieFilter?.experimentIds) && curieFilter.experimentIds.length > 0)
+            );
+
+            const isCurieMatchedInv = hasExplicitExpMatch && (matchedInThisInvCount > 0 || (!!curieFilter && (
               (curieFilter.experimentIds && curieFilter.experimentIds.some(id => {
                 const idu = String(id).toUpperCase();
                 const prefix = idu.split('-')[0];
                 const mappedPref = codeToPsiMap[prefix];
-                return (mappedPref && mappedPref === inv.id) ||
-                       (idu.startsWith('BRE') && inv.id === 'PSI-20') ||
-                       (idu.startsWith('CFI') && inv.id === 'PSI-159') ||
-                       (idu.startsWith('BASS') && (inv.id === 'PSI-25' || inv.id === 'PSI-26')) ||
-                       (idu.startsWith('SAME') && (inv.id === 'PSI-101' || inv.id === 'PSI-102')) ||
-                       (idu.startsWith('SAFFIRE') && (inv.id === 'PSI-98' || inv.id === 'PSI-99' || inv.id === 'PSI-100')) ||
-                       (idu.startsWith('FLEX') && (inv.id === 'PSI-69' || inv.id === 'PSI-68'));
+                if (mappedPref && mappedPref === inv.id) return true;
+                if (idu.startsWith('BRE') && inv.id === 'PSI-20') return true;
+                if (idu.startsWith('CFIG') && inv.id === 'PSI-159') return true;
+                if (idu.startsWith('CFI-') && inv.id === 'PSI-39') return true;
+                if (idu.startsWith('BASS2') && inv.id === 'PSI-25') return true;
+                if (idu.startsWith('BASS-') && inv.id === 'PSI-26') return true;
+                if (idu.startsWith('SAMER') && inv.id === 'PSI-101') return true;
+                if (idu.startsWith('SAME-') && inv.id === 'PSI-102') return true;
+                if (idu.startsWith('SAFFIRE1') && inv.id === 'PSI-98') return true;
+                if (idu.startsWith('SAFFIRE2') && inv.id === 'PSI-99') return true;
+                if (idu.startsWith('SAFFIRE3') && inv.id === 'PSI-100') return true;
+                if (idu.startsWith('FLEX2') && inv.id === 'PSI-68') return true;
+                if (idu.startsWith('FLEX-') && inv.id === 'PSI-69') return true;
+                return false;
               }))
-            ));
+            )));
 
             const isExpExpanded = expandedInvs[inv.id] !== undefined
               ? !!expandedInvs[inv.id]
               : isCurieMatchedInv;
 
-            const currentLimit = expDisplayLimit[inv.id] || (matchedInThisInvCount > 0 ? Math.max(5, matchedInThisInvCount) : 5);
+            const currentLimit = expDisplayLimit[inv.id] || (
+              (curieFilter && !curieFilter.is_investigations_request && matchedInThisInvCount > 0)
+                ? matchedInThisInvCount
+                : 5
+            );
             const visibleExperiments = filteredExpList.slice(0, currentLimit);
             const isShowingAll = currentLimit >= filteredExpList.length;
 
@@ -1240,7 +1301,7 @@ export default function InvestigationsView() {
                               {t('No se encontraron ensayos que coincidan con la búsqueda.')}
                             </div>
                           ) : (
-                            visibleExperiments.map((exp) => {
+                            visibleExperiments.map((exp, expIdx) => {
                               const isSustained = exp.outcome === 'sustained' || exp.obs_state === 'sust';
                               const isCool = exp.outcome === 'cool_flame' || exp.obs_state === 'cool';
                               const outcomeColor = isSustained ? '#25f08a' : (isCool ? '#38bdf8' : '#f43f5e');
@@ -1256,7 +1317,7 @@ export default function InvestigationsView() {
 
                               return (
                                 <div
-                                  key={exp.id}
+                                  key={`${exp.id || exp.name || exp.experiment_name || 'exp'}-${expIdx}`}
                                   style={{
                                     padding: '12px 14px',
                                     borderRadius: '8px',

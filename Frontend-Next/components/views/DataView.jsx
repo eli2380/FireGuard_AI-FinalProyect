@@ -524,7 +524,7 @@ export default function DataView() {
                         const prompt = `Explícame qué significa el gráfico '${modalFigure.title}' de la investigación ${modalFigure.investigation} y cómo afecta a las misiones espaciales.`;
                         setModalFigure(null);
                         if (typeof window !== 'undefined') {
-                          window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt } }));
+                          window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt, preserveCatalog: true, isConsultation: true } }));
                         }
                       }}
                       style={{

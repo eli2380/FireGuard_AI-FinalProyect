@@ -564,7 +564,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   };
 
   // Enviar mensaje al backend de Curie
-  const handleSend = async (textToSend) => {
+  const handleSend = async (textToSend, options = {}) => {
     const query = (textToSend || inputValue).trim();
     if (!query || isSending) return;
 
@@ -616,38 +616,84 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         const activeFilters = res.active_filters || {};
         const explicitInvs = Array.isArray(activeFilters.investigations) ? activeFilters.investigations : [];
         const filterPillar = activeFilters.pillar || null;
+        const filterTier = activeFilters.tier || null;
+
+        const isConsultationInquiry = Boolean(
+          options?.preserveCatalog ||
+          options?.isConsultation ||
+          (/\b(analicemos|analizar|expl[ií]came|cu[eé]ntame|h[aá]blame|qu[eé]\s+es|informaci[oó]n|fenomenolog[ií]a|mecanismo\s+de\s+extinci[oó]n|relevancia)\b/i.test(queryLower) &&
+            !/\b(mu[eé]str\w*|mostr\w*|dame|listar?|busc\w*|filtr\w*)\b/i.test(queryLower)) ||
+          /\b(?:el\s+experimento|el\s+ensayo)\s+[A-Za-z0-9_-]+\b/i.test(queryLower)
+        );
+
+        const isInvRequest = Boolean(
+          res.active_filters?.is_investigations_request ||
+          res.active_filters?.target_type === 'investigations' ||
+          (/\b(?:investigaci\w*|estudio\w*|proyecto\w*)\b/i.test(queryLower) && !/\b(?:experimento|ensayo|prueba|corrida)\b/i.test(queryLower))
+        );
 
         let evidenceList = res.evidence_used || [];
-        if (!evidenceList || evidenceList.length === 0) {
+        // NUNCA buscar experimentos heurísticos si la petición del usuario fue explícitamente de investigaciones o consulta de análisis
+        if (!isInvRequest && !isConsultationInquiry && (!evidenceList || evidenceList.length === 0)) {
           const clientMatches = searchExperimentsByVariables(query, res.detected_conditions);
           if (clientMatches && clientMatches.length > 0) {
             evidenceList = clientMatches;
           }
         }
 
-        const reqCount = res.detected_conditions?.requested_count || res.active_filters?.count;
-        if (reqCount && reqCount > 0 && evidenceList.length > reqCount) {
+        const reqCount = res.active_filters?.count ?? res.detected_conditions?.requested_count;
+        if (!res.active_filters?.exact_count_mode && reqCount && reqCount > 0 && evidenceList.length > reqCount) {
           evidenceList = evidenceList.slice(0, reqCount);
         }
 
-        const showExperiments = shouldShowExperimentsList(query, res.detected_conditions, res.ui_action);
+        const showExperiments = !isInvRequest && !isConsultationInquiry && shouldShowExperimentsList(query, res.detected_conditions, res.ui_action);
 
         const isResetOrShowAll = /\b(todas?\s+las?\s+investigaciones|ver\s+todas?|mostrar\s+todas?|todas\s+las\s+24|todas\s+las\s+pruebas|limpiar\s+filtros?|quitar\s+filtros?|sin\s+filtros?|restablecer|reset(?:ear)?\s+filtros?)\b/i.test(queryLower);
 
+        const isSingleInvInquiry = /\b(cu[eé]ntame\s+sobre\s+la\s+investigaci[oó]n|qu[eé]\s+es\s+la\s+investigaci[oó]n|h[aá]blame\s+de\s+la\s+investigaci[oó]n|expl[ií]came\s+la\s+investigaci[oó]n|informaci[oó]n\s+de\s+la\s+investigaci[oó]n)\b/i.test(queryLower);
+        const shouldPreserveCatalog = Boolean(options?.preserveCatalog) || isSingleInvInquiry || isConsultationInquiry;
+
+        const isInvFilter = !shouldPreserveCatalog && ((explicitInvs && explicitInvs.length > 0) || filterPillar || filterTier || res.active_filters?.is_investigations_request);
+        const shouldApplyFilter = !shouldPreserveCatalog && (showExperiments || isInvFilter);
+
         if (isResetOrShowAll) {
           clearCurieFilter();
-        } else if (showExperiments && ((explicitInvs && explicitInvs.length > 0) || filterPillar || (evidenceList && evidenceList.length > 0))) {
+        } else if (shouldApplyFilter && ((explicitInvs && explicitInvs.length > 0) || filterPillar || filterTier || (evidenceList && evidenceList.length > 0))) {
+          const isInvOnly = res.active_filters?.target_type === 'investigations_with_experiments'
+            ? false
+            : (!showExperiments || res.active_filters?.is_investigations_request || (explicitInvs.length > 0 && (!evidenceList || evidenceList.length === 0)));
           // Sincronizar inmediatamente el catálogo con la nueva petición del usuario
+          let filterLabel = query;
+          if (isInvOnly) {
+            if (filterTier && explicitInvs.length > 0) {
+              const tName = filterTier === 'CORE' ? 'Prioridad 1 (Core Flight)' : 'Prioridad 2 (Modelado & Catálogo)';
+              filterLabel = `${tName} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`;
+            } else if (filterPillar && explicitInvs.length > 0) {
+              const pName = filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención';
+              filterLabel = `Pilar: ${pName} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`;
+            }
+          } else {
+            const expCount = evidenceList.length || res.active_filters?.count || 0;
+            if (filterPillar) {
+              const pName = filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención';
+              filterLabel = `Pilar: ${pName} (${expCount} ${expCount === 1 ? 'experimento' : 'experimentos'})`;
+            } else if (filterTier) {
+              const tName = filterTier === 'CORE' ? 'Prioridad 1' : 'Prioridad 2';
+              filterLabel = `${tName} (${expCount} ${expCount === 1 ? 'experimento' : 'experimentos'})`;
+            }
+          }
+
           applyCurieFilterToFrontend({
-            query: filterPillar && explicitInvs.length > 0
-              ? `Pilar: ${filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención'} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`
-              : query,
+            query: filterLabel,
             detectedConditions: res.detected_conditions,
-            experiments: evidenceList,
+            experiments: isInvOnly ? [] : evidenceList,
             investigations: explicitInvs,
             pillar: filterPillar,
-            count: res.active_filters?.count || res.detected_conditions?.requested_count,
+            tier: filterTier,
+            count: isInvOnly ? explicitInvs.length : (res.active_filters?.count || res.detected_conditions?.requested_count),
             exact_count_mode: res.active_filters?.exact_count_mode || false,
+            is_investigations_request: isInvOnly,
+            target_type: isInvOnly ? 'investigations' : (res.active_filters?.target_type || 'experiments'),
           });
         }
 
@@ -684,7 +730,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           speech: res.speech || res.text,
           pose: res.pose || 'explicando',
           ui_action: res.ui_action,
-          evidence_used: evidenceList,
+          evidence_used: (isInvRequest || isConsultationInquiry) ? [] : evidenceList,
           should_show_experiments: showExperiments,
           detected_conditions: res.detected_conditions,
           active_filters: res.active_filters || null,
@@ -769,10 +815,12 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   useEffect(() => {
     const handleCurieAskEvent = (e) => {
       const prompt = e.detail?.prompt || e.detail?.text;
+      const preserveCatalog = Boolean(e.detail?.preserveCatalog);
+      const isConsultation = Boolean(e.detail?.isConsultation);
       setIsOpen(true);
       if (prompt) {
         setTimeout(() => {
-          handleSend(prompt);
+          handleSend(prompt, { preserveCatalog, isConsultation });
         }, 150);
       }
     };

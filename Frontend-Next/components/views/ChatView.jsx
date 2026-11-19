@@ -536,7 +536,7 @@ export default function ChatView() {
   };
 
   // Enviar mensaje al backend de Curie
-  const handleSend = async (textToSend) => {
+  const handleSend = async (textToSend, options = {}) => {
     const query = (textToSend || inputValue).trim();
     if (!query || isSending) return;
 
@@ -574,6 +574,14 @@ export default function ChatView() {
       if (res && res.text) {
         if (res.session_id) setSessionId(res.session_id);
 
+        const isConsultationInquiry = Boolean(
+          options?.preserveCatalog ||
+          options?.isConsultation ||
+          (/\b(analicemos|analizar|expl[ií]came|cu[eé]ntame|h[aá]blame|qu[eé]\s+es|informaci[oó]n|fenomenolog[ií]a|mecanismo\s+de\s+extinci[oó]n|relevancia)\b/i.test(queryLower) &&
+            !/\b(mu[eé]str\w*|mostr\w*|dame|listar?|busc\w*|filtr\w*)\b/i.test(queryLower)) ||
+          /\b(?:el\s+experimento|el\s+ensayo)\s+[A-Za-z0-9_-]+\b/i.test(queryLower)
+        );
+
         const isInvRequest = Boolean(
           res.active_filters?.is_investigations_request ||
           res.active_filters?.target_type === 'investigations' ||
@@ -581,8 +589,8 @@ export default function ChatView() {
         );
 
         let evidenceList = res.evidence_used || [];
-        // NUNCA buscar experimentos heurísticos si la petición del usuario fue explícitamente de investigaciones
-        if (!isInvRequest && (!evidenceList || evidenceList.length === 0)) {
+        // NUNCA buscar experimentos heurísticos si la petición del usuario fue explícitamente de investigaciones o consulta de análisis
+        if (!isInvRequest && !isConsultationInquiry && (!evidenceList || evidenceList.length === 0)) {
           const clientMatches = searchExperimentsByVariables(query, res.detected_conditions);
           if (clientMatches && clientMatches.length > 0) {
             evidenceList = clientMatches;
@@ -599,12 +607,12 @@ export default function ChatView() {
           evidenceList = evidenceList.slice(0, reqCount);
         }
 
-        const showExperiments = !isInvRequest && shouldShowExperimentsList(query, res.detected_conditions, res.ui_action);
+        const showExperiments = !isInvRequest && !isConsultationInquiry && shouldShowExperimentsList(query, res.detected_conditions, res.ui_action);
 
         const isResetOrShowAll = /\b(todas?\s+las?\s+investigaciones|ver\s+todas?|mostrar\s+todas?|todas\s+las\s+24|todas\s+las\s+pruebas|limpiar\s+filtros?|quitar\s+filtros?|sin\s+filtros?|restablecer|reset(?:ear)?\s+filtros?)\b/i.test(queryLower);
 
         const isSingleInvInquiry = /\b(cu[eé]ntame\s+sobre\s+la\s+investigaci[oó]n|qu[eé]\s+es\s+la\s+investigaci[oó]n|h[aá]blame\s+de\s+la\s+investigaci[oó]n|expl[ií]came\s+la\s+investigaci[oó]n|informaci[oó]n\s+de\s+la\s+investigaci[oó]n)\b/i.test(queryLower);
-        const shouldPreserveCatalog = isSingleInvInquiry;
+        const shouldPreserveCatalog = Boolean(options?.preserveCatalog) || isSingleInvInquiry || isConsultationInquiry;
 
         const isInvFilter = !shouldPreserveCatalog && ((explicitInvs && explicitInvs.length > 0) || filterPillar || filterTier || res.active_filters?.is_investigations_request);
         const shouldApplyFilter = !shouldPreserveCatalog && (showExperiments || isInvFilter);
@@ -675,7 +683,7 @@ export default function ChatView() {
           fullText: res.text,
           speech: res.speech || res.text,
           pose: res.pose || 'explicando',
-          evidence_used: isInvRequest ? [] : evidenceList,
+          evidence_used: (isInvRequest || isConsultationInquiry) ? [] : evidenceList,
           should_show_experiments: showExperiments,
           detected_conditions: res.detected_conditions,
           active_filters: res.active_filters || null,

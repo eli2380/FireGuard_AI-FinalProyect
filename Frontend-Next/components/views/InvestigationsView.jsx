@@ -319,7 +319,7 @@ export default function InvestigationsView() {
   const handleAskCurie = (inv) => {
     const prompt = `Cuéntame sobre la investigación ${inv.id} (${inv.name}) de la NASA y cuáles son sus hallazgos clave para la seguridad en misiones espaciales.`;
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt, preserveCatalog: true } }));
+      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt, preserveCatalog: true, isConsultation: true } }));
     }
   };
 
@@ -398,7 +398,7 @@ export default function InvestigationsView() {
     const prompt = `Analicemos el experimento ${exp.id} (${exp.title || exp.name}) de la investigación NASA ${exp.investigation || inv?.name || 'NASA PSI'}. Combustible: ${exp.fuel}, O2: ${exp.o2 != null ? exp.o2 + '%' : '21%'}, Presión: ${exp.pressure_kpa || 101.3} kPa, Flujo: ${exp.flow_cm_s || 0} cm/s. Explícame su fenomenología de combustión, el mecanismo de extinción observado y su relevancia para la seguridad contra incendios en misiones espaciales.`;
     if (selectedExpModal) setSelectedExpModal(null);
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt } }));
+      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt, preserveCatalog: true, isConsultation: true } }));
     }
   };
 

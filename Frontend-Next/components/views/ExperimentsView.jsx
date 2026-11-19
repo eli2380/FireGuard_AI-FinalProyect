@@ -696,7 +696,7 @@ export default function ExperimentsView({ embedded = false } = {}) {
                         e.stopPropagation();
                         const query = `Explícame el ensayo ${exp.name} de ${exp.investigation} con combustible ${exp.fuel} a ${exp.o2}% de O2 y desenlace ${exp.outcome}.`;
                         if (typeof window !== 'undefined') {
-                          window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query } }));
+                          window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query, preserveCatalog: true, isConsultation: true } }));
                         }
                       }}
                       style={{
@@ -887,7 +887,7 @@ export default function ExperimentsView({ embedded = false } = {}) {
                   const query = `Explícame en detalle qué se observó en el ensayo ${detailExp.name} de ${detailExp.investigation}.`;
                   setDetailExp(null);
                   if (typeof window !== 'undefined') {
-                    window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query } }));
+                    window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query, preserveCatalog: true, isConsultation: true } }));
                   }
                 }}
                 style={{

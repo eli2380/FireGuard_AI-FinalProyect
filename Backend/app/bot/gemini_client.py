@@ -901,10 +901,19 @@ def generate_heuristic_response(
 
             else:
                 q_lower = question.lower()
-                is_search_intent = bool(re.search(
-                    r"\b(busc|busqu|encontr|encuentr|mu[eé]str|dame|qu[eé]\s+(?:ensayos|experimentos)|cu[aá]les\s+(?:ensayos|experimentos)|filtr|list|ver\s+(?:ensayos|experimentos)|experimento\s+con|experimentos\s+con|variables?)\b",
-                    q_lower
-                )) or bool(conditions.oxygen_percentage or conditions.pressure_kpa or (conditions.fuel and "buscar" in q_lower))
+                is_analysis_q = bool(
+                    re.search(r"\b(analicemos|analizar|expl[ií]came|cu[eé]ntame\s+sobre|qu[eé]\s+es|h[aá]blame\s+de|fenomenolog[ií]a|mecanismo\s+de\s+extinci[oó]n|relevancia)\b", q_lower) or
+                    re.search(r"\b(?:el\s+experimento|el\s+ensayo)\s+[A-Za-z0-9_-]+\b", q_lower)
+                )
+                is_search_intent = (
+                    not is_analysis_q and (
+                        bool(re.search(
+                            r"\b(busc|busqu|encontr|encuentr|mu[eé]str|dame|qu[eé]\s+(?:ensayos|experimentos)|cu[aá]les\s+(?:ensayos|experimentos)|filtr|list|ver\s+(?:ensayos|experimentos)|experimento\s+con|experimentos\s+con|variables?)\b",
+                            q_lower
+                        )) or
+                        bool((conditions.oxygen_percentage or conditions.pressure_kpa) and any(w in q_lower for w in ["busc", "filtr", "ensayos con", "experimento con"]))
+                    )
+                )
                 is_deepen_q = bool(re.search(r"\b(profundic|detall|h[aá]blame\s+m[aá]s|cu[eé]ntame\s+m[aá]s|una\s+sola|una\s+de\s+(?:ellas|esas))\b", q_lower))
                 is_o2_q = any(w in q_lower for w in ["oxigeno", "oxígeno", "o2"])
                 is_flow_q = any(w in q_lower for w in ["flujo", "ventilacion", "ventilación", "viento", "corriente", "aire"])
@@ -942,6 +951,29 @@ def generate_heuristic_response(
                     )
                     voice = f"Según los parámetros que ingresaste, encontré {len(evidences)} experimentos en el catálogo de la NASA. ¿Deseas que te explique alguno o tienes alguna duda?"
                     tech = f"Búsqueda paramétrica directa en catálogo NASA PSI ({len(evidences)} ensayos recuperados)."
+
+                elif not is_search_intent and is_analysis_q:
+                    target_exp = evidences[0] if evidences else None
+                    exp_name = target_exp.experiment_name if target_exp else (re.search(r"\b([A-Za-z0-9]+-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)\b", question).group(1) if re.search(r"\b([A-Za-z0-9]+-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)\b", question) else "el ensayo seleccionado")
+                    fuel = target_exp.key_variables.get("fuel", "combustible") if target_exp else (conditions.fuel or "material evaluado")
+                    o2 = target_exp.key_variables.get("oxygen_percentage", 21) if target_exp else (conditions.oxygen_percentage or 21.5)
+                    pressure = target_exp.key_variables.get("pressure_kpa", 101.3) if target_exp else (conditions.pressure_kpa or 101.35)
+                    flow = target_exp.key_variables.get("flow_velocity_cms", 0) if target_exp else 20
+                    outcome_raw = str(target_exp.key_variables.get("outcome", "sostenida") if target_exp else "sostenida").lower()
+                    outcome_str = "combustión sostenida" if "sustain" in outcome_raw else ("autoextinción" if "extinguish" in outcome_raw else "llama fría")
+                    inv_name = target_exp.investigation if (target_exp and target_exp.investigation) else (conditions.investigation or "NASA PSI")
+
+                    plain = (
+                        f"### 🔬 Análisis del Ensayo: {exp_name} ({inv_name})\n\n"
+                        f"El ensayo **{exp_name}** de la investigación **{inv_name}** analizó la combustión de **{fuel}** bajo una concentración de **{o2}% de O₂**, presión de **{pressure} kPa** y un flujo forzado de **{flow} cm/s** en microgravedad.\n\n"
+                        f"#### 🧪 Fenomenología y Mecanismo Observado\n"
+                        f"* **Transporte de Masa:** Al anularse la flotabilidad gravitacional (convección natural = 0), el transporte de oxidante hacia el frente de llama se rige exclusivamente por el flujo forzado de ventilación ({flow} cm/s) y la difusión molecular lenta.\n"
+                        f"* **Desenlace:** Se registró **{outcome_str}**. La velocidad de reacción química y la liberación de calor superaron las pérdidas radiativas superficiales, demostrando que con flujos de cabina realistas el fuego puede propagarse sobre telas de gran escala.\n\n"
+                        f"#### 🛰️ Relevancia para la Seguridad Contra Incendios\n"
+                        f"Los datos de este experimento de la NASA son cruciales para calibrar los protocolos de ventilación y los límites de inflamabilidad en naves tripuladas y hábitats espaciales."
+                    )
+                    voice = f"Análisis de {exp_name}: en microgravedad con {o2}% de oxígeno y flujo de {flow} centímetros por segundo, se observó {outcome_str}."
+                    tech = f"Análisis de fenomenología de combustión para {exp_name} ({inv_name})."
 
                 elif not is_search_intent and is_deepen_q:
                     inv_to_use = conditions.investigation or (evidences[0].investigation if evidences else "BRE")
@@ -1327,11 +1359,12 @@ Toda respuesta tuya DEBE ser una combinación armónica, inteligente y enriquece
 
 DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
 0. REGLA MANDATORIA PARA BÚSQUEDA / FILTRO DE EXPERIMENTOS POR VARIABLES:
-   - Si el usuario ingresa variables físicas (porcentaje de oxígeno, presión, combustible, etc.) o pide buscar, encontrar o mostrar experimentos con ciertas condiciones:
+   - Si el usuario ingresa variables físicas para buscar o filtrar experimentos (ej: "busca experimentos con 34% O2", "muéstrame ensayos a 100 kPa"):
      * Inicia tu respuesta OBLIGATORIAMENTE con la fórmula limpia y directa:
        "Según los parámetros que ingresaste [menciona brevemente las variables detectadas, ej: (O₂: 34%, P: 56.5 kPa, etileno en microgravedad)], encontré estos experimentos en el catálogo de la NASA:"
      * Presenta de forma clara y concisa los experimentos encontrados indicando la investigación de la que provienen (ej: BRE, BASS-II, CFI-G), sus condiciones clave y su desenlace (combustión sostenida, autoextinción o llama fría).
      * Cierra preguntando cordialmente al usuario si desea que le expliques a detalle el comportamiento físico/químico de alguno de ellos o si tiene alguna duda.
+     * PROHIBIDO USAR ESTA FÓRMULA si el usuario está analizando, consultando o pidiendo explicar un experimento o investigación específico (ej: "Analicemos el experimento X", "Explícame el ensayo Y", botón "Consultar a Margaret"). En esos casos de análisis/consulta, responde DIRECTAMENTE explicando la física, química, fenomenología de combustión y relevancia de ese ensayo concreto, sin decir "Según los parámetros que ingresaste".
      * PROHIBIDO comenzar con un muro de teoría o discursos científicos extensos no solicitados ("Cuando elevamos la concentración de oxígeno..."). El usuario decidirá si quiere que le expliques la física.
 
 0.1 REGLA MANDATORIA CUANDO EL USUARIO PIDE MOSTRAR O LISTAR EXPERIMENTOS (ej: "Muéstrame 3 de esos experimentos", "cuáles son esos ensayos", "muéstrame los experimentos de esa investigación"):
@@ -1372,16 +1405,19 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
 7. Devuelve ÚNICAMENTE un objeto JSON válido con el esquema indicado.
 """
 
-    is_show_exp_req = bool(
-        re.search(r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|cu[aá]les\s+son|ensé[ñn]ame)\b.*?\b(?:experimento\w*|ensayo\w*|prueba\w*)\b", question.lower()) or
-        (re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?)\b", question.lower()) and len(evidences) > 0)
+    is_analysis_inquiry = bool(
+        re.search(r"\b(analicemos|analizar|expl[ií]came|cu[eé]ntame|h[aá]blame|qu[eé]\s+es|informaci[oó]n|fenomenolog[ií]a|mecanismo\s+de\s+extinci[oó]n|relevancia)\b", question.lower()) or
+        re.search(r"\b(?:el\s+experimento|el\s+ensayo)\s+[A-Za-z0-9_-]+\b", question.lower())
     )
 
-    is_var_search = not is_show_exp_req and bool(
-        conditions.oxygen_percentage or
-        conditions.pressure_kpa or
-        (conditions.fuel and any(w in question.lower() for w in ["busc", "search", "experimento", "ensayo"])) or
-        any(w in question.lower() for w in ["busc", "search", "experimento con", "variables", "filtr"])
+    is_show_exp_req = bool(
+        re.search(r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|cu[aá]les\s+son|ensé[ñn]ame)\b.*?\b(?:experimento\w*|ensayo\w*|prueba\w*)\b", question.lower()) or
+        (re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?)\b", question.lower()) and len(evidences) > 0 and not is_analysis_inquiry)
+    )
+
+    is_var_search = not is_show_exp_req and not is_analysis_inquiry and bool(
+        any(w in question.lower() for w in ["busc", "search", "experimento con", "ensayos con", "filtr", "encontrar"]) or
+        ((conditions.oxygen_percentage or conditions.pressure_kpa) and not any(w in question.lower() for w in ["analicemos", "expl", "cuéntame", "háblame", "qué es"]))
     )
 
     has_chart_action = bool(ui_action and getattr(ui_action, "action_type", None) == "SHOW_CHART")
@@ -1392,6 +1428,7 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
 Idioma: {language}
 Área / Disciplina del usuario: {user_area or 'No especificada'}
 ¿El usuario solicitó conexión con su carrera / campo o ideas de investigación?: {'SÍ' if is_career_link else 'NO'}
+¿Es consulta o análisis científico de un ensayo o investigación específico?: {'SÍ (REGLA MANDATORIA: Responde DIRECTAMENTE como Margaret Hamilton analizando la física, química, transporte difusivo, mecanismo de extinción y relevancia para seguridad espacial de este caso concreto. PROHIBIDO terminantemente decir "Según los parámetros que ingresaste" y PROHIBIDO presentarlo como una lista de búsqueda o decir que encontraste ensayos en el catálogo)' if is_analysis_inquiry else 'NO'}
 ¿El usuario pidió mostrar/listar experimentos de la investigación?: {'SÍ (REGLA OBLIGATORIA: Conecta DIRECTO con la pregunta usando una fórmula natural como: "¡Claro! Aquí tienes los experimentos clave que corresponden a la investigación X...". PROHIBIDO volver a explicar la investigación desde cero; describe brevemente la física diferencial de cada experimento mostrado y concluye con una pregunta de profundización o invitación al simulador 3D)' if is_show_exp_req else 'NO'}
 ¿Hay gráfica comparativa interactiva en pantalla?: {chart_info_prompt}
 ¿Es búsqueda / consulta de experimentos por variables?: {'SÍ (Usa la fórmula obligatoria: "Según los parámetros que ingresaste..., encontré estos experimentos en el catálogo de la NASA:" y NO des teoría no solicitada)' if is_var_search else 'NO'}

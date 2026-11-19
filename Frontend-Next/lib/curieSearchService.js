@@ -405,6 +405,16 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
     investigationMap[invId].experiments.push(exp);
   }
 
+  // Si se solicitó una cantidad específica (ej. 3 experimentos), acotar estrictamente al número pedido
+  if (count && count > 0 && finalExps.length > count) {
+    finalExps = finalExps.slice(0, count);
+  }
+
+  const uniqueExpIds = Array.from(new Set(expIdList));
+  const finalExpIds = (count && count > 0 && uniqueExpIds.length > count)
+    ? uniqueExpIds.slice(0, count)
+    : uniqueExpIds;
+
   // Si no hay query explícita, construir una descripción clara
   if (!query && pillar) {
     const pEs = pillar === 'Detection' ? 'Detección' : pillar === 'Suppression' ? 'Supresión' : 'Prevención';
@@ -424,12 +434,12 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
     query: query || 'Variables experimentales',
     detectedConditions,
     experiments: finalExps,
-    experimentIds: Array.from(new Set(expIdList)),
+    experimentIds: finalExpIds,
     investigations: Array.from(invCodeSet), // Array de strings: ['PSI-101', 'PSI-102', ...]
     investigationDetails: Object.values(investigationMap),
     pillar: pillar || null,
     count: count || finalExps.length,
-    exact_count_mode: exactCountMode,
+    exact_count_mode: exactCountMode || Boolean(count),
     timestamp: Date.now(),
   };
 
@@ -462,4 +472,58 @@ export function clearCurieFilter() {
  */
 export function getActiveCurieFilter() {
   return _ACTIVE_CURIE_FILTER;
+}
+
+/**
+ * Determina si la consulta del usuario fue una petición explícita de buscar, listar o filtrar experimentos,
+ * o si se trata de una pregunta conceptual/explicativa donde no deben mostrarse tarjetas de experimentos.
+ */
+export function shouldShowExperimentsList(query, detectedConditions, uiAction) {
+  if (!query) return false;
+  const q = String(query).toLowerCase().trim();
+
+  // 1. Si el usuario solicitó un número explícito de experimentos (ej. "muéstrame 3 experimentos...")
+  if (detectedConditions?.requested_count && detectedConditions.requested_count > 0) {
+    return true;
+  }
+
+  // 2. Si el backend emitió una acción UI explícita de listado de experimentos
+  if (uiAction?.action_type === 'FILTER_EXPERIMENTS' || uiAction?.action_type === 'SHOW_EXPERIMENTS') {
+    return true;
+  }
+
+  // 3. Intenciones explícitas de listado, búsqueda o despliegue de experimentos
+  const searchPatterns = [
+    /\b(?:busc(?:ar|a|ame|ame)?|search|find)\b/i,
+    /\b(?:mu[eé]strame|mostrarme|mostrar|dame|ver|listar?|ens[eé][ñn]ame)\s+(?:\d+\s+)?(?:experimento|ensayo|prueba|corrida|caso)s?\b/i,
+    /\b(?:lista|listado|cat[aá]logo|tabla)\s+de\s+(?:experimento|ensayo|prueba)s?\b/i,
+    /\b(?:cu[aá]les|cu[aá]ntos)\s+(?:son\s+los\s+)?(?:experimento|ensayo)s?\b/i,
+    /\bfiltr(?:ar?|o)\s+(?:por|de)?\b/i,
+    /\bexperimentos?\s+(?:con|en|donde|que)\b/i,
+    /\bensayos?\s+(?:con|en|donde|que)\b/i,
+    /\bshow\s+(?:me\s+)?(?:the\s+)?(?:experiments?|trials?)\b/i,
+    /\blist\s+(?:of\s+)?(?:experiments?|trials?)\b/i,
+  ];
+
+  const hasExplicitSearchIntent = searchPatterns.some((pattern) => pattern.test(q));
+
+  // 4. Preguntas claramente explicativas o conceptuales ("háblame de", "cuéntame de", "qué es", "cómo funciona", "explica", "por qué", etc.)
+  const isExplainingQuery = /^(h[aá]blame|cu[eé]ntame|expl[ií]came|explica|dime|plat[ií]came|qu[eé]\s+es|c[oó]mo\s+funciona|de\s+qu[eé]\s+trata|por\s+qu[eé]|para\s+qu[eé])\b/i.test(q);
+
+  if (isExplainingQuery && !hasExplicitSearchIntent) {
+    return false;
+  }
+
+  if (hasExplicitSearchIntent) {
+    return true;
+  }
+
+  // 5. Búsqueda por variables numéricas específicas (ej. "21% o2", "101.35 kpa") sin ser pregunta explicativa
+  const hasSpecificNumericVariables = (
+    (detectedConditions?.oxygen_percentage != null || detectedConditions?.pressure_kpa != null) &&
+    /\b(\d+(?:\.\d+)?\s*%(?:\s*o2)?|\d+(?:\.\d+)?\s*kpa)\b/i.test(q) &&
+    !isExplainingQuery
+  );
+
+  return hasSpecificNumericVariables;
 }

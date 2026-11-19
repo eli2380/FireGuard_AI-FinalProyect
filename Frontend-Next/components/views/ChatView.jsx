@@ -14,14 +14,18 @@ import {
   FUEL_PROFILES,
 } from '@/lib/flame3dProfiles';
 import CurieMatchedExperiments from '@/components/common/CurieMatchedExperiments';
-import { searchExperimentsByVariables, applyCurieFilterToFrontend } from '@/lib/curieSearchService';
+import CurieCollapsibleChart from '@/components/common/CurieCollapsibleChart';
+import { searchExperimentsByVariables, applyCurieFilterToFrontend, shouldShowExperimentsList } from '@/lib/curieSearchService';
+import { splitTextIntoChunks, streamChunks, PROCESSING_STAGES } from '@/lib/chunkStreamer';
 
 const POSES = {
-  hablando: '/assets/curie-hablando.png',
-  explicando: '/assets/curie-explicando.png',
-  pensando: '/assets/curie-pensando.png',
-  senalando: '/assets/curie-senalando.png',
-  sorprendida: '/assets/curie-sorprendida.png',
+  quieta: '/assets/Margaret_Quieta.gif',
+  hablando: '/assets/Margaret_Explicando.gif',
+  saludando: '/assets/Margaret_Saludando.gif',
+  explicando: '/assets/Margaret_Explicando.gif',
+  pensando: '/assets/Margaret_Pensando.gif',
+  senalando: '/assets/Margaret_Explicando.gif',
+  sorprendida: '/assets/Margaret_Explicando.gif',
 };
 
 // Normalizador fonético para términos de la NASA y combustión espacial
@@ -248,7 +252,7 @@ export default function ChatView() {
   const { lang, t } = useI18n();
   const { go } = useNavigation();
 
-  const [pose, setPose] = useState('hablando');
+  const [pose, setPose] = useState('quieta');
   const [talkingFrame, setTalkingFrame] = useState(0);
   const [isCurieSpeaking, setIsCurieSpeaking] = useState(false);
   const [isVoiceMuted, setIsVoiceMuted] = useState(false);
@@ -256,6 +260,12 @@ export default function ChatView() {
   const [inputValue, setInputValue] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [sessionId, setSessionId] = useState(null);
+  const [processingStageIndex, setProcessingStageIndex] = useState(0);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
+
+  const activeStreamRef = useRef(null);
+  const processingIntervalRef = useRef(null);
+  const chatViewportRef = useRef(null);
 
   const [messages, setMessages] = useState([
     {
@@ -263,13 +273,13 @@ export default function ChatView() {
       sender: 'curie',
       text:
         lang === 'en'
-          ? 'Hello! I am **Marie Curie**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
-          : '¡Hola! Soy **Marie Curie**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
+          ? 'Hello! I am **Margaret Hamilton**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
+          : '¡Hola! Soy **Margaret Hamilton**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
       speech:
         lang === 'en'
-          ? 'Hello! I am Marie Curie, your NASA scientific assistant. How can I help your mission today?'
-          : '¡Hola! Soy Marie Curie, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
-      pose: 'hablando',
+          ? 'Hello! I am Margaret Hamilton, your NASA scientific assistant. How can I help your mission today?'
+          : '¡Hola! Soy Margaret Hamilton, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
+      pose: 'saludando',
       time: '00:01',
     },
   ]);
@@ -277,6 +287,28 @@ export default function ChatView() {
   const messagesEndRef = useRef(null);
   const recognitionRef = useRef(null);
   const isListeningRef = useRef(false);
+
+  // Sincronizar el mensaje inicial de bienvenida dinámicamente con el idioma activo
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length > 0 && prev[0].id === 1) {
+        const updated = [...prev];
+        updated[0] = {
+          ...updated[0],
+          text:
+            lang === 'en'
+              ? 'Hello! I am **Margaret Hamilton**, your NASA scientific assistant. You can ask me about spacecraft combustion, compare NASA trials (like BRE, BASS, or CFI-G), or explore microgravity flame behavior.'
+              : '¡Hola! Soy **Margaret Hamilton**, tu asistente científica de la NASA. Puedes consultarme dudas sobre combustión espacial, pedirme comparar experimentos (como BRE, BASS o CFI-G) o explorar el comportamiento de las llamas en microgravedad.',
+          speech:
+            lang === 'en'
+              ? 'Hello! I am Margaret Hamilton, your NASA scientific assistant. How can I help your mission today?'
+              : '¡Hola! Soy Margaret Hamilton, tu asistente científica de la NASA. ¿Qué experimento o duda de combustión espacial deseas consultar?',
+        };
+        return updated;
+      }
+      return prev;
+    });
+  }, [lang]);
 
   // Ciclo dinámico de fotogramas de habla de Marie Curie (boca y gesticulación)
   useEffect(() => {
@@ -299,10 +331,40 @@ export default function ChatView() {
       .catch(() => {});
   }, [lang]);
 
-  // Auto-scroll del feed de chat
-  useEffect(() => {
+  // Manejo de scroll estilo Gemini (libre, sin forzar scroll continuo en cada chunk)
+  const handleScroll = (e) => {
+    const el = e.currentTarget;
+    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 80;
+    setShowScrollBottom(isFar);
+  };
+
+  const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isSending]);
+    setShowScrollBottom(false);
+  };
+
+  // Ciclo de etapas de procesamiento dinámicas mientras Curie consulta la base de datos
+  useEffect(() => {
+    if (isSending) {
+      setProcessingStageIndex(0);
+      processingIntervalRef.current = setInterval(() => {
+        setProcessingStageIndex((prev) => (prev + 1) % 4);
+      }, 1300);
+    } else {
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+    }
+    return () => {
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+    };
+  }, [isSending]);
+
+  // Limpieza al desmontar para evitar fugas de memoria o timeouts colgados
+  useEffect(() => {
+    return () => {
+      if (activeStreamRef.current) activeStreamRef.current.abort();
+      if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+    };
+  }, []);
 
   // Revisar si había una consulta guardada en sessionStorage
   useEffect(() => {
@@ -361,13 +423,13 @@ export default function ChatView() {
       utter.onend = () => {
         clearInterval(keepAliveTimer);
         setIsCurieSpeaking(false);
-        setPose('hablando');
+        setPose('quieta');
       };
 
       utter.onerror = () => {
         clearInterval(keepAliveTimer);
         setIsCurieSpeaking(false);
-        setPose('hablando');
+        setPose('quieta');
       };
 
       window.speechSynthesis.speak(utter);
@@ -417,13 +479,13 @@ export default function ChatView() {
       recog.onerror = () => {
         isListeningRef.current = false;
         setIsListening(false);
-        setPose('hablando');
+        setPose('quieta');
       };
 
       recog.onend = () => {
         isListeningRef.current = false;
         setIsListening(false);
-        setPose('hablando');
+        setPose('quieta');
       };
 
       recognitionRef.current = recog;
@@ -464,22 +526,6 @@ export default function ChatView() {
     go('sim3d');
   };
 
-  const handleLaunch2DSimulation = (exp) => {
-    if (!exp) return;
-    const rawData = exp.raw_data || exp;
-    const o2 = rawData.o2 ?? exp.key_variables?.o2 ?? 21;
-    const pAtm = rawData.pressure_atm ?? (rawData.pressure_kpa ? rawData.pressure_kpa / 101.325 : 1.0);
-    const g = rawData.gravity_g ?? 0;
-    try {
-      sessionStorage.setItem('fg_sim_vars', JSON.stringify({ o: o2, p: pAtm, g }));
-    } catch (e) {}
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    setIsCurieSpeaking(false);
-    go('sim');
-  };
-
   const handleReflectInCatalog = (experiments, conditions) => {
     applyCurieFilterToFrontend(experiments, conditions);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -494,10 +540,19 @@ export default function ChatView() {
     const query = (textToSend || inputValue).trim();
     if (!query || isSending) return;
 
+    if (activeStreamRef.current) {
+      activeStreamRef.current.fastForward();
+      activeStreamRef.current = null;
+    }
+
     if (isListening) {
       stopSpeechRecognition();
     }
 
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsCurieSpeaking(false);
     setInputValue('');
     setIsSending(true);
     setPose('pensando');
@@ -512,6 +567,7 @@ export default function ChatView() {
       time: timeStr,
     };
     setMessages((prev) => [...prev, userMsg]);
+    setTimeout(scrollToBottom, 60);
 
     try {
       const res = await askCurieBackend(query, lang, { sessionId });
@@ -531,11 +587,18 @@ export default function ChatView() {
         const filterPillar = activeFilters.pillar || null;
 
         const queryLower = query.toLowerCase();
+        const reqCount = res.detected_conditions?.requested_count || res.active_filters?.count;
+        if (reqCount && reqCount > 0 && evidenceList.length > reqCount) {
+          evidenceList = evidenceList.slice(0, reqCount);
+        }
+
+        const showExperiments = shouldShowExperimentsList(query, res.detected_conditions, res.ui_action);
+
         const isResetOrShowAll = /\b(todas?\s+las?\s+investigaciones|ver\s+todas?|mostrar\s+todas?|todas\s+las\s+24|todas\s+las\s+pruebas|limpiar\s+filtros?|quitar\s+filtros?|sin\s+filtros?|restablecer|reset(?:ear)?\s+filtros?)\b/i.test(queryLower);
 
         if (isResetOrShowAll) {
           clearCurieFilter();
-        } else if ((explicitInvs && explicitInvs.length > 0) || filterPillar || (evidenceList && evidenceList.length > 0)) {
+        } else if (showExperiments && ((explicitInvs && explicitInvs.length > 0) || filterPillar || (evidenceList && evidenceList.length > 0))) {
           // Sincronizar inmediatamente el catálogo con la nueva petición del usuario
           applyCurieFilterToFrontend({
             query: filterPillar && explicitInvs.length > 0
@@ -569,18 +632,22 @@ export default function ChatView() {
           }
         }
 
+        const botMsgId = Date.now() + 1;
         const botMsg = {
-          id: Date.now() + 1,
+          id: botMsgId,
           sender: 'curie',
-          text: res.text,
+          text: '',
+          fullText: res.text,
           speech: res.speech || res.text,
           pose: res.pose || 'explicando',
           evidence_used: evidenceList,
+          should_show_experiments: showExperiments,
           detected_conditions: res.detected_conditions,
           active_filters: res.active_filters || null,
           sufficiency_status: res.sufficiency_status,
           sim_experiment: isNoData ? null : simExp,
           time: timeStr,
+          isStreaming: true,
         };
         setMessages((prev) => [...prev, botMsg]);
         setPose('hablando');
@@ -588,11 +655,40 @@ export default function ChatView() {
         if (res.speech) {
           speakVoice(res.speech);
         }
+
+        const chunks = splitTextIntoChunks(res.text);
+        activeStreamRef.current = streamChunks(chunks, {
+          onChunk: (accumulated) => {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulated } : m))
+            );
+          },
+          onComplete: (fullText) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === botMsgId ? { ...m, text: fullText, isStreaming: false } : m
+              )
+            );
+            activeStreamRef.current = null;
+            setIsSending(false);
+            if (typeof window !== 'undefined' && (!window.speechSynthesis || !window.speechSynthesis.speaking)) {
+              setIsCurieSpeaking(false);
+              setPose('quieta');
+            }
+            if (chatViewportRef.current) {
+              const el = chatViewportRef.current;
+              if (el.scrollHeight - el.scrollTop - el.clientHeight > 70) {
+                setShowScrollBottom(true);
+              }
+            }
+          },
+          chunkDelay: 28,
+        });
       } else {
         const errorMsg = {
           id: Date.now() + 1,
           sender: 'curie',
-          text: 'No pude conectar con el módulo de Curie. Por favor verifica que el backend FastAPI esté ejecutándose.',
+          text: 'No pude conectar con el módulo de Margaret. Por favor verifica que el backend FastAPI esté ejecutándose.',
           speech: 'No pude conectar con el servidor.',
           pose: 'sorprendida',
           time: timeStr,
@@ -624,10 +720,10 @@ export default function ChatView() {
   };
 
   const avatarSrc = isCurieSpeaking
-    ? talkingFrame === 0
-      ? POSES.hablando
-      : POSES.explicando
-    : POSES[pose] || POSES.hablando;
+    ? (pose === 'saludando' ? POSES.saludando : POSES.explicando)
+    : (isSending || pose === 'pensando'
+        ? POSES.pensando
+        : (pose === 'saludando' ? POSES.saludando : POSES.quieta));
 
   return (
     <div
@@ -641,7 +737,7 @@ export default function ChatView() {
         overflow: 'hidden',
       }}
     >
-      {/* HEADER DE MARIE CURIE */}
+      {/* HEADER DE MARGARET */}
       <div
         style={{
           display: 'flex',
@@ -659,7 +755,7 @@ export default function ChatView() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          {/* Avatar Animado de Marie Curie */}
+          {/* Avatar Animado de Margaret */}
           <div
             style={{
               position: 'relative',
@@ -679,11 +775,12 @@ export default function ChatView() {
           >
             <img
               src={avatarSrc}
-              alt="Marie Curie"
+              alt="Margaret"
               style={{
                 width: '100%',
                 height: '100%',
                 objectFit: 'cover',
+                objectPosition: 'top center',
                 transform: isCurieSpeaking ? 'scale(1.05)' : 'scale(1)',
                 transition: 'transform 0.15s ease',
               }}
@@ -706,7 +803,7 @@ export default function ChatView() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <h2 style={{ margin: 0, fontSize: '20px', color: '#ffffff', fontWeight: 800 }}>
-                Marie Curie
+                Margaret Hamilton
               </h2>
               <span
                 style={{
@@ -719,7 +816,7 @@ export default function ChatView() {
                   border: isCurieSpeaking ? '1px solid #00f0ff' : '1px solid rgba(37, 240, 138, 0.4)',
                 }}
               >
-                {isCurieSpeaking ? 'HABLANDO EN VIVO' : 'NASA PSI AI ONLINE'}
+                {isCurieSpeaking ? (lang === 'en' ? 'LIVE AUDIO' : 'HABLANDO EN VIVO') : (lang === 'en' ? 'ONLINE' : 'EN LÍNEA')}
               </span>
             </div>
             <p style={{ margin: '3px 0 0 0', fontSize: '12.5px', color: '#94a3b8' }}>
@@ -776,9 +873,12 @@ export default function ChatView() {
 
       {/* FEED DE MENSAJES */}
       <div
+        ref={chatViewportRef}
+        onScroll={handleScroll}
         style={{
           flex: 1,
           overflowY: 'auto',
+          position: 'relative',
           background: 'rgba(5, 11, 24, 0.75)',
           border: '1px solid rgba(255, 255, 255, 0.08)',
           borderRadius: '16px',
@@ -819,9 +919,9 @@ export default function ChatView() {
               >
                 {isCurie ? (
                   <img
-                    src={POSES[msg.pose] || POSES.hablando}
-                    alt="Curie"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    src={avatarSrc}
+                    alt="Margaret Hamilton"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center' }}
                   />
                 ) : (
                   <span style={{ fontSize: '15px' }}>👨‍🚀</span>
@@ -841,66 +941,41 @@ export default function ChatView() {
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                   <span style={{ fontSize: '11px', fontWeight: 800, color: isCurie ? '#00e5ff' : '#38bdf8' }}>
-                    {isCurie ? 'Marie Curie' : 'Tú'}
+                    {isCurie ? 'Margaret Hamilton' : 'Tú'}
                   </span>
                   <span style={{ fontSize: '10.5px', color: '#64748b' }}>{msg.time}</span>
                 </div>
 
                 <FormattedMessage text={msg.text} />
+                {msg.isStreaming && <span className="curie-streaming-cursor">▋</span>}
+
+                {/* Controles de chunks en streaming */}
+                {msg.isStreaming && (
+                  <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span className="curie-chunk-badge">
+                      ⚡ {lang === 'en' ? 'Streaming response chunks...' : 'Recibiendo información en chunks...'}
+                    </span>
+                    <button
+                      type="button"
+                      className="curie-fastforward-btn"
+                      onClick={() => activeStreamRef.current?.fastForward()}
+                    >
+                      ⏩ {lang === 'en' ? 'Show all' : 'Mostrar todo'}
+                    </button>
+                  </div>
+                )}
+
+                {/* Gráfica de Barras Comparativa de la NASA (colapsable y ligera) */}
+                {!msg.isStreaming && msg.ui_action?.action_type === 'SHOW_CHART' && msg.ui_action?.data_points && (
+                  <CurieCollapsibleChart uiAction={msg.ui_action} />
+                )}
 
                 {/* Experimentos Encontrados / Evidencia con Origen de Investigación y Variables */}
-                {msg.evidence_used && msg.evidence_used.length > 0 && (
+                {!msg.isStreaming && msg.should_show_experiments && msg.evidence_used && msg.evidence_used.length > 0 && (
                   <CurieMatchedExperiments
                     experiments={msg.evidence_used}
                     detectedConditions={msg.detected_conditions}
-                    onLaunch3D={handleLaunch3DSimulation}
-                    onLaunch2D={handleLaunch2DSimulation}
                   />
-                )}
-
-                {/* Tarjeta de Simulación 3D sugerida si no hay lista de evidencia */}
-                {(!msg.evidence_used || msg.evidence_used.length === 0) && msg.sim_experiment && !msg.model_used?.toLowerCase().includes('guide') && msg.sufficiency_status !== 'NO_DATA' && (
-                  <div
-                    style={{
-                      marginTop: '12px',
-                      padding: '10px 14px',
-                      borderRadius: '10px',
-                      background: 'rgba(255, 122, 20, 0.1)',
-                      border: '1px solid rgba(255, 122, 20, 0.35)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: '8px',
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontSize: '12px', fontWeight: 700, color: '#ff9a4a' }}>
-                        🔥 Simular este experimento en 3D
-                      </div>
-                      <div style={{ fontSize: '11px', color: '#cbd5e1' }}>
-                        {msg.sim_experiment.title || msg.sim_experiment.name || msg.sim_experiment.id} ({msg.sim_experiment.fuel})
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="curie-chip"
-                      onClick={() => handleLaunch3DSimulation(msg.sim_experiment)}
-                      style={{
-                        padding: '5px 12px',
-                        fontSize: '11.5px',
-                        background: 'rgba(255, 122, 20, 0.25)',
-                        borderColor: '#ff7a14',
-                        color: '#ff9a4a',
-                        fontWeight: 700,
-                        borderRadius: '6px',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      🚀 Abrir Simulador 3D →
-                    </button>
-                  </div>
                 )}
               </div>
             </div>
@@ -919,24 +994,30 @@ export default function ChatView() {
                 flexShrink: 0,
               }}
             >
-              <img src={POSES.pensando} alt="Pensando" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <img src={POSES.pensando} alt="Margaret Pensando" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top center' }} />
             </div>
-            <div
-              style={{
-                padding: '10px 16px',
-                borderRadius: '4px 16px 16px 16px',
-                background: 'rgba(11, 23, 48, 0.95)',
-                border: '1px solid rgba(0, 229, 255, 0.25)',
-                color: '#38bdf8',
-                fontSize: '12.5px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-              }}
+            <div className="curie-processing-box">
+              <span className="curie-processing-spinner" />
+              <span>
+                {PROCESSING_STAGES[lang]?.[processingStageIndex] || PROCESSING_STAGES.es[processingStageIndex % 4]}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Botón flotante para ir hasta el final */}
+        {showScrollBottom && (
+          <div className="curie-scroll-bottom-container">
+            <button
+              type="button"
+              className="curie-scroll-bottom-btn"
+              onClick={scrollToBottom}
+              title="Ir hasta el final del chat"
             >
-              <span className="typing-dot" style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#00e5ff' }} />
-              Marie Curie está analizando el catálogo de la NASA...
-            </div>
+              <span className="scroll-btn-arrow">↓</span>
+              <span>{lang === 'en' ? 'Scroll to bottom' : 'Ir hasta el final'}</span>
+              <span className="scroll-btn-arrow">↓</span>
+            </button>
           </div>
         )}
 
@@ -1002,7 +1083,7 @@ export default function ChatView() {
               handleSend();
             }
           }}
-          placeholder={isListening ? 'Escuchando tu voz por micrófono...' : 'Haz tu pregunta científica a Marie Curie...'}
+          placeholder={isListening ? t('Escuchando tu voz...') : t('Escribe tu pregunta para Margaret...')}
           disabled={isSending}
           style={{
             flex: 1,
@@ -1017,7 +1098,7 @@ export default function ChatView() {
         <button
           type="button"
           onClick={toggleMic}
-          title={isListening ? 'Detener micrófono' : 'Hablar por micrófono'}
+          title={isListening ? t('Detener micrófono') : t('Hablar por micrófono')}
           style={{
             background: isListening ? 'rgba(244, 63, 94, 0.25)' : 'rgba(255, 255, 255, 0.08)',
             border: isListening ? '1px solid #f43f5e' : '1px solid rgba(255, 255, 255, 0.2)',
@@ -1039,6 +1120,7 @@ export default function ChatView() {
           type="button"
           onClick={() => handleSend()}
           disabled={isSending || !inputValue.trim()}
+          title={t('Enviar mensaje')}
           style={{
             background: 'linear-gradient(135deg, #00e5ff 0%, #0284c7 100%)',
             border: 'none',

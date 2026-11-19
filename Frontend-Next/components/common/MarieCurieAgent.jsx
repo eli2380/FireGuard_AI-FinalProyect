@@ -626,8 +626,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           }
         }
 
-        const reqCount = res.detected_conditions?.requested_count || res.active_filters?.count;
-        if (reqCount && reqCount > 0 && evidenceList.length > reqCount) {
+        const reqCount = res.active_filters?.count ?? res.detected_conditions?.requested_count;
+        if (!res.active_filters?.exact_count_mode && reqCount && reqCount > 0 && evidenceList.length > reqCount) {
           evidenceList = evidenceList.slice(0, reqCount);
         }
 

@@ -323,8 +323,8 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
     explicitInvs = Array.isArray(arg1.investigations) ? arg1.investigations : [];
     pillar = arg1.pillar || null;
     tier = arg1.tier || arg1.active_filters?.tier || null;
-    count = arg1.count || detectedConditions?.requested_count || null;
-    exactCountMode = Boolean(arg1.exact_count_mode || arg1.exactCountMode);
+    count = (arg1.count || arg1.active_filters?.count) ?? detectedConditions?.requested_count ?? null;
+    exactCountMode = Boolean(arg1.exact_count_mode || arg1.exactCountMode || arg1.active_filters?.exact_count_mode);
     isInvestigationsRequest = Boolean(
       arg1.is_investigations_request ||
       arg1.target_type === 'investigations' ||
@@ -353,8 +353,8 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
     finalExps = searchExperimentsByVariables(query, detectedConditions);
   }
 
-  // Si se solicitó una cantidad exacta (ej. 3 experimentos), acotar inmediatamente finalExps
-  if (!isStrictlyInvestigations && count && finalExps.length > count) {
+  // Si se solicitó una cantidad exacta (ej. 3 experimentos), acotar inmediatamente finalExps (salvo si exactCountMode ya preparó la lista exacta)
+  if (!isStrictlyInvestigations && !exactCountMode && count && finalExps.length > count) {
     finalExps = finalExps.slice(0, count);
   }
 
@@ -443,13 +443,13 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
     }
   }
 
-  // Si se solicitó una cantidad específica (ej. 3 experimentos), acotar estrictamente al número pedido
-  if (!isStrictlyInvestigations && count && count > 0 && finalExps.length > count) {
+  // Si se solicitó una cantidad específica (ej. 3 experimentos), acotar estrictamente al número pedido (salvo si exactCountMode ya preparó la lista exacta)
+  if (!isStrictlyInvestigations && !exactCountMode && count && count > 0 && finalExps.length > count) {
     finalExps = finalExps.slice(0, count);
   }
 
   const uniqueExpIds = isStrictlyInvestigations ? [] : Array.from(new Set(expIdList));
-  const finalExpIds = isStrictlyInvestigations ? [] : ((count && count > 0 && uniqueExpIds.length > count)
+  const finalExpIds = isStrictlyInvestigations ? [] : ((!exactCountMode && count && count > 0 && uniqueExpIds.length > count)
     ? uniqueExpIds.slice(0, count)
     : uniqueExpIds);
 

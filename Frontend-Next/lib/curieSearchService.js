@@ -32,6 +32,21 @@ export const CODE_TO_PSI_MAP = {
   'SAME-R': 'PSI-101',
   SAMER: 'PSI-101',
   SAME: 'PSI-102',
+  SPICE: 'PSI-107',
+  DAFT: 'PSI-47',
+  SLICE: 'PSI-106',
+  'S-FLAME': 'PSI-23',
+  SFLAME: 'PSI-23',
+  'FLAME DESIGN': 'PSI-10',
+  FLAMEDESIGN: 'PSI-10',
+  'CLD FLAME': 'PSI-21',
+  CLD: 'PSI-21',
+  'CFD BASS': 'PSI-62',
+  'CFD SPICE': 'PSI-60',
+  'CFD COOL FLAMES': 'PSI-117',
+  'CFD-TCP': 'PSI-117',
+  'QUANTITATIVE COOL FLAMES': 'PSI-142',
+  MIST: 'PSI-115',
 };
 
 // Cache de todos los experimentos mapeados por investigación

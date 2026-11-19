@@ -998,27 +998,44 @@ def ask_fireguard_assistant(
     )
 
     # 1.1 Resolución de anáfora contextual para investigación previa
-    # Si el usuario hace referencia a "la investigación que me mencionaste", "esa investigación",
-    # o solicita mostrar experimentos ("muéstrame 3 experimentos") tras haber discutido una investigación:
+    # Anáfora válida ÚNICAMENTE si no es una consulta de pilar ni una solicitud distributiva ("de cada una")
     q_low = request.question.lower()
-    is_anaphora_inv = bool(
-        re.search(r"\b(?:de\s+)?(?:la\s+|esa\s+|esta\s+|dicha\s+)?investigaci[oó]n\s+(?:que\s+me\s+)?(?:mencionaste|hablaste|dijiste|explicaste|presentaste|describiste)\b", q_low) or
-        re.search(r"\b(?:de\s+)?(?:esa|esta|dicha)\s+(?:investigaci[oó]n|misi[oó]n|prueba|serie|campa[ñn]a)\b", q_low) or
-        re.search(r"\b(?:de\s+)?(?:lo\s+que|la\s+que)\s+(?:me\s+)?(?:mencionaste|hablaste|dijiste|explicaste)\b", q_low) or
-        (
-            session.get("last_investigation") and
-            not conditions.investigation and
-            re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?|ensayos?|experimentos?)\b", q_low) and
+    is_pillar_query = bool(
+        intents.get("pillar_experiments_request") or
+        intents.get("pillar_investigations_request") or
+        conditions.safety_pillar or
+        re.search(r"\b(?:de\s+)?(?:detecci[oó]n|supresi[oó]n|prevenci[oó]n|inflamabilidad)\b", q_low)
+    )
+    is_each_inv_query = bool(intents.get("is_each_investigation_experiment_request"))
+
+    is_anaphora_inv = False
+    if not is_pillar_query and not is_each_inv_query:
+        is_anaphora_inv = bool(
+            re.search(r"\b(?:de\s+)?(?:la\s+|esa\s+|esta\s+|dicha\s+)?investigaci[oó]n\s+(?:que\s+me\s+)?(?:mencionaste|hablaste|dijiste|explicaste|presentaste|describiste)\b", q_low) or
+            re.search(r"\b(?:de\s+)?(?:esa|esta|dicha)\s+(?:investigaci[oó]n|misi[oó]n|prueba|serie|campa[ñn]a)\b", q_low) or
+            re.search(r"\b(?:de\s+)?(?:lo\s+que|la\s+que)\s+(?:me\s+)?(?:mencionaste|hablaste|dijiste|explicaste)\b", q_low) or
             (
-                re.search(r"\b(?:de\s+(?:los|las|estos|estas|sus|ellos|ellas)|de\s+la\s+investigaci[oó]n|de\s+esa|de\s+esta)\b", q_low) or
-                "experimento" in q_low or "ensayo" in q_low
+                session.get("last_investigation") and
+                not conditions.investigation and
+                re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?|ensayos?|experimentos?)\b", q_low) and
+                re.search(r"\b(?:de\s+(?:los|las|estos|estas|sus|ellos|ellas)|de\s+la\s+investigaci[oó]n|de\s+esa|de\s+esta|sus\s+(?:experimentos|ensayos))\b", q_low)
             )
         )
-    )
 
-    if not conditions.investigation and is_anaphora_inv and not intents.get("is_each_investigation_experiment_request") and session.get("last_investigation"):
+    if not conditions.investigation and is_anaphora_inv and session.get("last_investigation"):
         conditions.investigation = session.get("last_investigation")
         conditions.investigation_psi_id = session.get("last_investigation_psi_id")
+    elif is_pillar_query:
+        # Asegurar que una investigación previa no contamine la consulta del pilar
+        target_p = (
+            (intents.get("pillar_experiments_request") or {}).get("pillar") or
+            (intents.get("pillar_investigations_request") or {}).get("pillar") or
+            conditions.safety_pillar
+        )
+        allowed = PILLAR_INVESTIGATIONS_MAP.get(target_p, set())
+        if conditions.investigation and not any(a in str(conditions.investigation).upper() for a in allowed):
+            conditions.investigation = None
+            conditions.investigation_psi_id = None
 
     if conditions.investigation:
         session["last_investigation"] = conditions.investigation
@@ -1098,7 +1115,21 @@ def ask_fireguard_assistant(
         target_invs = session.get("last_shown_investigations", [])
         target_pillar = session.get("last_pillar")
 
-        if not target_invs and target_pillar and target_pillar in PILLAR_METADATA:
+        # Asegurar que target_invs sea válido para el pilar activo
+        # Si está vacío, tiene menos de 2 elementos (para una consulta distributiva 'de cada una'),
+        # o alguna de las investigaciones no pertenece a target_pillar:
+        needs_pillar_fallback = (
+            not target_invs or
+            len(target_invs) < 2 or
+            (target_pillar and any(
+                inv.get("id") and
+                inv.get("id") not in PILLAR_INVESTIGATIONS_MAP.get(target_pillar, set()) and
+                inv.get("code") not in PILLAR_INVESTIGATIONS_MAP.get(target_pillar, set())
+                for inv in target_invs
+            ))
+        )
+
+        if needs_pillar_fallback and target_pillar and target_pillar in PILLAR_METADATA:
             target_invs = PILLAR_METADATA[target_pillar]["investigations"][:3]
 
         if not target_invs:
@@ -1455,6 +1486,13 @@ def ask_fireguard_assistant(
                     f"Sure! Here are {count_per_inv} experiments from each: {len(selected_results)} trials in total for {inv_codes_str}. You can explore the interactive comparison chart and flame outcomes on screen."
                 )
 
+        active_inv_ids = []
+        for inv in target_invs:
+            if inv.get("id") and inv["id"] not in active_inv_ids:
+                active_inv_ids.append(inv["id"])
+            if inv.get("code") and inv["code"] not in active_inv_ids:
+                active_inv_ids.append(inv["code"])
+
         resp = AssistantAskResponse(
             session_id=session_id,
             language=language,
@@ -1463,7 +1501,7 @@ def ask_fireguard_assistant(
             detected_conditions=conditions,
             active_filters={
                 "pillar": target_pillar,
-                "investigations": [inv.get("id") or inv.get("code") for inv in target_invs],
+                "investigations": active_inv_ids,
                 "count": len(evidences),
                 "exact_count_mode": True,
                 "experimentIds": [getattr(e, "evidence_id", getattr(e, "id", None)) for e in evidences],
@@ -1474,7 +1512,7 @@ def ask_fireguard_assistant(
             overall_match_percentage=100,
             plain_language_answer=plain_answer,
             voice_text=voice_text,
-            technical_view=f"Recuperación de 1 ensayo representativo por investigación: " + ", ".join([f"{inv.get('code')} ({raw_e.experiment_name})" for inv, raw_e in selected_results]),
+            technical_view=f"Recuperación de {count_per_inv} ensayo(s) representativo(s) por investigación: " + ", ".join([f"{inv.get('code')} ({raw_e.experiment_name})" for inv, raw_e in selected_results]),
             outcome_tendency="observed",
             matched_evidence_ids=[getattr(e, "evidence_id", getattr(e, "id", None)) for e in evidences],
             evidence_used=evidences,
@@ -1507,49 +1545,125 @@ def ask_fireguard_assistant(
         req_count = pillar_exp_req.get("count", 3)
         conditions.safety_pillar = target_pillar
         conditions.requested_count = req_count
+        conditions.investigation = None
+        conditions.investigation_psi_id = None
         session["last_pillar"] = target_pillar
 
         p_data = PILLAR_METADATA.get(target_pillar, PILLAR_METADATA["Suppression"])
         p_title = p_data["title_es"] if language != "en" else p_data["title_en"]
+        pillar_invs = p_data.get("investigations", [])
 
-        evidences, suf, conf, gaps, pct, docs, chart_action = retrieve_relevant_evidences(
-            conditions=conditions,
-            question=request.question,
-            db=db,
-            max_count=req_count
-        )
-        evidences = evidences[:req_count]
+        master_evs = get_fallback_master_evidences()
+        evidences: list[EvidenceSummaryItem] = []
+        selected_inv_metadata: list[dict[str, Any]] = []
+        seen_exp_ids = set()
+        chart_action = None
 
-        # Si por alguna razón la búsqueda recupera menos de req_count, completar desde master_evidences del pilar
+        # Estrategia de recuperación representativa por pilar:
+        # Distribuir los experimentos entre las investigaciones oficiales del pilar
+        if pillar_invs:
+            for inv_info in pillar_invs:
+                if len(evidences) >= req_count:
+                    break
+                code_u = inv_info.get("code", "").upper().strip()
+                inv_id_u = inv_info.get("id", "").upper().strip()
+
+                matches = []
+                for e in master_evs:
+                    e_id = getattr(e, "evidence_id", getattr(e, "id", getattr(e, "experiment_name", None)))
+                    if e_id in seen_exp_ids:
+                        continue
+                    e_inv = str(e.investigation or "").upper().strip()
+                    e_name = str(e.experiment_name or "").upper().strip()
+
+                    if code_u == "SAME":
+                        if (e_inv == "SAME" or inv_id_u in e_inv) and not e_name.startswith("SAMER"):
+                            matches.append(e)
+                    elif code_u in ["SAME-R", "SAMER"]:
+                        if "SAME-R" in e_inv or e_name.startswith("SAMER") or inv_id_u in e_inv:
+                            matches.append(e)
+                    elif code_u == "BASS":
+                        if e_inv == "BASS" and not e_name.startswith("BASS2"):
+                            matches.append(e)
+                    elif code_u in ["BASS-II", "BASS2"]:
+                        if "BASS-II" in e_inv or e_name.startswith("BASS2") or inv_id_u in e_inv:
+                            matches.append(e)
+                    elif code_u in ["FLEX", "FLEX-2"]:
+                        if e_inv in ["FLEX", "FLEX-2"] or inv_id_u in e_inv:
+                            matches.append(e)
+                    else:
+                        if code_u in e_inv or inv_id_u in e_inv:
+                            matches.append(e)
+
+                if matches:
+                    chosen = matches[0]
+                    chosen_id = getattr(chosen, "evidence_id", getattr(chosen, "id", getattr(chosen, "experiment_name", None)))
+                    seen_exp_ids.add(chosen_id)
+                    selected_inv_metadata.append(inv_info)
+                    evidences.append(
+                        EvidenceSummaryItem(
+                            evidence_id=chosen.id,
+                            experiment_name=chosen.experiment_name or f"EXP-{chosen.id}",
+                            investigation=chosen.investigation,
+                            relevance_score=1.0,
+                            match_percentage=100,
+                            key_variables=getattr(chosen, "key_variables", None) or {
+                                "fuel": getattr(chosen, "fuel", None),
+                                "oxygen_percentage": getattr(chosen, "oxygen_percentage", None),
+                                "pressure_kpa": getattr(chosen, "pressure_kpa", None),
+                                "gravity_level": getattr(chosen, "gravity_level", None),
+                                "flow_velocity_cms": getattr(chosen, "flow_velocity_cms", 0.0),
+                                "outcome": getattr(chosen, "outcome", None)
+                            },
+                            source_file="nasa_psi_master.csv",
+                            source_row=chosen.source_row_index or 0,
+                            raw_data=chosen.raw_data or {}
+                        )
+                    )
+
+        # Si aún faltan experimentos para alcanzar req_count, completar desde master_evidences del pilar
         if len(evidences) < req_count:
-            master_evs = get_fallback_master_evidences()
             allowed_invs = PILLAR_INVESTIGATIONS_MAP.get(target_pillar, set())
-            seen_ids = {getattr(e, "evidence_id", getattr(e, "id", None)) for e in evidences}
             for raw_e in master_evs:
                 if len(evidences) >= req_count:
                     break
+                raw_id = getattr(raw_e, "evidence_id", getattr(raw_e, "id", getattr(raw_e, "experiment_name", None)))
+                if raw_id in seen_exp_ids:
+                    continue
                 if raw_e.investigation and any(a in str(raw_e.investigation).upper() for a in allowed_invs):
-                    if raw_e.id not in seen_ids:
-                        seen_ids.add(raw_e.id)
-                        evidences.append(
-                            EvidenceSummaryItem(
-                                evidence_id=raw_e.id,
-                                experiment_name=raw_e.experiment_name or f"EXP-{raw_e.id}",
-                                investigation=raw_e.investigation,
-                                relevance_score=1.0,
-                                match_percentage=100,
-                                key_variables=raw_e.key_variables or {
-                                    "fuel": raw_e.fuel,
-                                    "oxygen_percentage": raw_e.oxygen_percentage,
-                                    "pressure_kpa": raw_e.pressure_kpa,
-                                    "gravity_level": raw_e.gravity_level,
-                                    "outcome": raw_e.outcome
-                                },
-                                source_file="nasa_psi_master.csv",
-                                source_row=raw_e.source_row_index or 0,
-                                raw_data=raw_e.raw_data or {}
-                            )
+                    seen_exp_ids.add(raw_id)
+                    for inv_info in pillar_invs:
+                        if inv_info.get("code", "").upper() in str(raw_e.investigation).upper() or inv_info.get("id", "").upper() in str(raw_e.investigation).upper():
+                            if inv_info not in selected_inv_metadata:
+                                selected_inv_metadata.append(inv_info)
+                            break
+                    evidences.append(
+                        EvidenceSummaryItem(
+                            evidence_id=raw_e.id,
+                            experiment_name=raw_e.experiment_name or f"EXP-{raw_e.id}",
+                            investigation=raw_e.investigation,
+                            relevance_score=1.0,
+                            match_percentage=100,
+                            key_variables=getattr(raw_e, "key_variables", None) or {
+                                "fuel": getattr(raw_e, "fuel", None),
+                                "oxygen_percentage": getattr(raw_e, "oxygen_percentage", None),
+                                "pressure_kpa": getattr(raw_e, "pressure_kpa", None),
+                                "gravity_level": getattr(raw_e, "gravity_level", None),
+                                "flow_velocity_cms": getattr(raw_e, "flow_velocity_cms", 0.0),
+                                "outcome": getattr(raw_e, "outcome", None)
+                            },
+                            source_file="nasa_psi_master.csv",
+                            source_row=raw_e.source_row_index or 0,
+                            raw_data=raw_e.raw_data or {}
                         )
+                    )
+
+        # Actualizar sesión con las investigaciones seleccionadas para continuidad conversacional
+        if selected_inv_metadata:
+            session["last_shown_investigations"] = selected_inv_metadata
+        elif pillar_invs:
+            session["last_shown_investigations"] = pillar_invs[:max(2, req_count)]
+        session["last_pillar"] = target_pillar
 
         # Encabezado y redacción clara
         if language == "en":
@@ -1609,7 +1723,16 @@ def ask_fireguard_assistant(
         else:
             voice_text = f"Aquí tienes exactamente {len(evidences)} experimentos del pilar de {p_data['title_es']} de la NASA. El catálogo se actualizó automáticamente con estos ensayos."
 
-        active_invs = list({e.investigation for e in evidences if e.investigation})
+        active_inv_ids = []
+        for inv_info in session.get("last_shown_investigations", []):
+            if inv_info.get("id") and inv_info["id"] not in active_inv_ids:
+                active_inv_ids.append(inv_info["id"])
+            if inv_info.get("code") and inv_info["code"] not in active_inv_ids:
+                active_inv_ids.append(inv_info["code"])
+        for e in evidences:
+            if e.investigation and e.investigation not in active_inv_ids:
+                active_inv_ids.append(e.investigation)
+
         exp_ids = [getattr(e, "evidence_id", getattr(e, "id", getattr(e, "experiment_name", None))) for e in evidences]
 
         if not chart_action and len(evidences) >= 2:
@@ -1623,7 +1746,7 @@ def ask_fireguard_assistant(
             detected_conditions=conditions,
             active_filters={
                 "pillar": target_pillar,
-                "investigations": active_invs,
+                "investigations": active_inv_ids,
                 "count": len(evidences),
                 "exact_count_mode": True,
                 "experimentIds": exp_ids,

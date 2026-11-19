@@ -1110,7 +1110,22 @@ def ask_fireguard_assistant(
             ]
 
         q_low = request.question.lower()
-        count_per_inv = 2 if re.search(r"\b(?:dos|2)\s+(?:experimento|ensayo|prueba)", q_low) else 1
+        count_per_inv = 1
+        num_match = re.search(r"\b(\d+)\s*(?:experimento\w*|ensayo\w*|prueba\w*)?\s*de\s+cada\b", q_low)
+        if num_match:
+            count_per_inv = max(1, min(int(num_match.group(1)), 5))
+        else:
+            words_map = {
+                "un": 1, "uno": 1, "una": 1, "one": 1,
+                "dos": 2, "two": 2,
+                "tres": 3, "three": 3,
+                "cuatro": 4, "four": 4,
+                "cinco": 5, "five": 5
+            }
+            for word, num in words_map.items():
+                if re.search(rf"\b{word}\s+(?:experimento\w*|ensayo\w*|prueba\w*)?\s*de\s+cada\b", q_low) or re.search(rf"\bde\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\s+(?:mu[eé]str\w*|dame|ensé[ñn]ame|ponme)?\s*{word}\b", q_low):
+                    count_per_inv = num
+                    break
 
         master_evs = get_fallback_master_evidences()
         selected_results: list[tuple[dict[str, Any], Any]] = []
@@ -1118,19 +1133,41 @@ def ask_fireguard_assistant(
 
         for inv in target_invs:
             code = inv.get("code", "")
-            code_u = code.upper()
-            inv_id = inv.get("id", "")
+            code_u = code.upper().strip()
+            inv_id = (inv.get("id") or "").upper().strip()
 
-            # Coincidencia precisa evitando falsos positivos entre BASS y BASS-II
-            if code_u == "BASS":
+            # Coincidencia precisa evitando falsos positivos de subcadenas (ej. SAME vs SAME-R, BASS vs BASS-II)
+            if code_u == "SAME":
                 matches = [
                     e for e in master_evs
-                    if str(e.investigation).strip().upper() == "BASS" and e.experiment_name not in seen_exp_names
+                    if (str(e.investigation).strip().upper() == "SAME" or (inv_id and inv_id in str(e.investigation).strip().upper()))
+                    and not str(e.experiment_name).upper().startswith("SAMER")
+                    and e.experiment_name not in seen_exp_names
+                ]
+            elif code_u in ["SAME-R", "SAMER"]:
+                matches = [
+                    e for e in master_evs
+                    if ("SAME-R" in str(e.investigation).upper() or str(e.experiment_name).upper().startswith("SAMER") or (inv_id and inv_id in str(e.investigation).strip().upper()))
+                    and e.experiment_name not in seen_exp_names
+                ]
+            elif code_u == "BASS":
+                matches = [
+                    e for e in master_evs
+                    if str(e.investigation).strip().upper() == "BASS"
+                    and not str(e.experiment_name).upper().startswith("BASS2")
+                    and e.experiment_name not in seen_exp_names
+                ]
+            elif code_u in ["BASS-II", "BASS2"]:
+                matches = [
+                    e for e in master_evs
+                    if ("BASS-II" in str(e.investigation).upper() or str(e.experiment_name).upper().startswith("BASS2") or (inv_id and inv_id in str(e.investigation).strip().upper()))
+                    and e.experiment_name not in seen_exp_names
                 ]
             elif code_u in ["FLEX", "FLEX-2"]:
                 matches = [
                     e for e in master_evs
-                    if str(e.investigation).strip().upper() in ["FLEX", "FLEX-2"] and e.experiment_name not in seen_exp_names
+                    if (str(e.investigation).strip().upper() in ["FLEX", "FLEX-2"] or (inv_id and inv_id in str(e.investigation).strip().upper()))
+                    and e.experiment_name not in seen_exp_names
                 ]
             else:
                 matches = [
@@ -1193,10 +1230,15 @@ def ask_fireguard_assistant(
             )
 
         inv_codes_str = ", ".join([inv.get("code", "") for inv in target_invs])
+        chart_title = (
+            f"Comparativa: {count_per_inv} Ensayos por Investigación ({inv_codes_str})"
+            if count_per_inv > 1
+            else f"Comparativa: Un Ensayo por Investigación ({inv_codes_str})"
+        )
         chart_action = UIAction(
             action_type="SHOW_CHART",
             chart_type="BAR_COMPARISON",
-            title=f"Comparativa: Un Ensayo por Investigación ({inv_codes_str})",
+            title=chart_title,
             description="Contraste de nivel de oxígeno (% O₂), presión de cámara (kPa) y desenlace de llama entre las investigaciones seleccionadas.",
             x_label="Experimento / Investigación",
             y_label="Oxígeno (% O₂)",
@@ -1214,106 +1256,204 @@ def ask_fireguard_assistant(
             pillar_mention = f" del pilar de **{p_info.get('title_es', target_pillar)}**" if target_pillar else ""
 
             blocks = []
-            for idx, (inv, raw_e) in enumerate(selected_results, 1):
-                code = inv.get("code") or raw_e.investigation
-                psi_id = inv.get("id") or ""
-                psi_tag = f" ({psi_id})" if psi_id else ""
-                e_name = raw_e.experiment_name
-                raw_vars = getattr(raw_e, "key_variables", None) or {}
-                e_fuel = raw_vars.get("fuel") or getattr(raw_e, "fuel", "material de prueba")
-                raw_o2 = raw_vars.get("oxygen_percentage") if raw_vars.get("oxygen_percentage") is not None else getattr(raw_e, "oxygen_percentage", None)
-                e_o2 = f"{float(raw_o2):.1f}% O₂" if raw_o2 is not None else "O₂ ambiental"
-                raw_p = raw_vars.get("pressure_kpa") if raw_vars.get("pressure_kpa") is not None else getattr(raw_e, "pressure_kpa", None)
-                e_p = f"{float(raw_p):.1f} kPa" if raw_p is not None else "101.3 kPa"
-                fl_val = raw_vars.get("flow_velocity_cms") or getattr(raw_e, "flow_velocity_cms", None)
-                fl_str = f" | Flujo: {float(fl_val):.1f} cm/s" if fl_val is not None else ""
-                e_out = str(raw_vars.get("outcome") or getattr(raw_e, "outcome", "observado")).lower()
+            if count_per_inv == 1:
+                for idx, (inv, raw_e) in enumerate(selected_results, 1):
+                    code = inv.get("code") or raw_e.investigation
+                    psi_id = inv.get("id") or ""
+                    psi_tag = f" ({psi_id})" if psi_id else ""
+                    e_name = raw_e.experiment_name
+                    raw_vars = getattr(raw_e, "key_variables", None) or {}
+                    e_fuel = raw_vars.get("fuel") or getattr(raw_e, "fuel", "material de prueba")
+                    raw_o2 = raw_vars.get("oxygen_percentage") if raw_vars.get("oxygen_percentage") is not None else getattr(raw_e, "oxygen_percentage", None)
+                    e_o2 = f"{float(raw_o2):.1f}% O₂" if raw_o2 is not None else "O₂ ambiental"
+                    raw_p = raw_vars.get("pressure_kpa") if raw_vars.get("pressure_kpa") is not None else getattr(raw_e, "pressure_kpa", None)
+                    e_p = f"{float(raw_p):.1f} kPa" if raw_p is not None else "101.3 kPa"
+                    fl_val = raw_vars.get("flow_velocity_cms") or getattr(raw_e, "flow_velocity_cms", None)
+                    fl_str = f" | Flujo: {float(fl_val):.1f} cm/s" if fl_val is not None else ""
+                    e_out = str(raw_vars.get("outcome") or getattr(raw_e, "outcome", "observado")).lower()
 
-                if "extinguish" in e_out or "quench" in e_out or "apagada" in e_out or "autoextinguida" in e_out:
-                    out_badge = "Autoextinción por Asfixia Radiativa"
-                    out_desc = "La llama perdió calor por radiación y se extinguió suavemente al no haber corrientes boyantes naturales que renovaran el oxidante."
-                elif "sustain" in e_out or "sostenida" in e_out:
-                    out_badge = "Combustión Sostenida"
-                    out_desc = "La reacción química y el transporte molecular de oxidante equilibraron las pérdidas térmicas, manteniendo la llama encendida."
-                elif "cool" in e_out or "fria" in e_out or "fría" in e_out:
-                    out_badge = "Llama Fría (Cool Flame)"
-                    out_desc = "Tras extinguirse la flama visible a alta temperatura, continuó una combustión invisible a baja temperatura (~600 K) mediante química de radicales peroxi."
-                else:
-                    out_badge = "Régimen Inestable / Oscilatorio"
-                    out_desc = "Operó cerca del límite crítico de extinción, mostrando oscilaciones espaciales en la tasa de consumo de oxidante."
+                    if "extinguish" in e_out or "quench" in e_out or "apagada" in e_out or "autoextinguida" in e_out:
+                        out_badge = "Autoextinción por Asfixia Radiativa"
+                        out_desc = "La llama perdió calor por radiación y se extinguió suavemente al no haber corrientes boyantes naturales que renovaran el oxidante."
+                    elif "sustain" in e_out or "sostenida" in e_out:
+                        out_badge = "Combustión Sostenida"
+                        out_desc = "La reacción química y el transporte molecular de oxidante equilibraron las pérdidas térmicas, manteniendo la llama encendida."
+                    elif "cool" in e_out or "fria" in e_out or "fría" in e_out:
+                        out_badge = "Llama Fría (Cool Flame)"
+                        out_desc = "Tras extinguirse la flama visible a alta temperatura, continuó una combustión invisible a baja temperatura (~600 K) mediante química de radicales peroxi."
+                    else:
+                        out_badge = "Régimen Inestable / Oscilatorio"
+                        out_desc = "Operó cerca del límite crítico de extinción, mostrando oscilaciones espaciales en la tasa de consumo de oxidante."
 
-                blocks.append(
-                    f"{idx}. **{code}{psi_tag}** — Ensayo **{e_name}**:\n"
-                    f"   * **Combustible y Condiciones:** {e_fuel} | {e_o2} | {e_p}{fl_str} en microgravedad.\n"
-                    f"   * **Desenlace Observado:** **{out_badge}**.\n"
-                    f"   * **Hallazgo Físico:** {out_desc}"
-                )
+                    blocks.append(
+                        f"{idx}. **{code}{psi_tag}** — Ensayo **{e_name}**:\n"
+                        f"   * **Combustible y Condiciones:** {e_fuel} | {e_o2} | {e_p}{fl_str} en microgravedad.\n"
+                        f"   * **Desenlace Observado:** **{out_badge}**.\n"
+                        f"   * **Hallazgo Físico:** {out_desc}"
+                    )
+            else:
+                grouped_by_inv: dict[str, list[Any]] = {}
+                for inv, raw_e in selected_results:
+                    code_key = inv.get("code") or raw_e.investigation
+                    if code_key not in grouped_by_inv:
+                        grouped_by_inv[code_key] = []
+                    grouped_by_inv[code_key].append((inv, raw_e))
+
+                for inv_code_group, items in grouped_by_inv.items():
+                    first_inv = items[0][0]
+                    psi_id = first_inv.get("id") or ""
+                    psi_tag = f" ({psi_id})" if psi_id else ""
+                    exp_sub_lines = []
+                    for idx, (inv, raw_e) in enumerate(items, 1):
+                        e_name = raw_e.experiment_name
+                        raw_vars = getattr(raw_e, "key_variables", None) or {}
+                        e_fuel = raw_vars.get("fuel") or getattr(raw_e, "fuel", "material de prueba")
+                        raw_o2 = raw_vars.get("oxygen_percentage") if raw_vars.get("oxygen_percentage") is not None else getattr(raw_e, "oxygen_percentage", None)
+                        e_o2 = f"{float(raw_o2):.1f}% O₂" if raw_o2 is not None else "O₂ ambiental"
+                        raw_p = raw_vars.get("pressure_kpa") if raw_vars.get("pressure_kpa") is not None else getattr(raw_e, "pressure_kpa", None)
+                        e_p = f"{float(raw_p):.1f} kPa" if raw_p is not None else "101.3 kPa"
+                        fl_val = raw_vars.get("flow_velocity_cms") or getattr(raw_e, "flow_velocity_cms", None)
+                        fl_str = f" | Flujo: {float(fl_val):.1f} cm/s" if fl_val is not None else ""
+                        e_out = str(raw_vars.get("outcome") or getattr(raw_e, "outcome", "observado")).lower()
+
+                        if "extinguish" in e_out or "quench" in e_out or "apagada" in e_out or "autoextinguida" in e_out:
+                            out_badge = "Autoextinción"
+                        elif "sustain" in e_out or "sostenida" in e_out:
+                            out_badge = "Combustión Sostenida"
+                        elif "cool" in e_out or "fria" in e_out or "fría" in e_out:
+                            out_badge = "Llama Fría"
+                        else:
+                            out_badge = "Inestable"
+
+                        exp_sub_lines.append(
+                            f"   * **Ensayo {e_name}**: {e_fuel} | {e_o2} | {e_p}{fl_str} $\\rightarrow$ **{out_badge}**"
+                        )
+
+                    blocks.append(
+                        f"#### 🔬 **{inv_code_group}{psi_tag}** ({len(items)} ensayos clave):\n"
+                        + "\n".join(exp_sub_lines)
+                    )
 
             closing_n = "ambos ensayos" if len(selected_results) == 2 else (f"estos {len(selected_results)} ensayos" if len(selected_results) > 1 else "este ensayo")
+            intro_exp_text = "un experimento representativo" if count_per_inv == 1 else f"**{count_per_inv} experimentos representativos**"
             plain_answer = (
-                f"¡Claro! Aquí tienes un experimento representativo de cada una de las investigaciones{pillar_mention} que estábamos revisando ({inv_names_bold}):\n\n"
+                f"¡Claro! Aquí tienes {intro_exp_text} de cada una de las investigaciones{pillar_mention} que estábamos revisando ({inv_names_bold}):\n\n"
                 f"También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de oxígeno, combustible y desenlaces de llama.\n\n"
                 + "\n\n".join(blocks) + "\n\n"
                 f"¿Deseas que simulemos en 3D {closing_n} o prefieres profundizar en la física particular de alguno de ellos?"
             )
-            voice_text = (
-                f"¡Claro! Aquí tienes un experimento representativo de cada una: "
-                + ", ".join([f"{raw_e.experiment_name} para {inv.get('code')}" for inv, raw_e in selected_results])
-                + ". En pantalla puedes explorar su comparativa interactiva y sus desenlaces."
-            )
+            if count_per_inv == 1:
+                voice_text = (
+                    f"¡Claro! Aquí tienes un experimento representativo de cada una: "
+                    + ", ".join([f"{raw_e.experiment_name} para {inv.get('code')}" for inv, raw_e in selected_results])
+                    + ". En pantalla puedes explorar su comparativa interactiva y sus desenlaces."
+                )
+            else:
+                voice_text = (
+                    f"¡Claro! Aquí tienes {count_per_inv} experimentos de cada una: {len(selected_results)} ensayos en total para {inv_codes_str}. En pantalla puedes explorar su comparativa interactiva y sus desenlaces."
+                )
         else:
             inv_names_bold = ", ".join([f"**{inv.get('code')}**" for inv in target_invs])
             p_info = PILLAR_METADATA.get(target_pillar, {})
             pillar_mention = f" under the **{p_info.get('title_en', target_pillar)}** pillar" if target_pillar else ""
 
             blocks = []
-            for idx, (inv, raw_e) in enumerate(selected_results, 1):
-                code = inv.get("code") or raw_e.investigation
-                psi_id = inv.get("id") or ""
-                psi_tag = f" ({psi_id})" if psi_id else ""
-                e_name = raw_e.experiment_name
-                raw_vars = getattr(raw_e, "key_variables", None) or {}
-                e_fuel = raw_vars.get("fuel") or getattr(raw_e, "fuel", "test fuel")
-                raw_o2 = raw_vars.get("oxygen_percentage") if raw_vars.get("oxygen_percentage") is not None else getattr(raw_e, "oxygen_percentage", None)
-                e_o2 = f"{float(raw_o2):.1f}% O₂" if raw_o2 is not None else "ambient O₂"
-                raw_p = raw_vars.get("pressure_kpa") if raw_vars.get("pressure_kpa") is not None else getattr(raw_e, "pressure_kpa", None)
-                e_p = f"{float(raw_p):.1f} kPa" if raw_p is not None else "101.3 kPa"
-                fl_val = raw_vars.get("flow_velocity_cms") or getattr(raw_e, "flow_velocity_cms", None)
-                fl_str = f" | Flow: {float(fl_val):.1f} cm/s" if fl_val is not None else ""
-                e_out = str(raw_vars.get("outcome") or getattr(raw_e, "outcome", "observed")).lower()
+            if count_per_inv == 1:
+                for idx, (inv, raw_e) in enumerate(selected_results, 1):
+                    code = inv.get("code") or raw_e.investigation
+                    psi_id = inv.get("id") or ""
+                    psi_tag = f" ({psi_id})" if psi_id else ""
+                    e_name = raw_e.experiment_name
+                    raw_vars = getattr(raw_e, "key_variables", None) or {}
+                    e_fuel = raw_vars.get("fuel") or getattr(raw_e, "fuel", "test fuel")
+                    raw_o2 = raw_vars.get("oxygen_percentage") if raw_vars.get("oxygen_percentage") is not None else getattr(raw_e, "oxygen_percentage", None)
+                    e_o2 = f"{float(raw_o2):.1f}% O₂" if raw_o2 is not None else "ambient O₂"
+                    raw_p = raw_vars.get("pressure_kpa") if raw_vars.get("pressure_kpa") is not None else getattr(raw_e, "pressure_kpa", None)
+                    e_p = f"{float(raw_p):.1f} kPa" if raw_p is not None else "101.3 kPa"
+                    fl_val = raw_vars.get("flow_velocity_cms") or getattr(raw_e, "flow_velocity_cms", None)
+                    fl_str = f" | Flow: {float(fl_val):.1f} cm/s" if fl_val is not None else ""
+                    e_out = str(raw_vars.get("outcome") or getattr(raw_e, "outcome", "observed")).lower()
 
-                if "extinguish" in e_out or "quench" in e_out:
-                    out_badge = "Radiative Extinction"
-                    out_desc = "Radiative heat loss exceeded chemical reaction rate, causing gentle flame quenching without buoyant convection."
-                elif "sustain" in e_out:
-                    out_badge = "Sustained Combustion"
-                    out_desc = "Chemical reaction and oxidizer diffusion balanced heat dissipation, sustaining spherical flame."
-                elif "cool" in e_out:
-                    out_badge = "Cool Flame"
-                    out_desc = "Following visible flame extinction, low-temperature (~600 K) peroxy-radical chemical combustion persisted invisibly."
-                else:
-                    out_badge = "Unstable / Oscillating Regime"
-                    out_desc = "Combustion operated near the extinction boundary, exhibiting spatial oscillations."
+                    if "extinguish" in e_out or "quench" in e_out:
+                        out_badge = "Radiative Extinction"
+                        out_desc = "Radiative heat loss exceeded chemical reaction rate, causing gentle flame quenching without buoyant convection."
+                    elif "sustain" in e_out:
+                        out_badge = "Sustained Combustion"
+                        out_desc = "Chemical reaction and oxidizer diffusion balanced heat dissipation, sustaining spherical flame."
+                    elif "cool" in e_out:
+                        out_badge = "Cool Flame"
+                        out_desc = "Following visible flame extinction, low-temperature (~600 K) peroxy-radical chemical combustion persisted invisibly."
+                    else:
+                        out_badge = "Unstable / Oscillating Regime"
+                        out_desc = "Combustion operated near the extinction boundary, exhibiting spatial oscillations."
 
-                blocks.append(
-                    f"{idx}. **{code}{psi_tag}** — Trial **{e_name}**:\n"
-                    f"   * **Fuel & Conditions:** {e_fuel} | {e_o2} | {e_p}{fl_str} in microgravity.\n"
-                    f"   * **Observed Outcome:** **{out_badge}**.\n"
-                    f"   * **Physical Finding:** {out_desc}"
-                )
+                    blocks.append(
+                        f"{idx}. **{code}{psi_tag}** — Trial **{e_name}**:\n"
+                        f"   * **Fuel & Conditions:** {e_fuel} | {e_o2} | {e_p}{fl_str} in microgravity.\n"
+                        f"   * **Observed Outcome:** **{out_badge}**.\n"
+                        f"   * **Physical Finding:** {out_desc}"
+                    )
+            else:
+                grouped_by_inv: dict[str, list[Any]] = {}
+                for inv, raw_e in selected_results:
+                    code_key = inv.get("code") or raw_e.investigation
+                    if code_key not in grouped_by_inv:
+                        grouped_by_inv[code_key] = []
+                    grouped_by_inv[code_key].append((inv, raw_e))
+
+                for inv_code_group, items in grouped_by_inv.items():
+                    first_inv = items[0][0]
+                    psi_id = first_inv.get("id") or ""
+                    psi_tag = f" ({psi_id})" if psi_id else ""
+                    exp_sub_lines = []
+                    for idx, (inv, raw_e) in enumerate(items, 1):
+                        e_name = raw_e.experiment_name
+                        raw_vars = getattr(raw_e, "key_variables", None) or {}
+                        e_fuel = raw_vars.get("fuel") or getattr(raw_e, "fuel", "test fuel")
+                        raw_o2 = raw_vars.get("oxygen_percentage") if raw_vars.get("oxygen_percentage") is not None else getattr(raw_e, "oxygen_percentage", None)
+                        e_o2 = f"{float(raw_o2):.1f}% O₂" if raw_o2 is not None else "ambient O₂"
+                        raw_p = raw_vars.get("pressure_kpa") if raw_vars.get("pressure_kpa") is not None else getattr(raw_e, "pressure_kpa", None)
+                        e_p = f"{float(raw_p):.1f} kPa" if raw_p is not None else "101.3 kPa"
+                        fl_val = raw_vars.get("flow_velocity_cms") or getattr(raw_e, "flow_velocity_cms", None)
+                        fl_str = f" | Flow: {float(fl_val):.1f} cm/s" if fl_val is not None else ""
+                        e_out = str(raw_vars.get("outcome") or getattr(raw_e, "outcome", "observed")).lower()
+
+                        if "extinguish" in e_out or "quench" in e_out:
+                            out_badge = "Extinguished"
+                        elif "sustain" in e_out:
+                            out_badge = "Sustained"
+                        elif "cool" in e_out:
+                            out_badge = "Cool Flame"
+                        else:
+                            out_badge = "Unstable"
+
+                        exp_sub_lines.append(
+                            f"   * **Trial {e_name}**: {e_fuel} | {e_o2} | {e_p}{fl_str} $\\rightarrow$ **{out_badge}**"
+                        )
+
+                    blocks.append(
+                        f"#### 🔬 **{inv_code_group}{psi_tag}** ({len(items)} key trials):\n"
+                        + "\n".join(exp_sub_lines)
+                    )
 
             closing_n_en = "both trials" if len(selected_results) == 2 else (f"these {len(selected_results)} trials" if len(selected_results) > 1 else "this trial")
+            intro_exp_text_en = "a representative flight experiment" if count_per_inv == 1 else f"**{count_per_inv} representative flight experiments**"
             plain_answer = (
-                f"Sure! Here is a representative flight experiment from each of the investigations{pillar_mention} we were reviewing ({inv_names_bold}):\n\n"
+                f"Sure! Here is {intro_exp_text_en} from each of the investigations{pillar_mention} we were reviewing ({inv_names_bold}):\n\n"
                 f"I have also generated an interactive comparison chart above where you can contrast oxygen levels, pressures, and flame outcomes.\n\n"
                 + "\n\n".join(blocks) + "\n\n"
                 f"Would you like us to run a 3D simulation for {closing_n_en} or dive deeper into their specific physics?"
             )
-            voice_text = (
-                f"Sure! Here is a representative trial from each investigation: "
-                + ", ".join([f"{raw_e.experiment_name} for {inv.get('code')}" for inv, raw_e in selected_results])
-                + ". You can explore the interactive comparison chart and flame outcomes on screen."
-            )
+            if count_per_inv == 1:
+                voice_text = (
+                    f"Sure! Here is a representative trial from each investigation: "
+                    + ", ".join([f"{raw_e.experiment_name} for {inv.get('code')}" for inv, raw_e in selected_results])
+                    + ". You can explore the interactive comparison chart and flame outcomes on screen."
+                )
+            else:
+                voice_text = (
+                    f"Sure! Here are {count_per_inv} experiments from each: {len(selected_results)} trials in total for {inv_codes_str}. You can explore the interactive comparison chart and flame outcomes on screen."
+                )
 
         resp = AssistantAskResponse(
             session_id=session_id,
@@ -1643,34 +1783,6 @@ def ask_fireguard_assistant(
                 voice_snippets = [inv['voice_snippet_es'] for inv in selected_invs]
                 voice_text = f"Con gusto te explico {count} de las {total_in_pillar} investigaciones del pilar de {p_data['title_es']}. Primero, {voice_snippets[0]}. Segundo, {voice_snippets[1]}. Y tercero, {voice_snippets[2]}. ¿Deseas profundizar en alguna de ellas?"
 
-        # Adjuntar ensayos reales de vuelo para evidence_used
-        matched_evs = []
-        try:
-            master_evs = get_fallback_master_evidences()
-            for s_inv in selected_invs:
-                code_u = s_inv["code"].upper()
-                id_u = s_inv["id"].upper()
-                inv_matches = [
-                    e for e in master_evs
-                    if code_u in str(e.investigation).upper() or id_u in str(e.investigation).upper() or code_u in str(e.experiment_name).upper()
-                ]
-                for raw_e in inv_matches[:2]:
-                    matched_evs.append(
-                        EvidenceSummaryItem(
-                            evidence_id=raw_e.id,
-                            experiment_name=raw_e.experiment_name or f"EXP-{raw_e.id}",
-                            investigation=raw_e.investigation,
-                            relevance_score=1.0,
-                            match_percentage=100,
-                            key_variables=raw_e.key_variables or {},
-                            source_file="nasa_psi_master.csv",
-                            source_row=raw_e.source_row_index or 0,
-                            raw_data=raw_e.raw_data or {}
-                        )
-                    )
-        except Exception:
-            matched_evs = []
-
         tech_desc = f"Análisis dinámico de {count} investigaciones del pilar de {p_data['title_es']} de NASA PSI: " + ", ".join([f"{inv['code']} ({inv['id']})" for inv in selected_invs])
 
         resp = AssistantAskResponse(
@@ -1691,8 +1803,8 @@ def ask_fireguard_assistant(
             voice_text=voice_text,
             technical_view=tech_desc,
             outcome_tendency="extinguished" if target_pillar == "Suppression" else "observed",
-            matched_evidence_ids=[getattr(e, "evidence_id", getattr(e, "id", None)) for e in matched_evs],
-            evidence_used=matched_evs,
+            matched_evidence_ids=[],
+            evidence_used=[],
             research_ideas=[],
             claims=[],
             document_citations=[],

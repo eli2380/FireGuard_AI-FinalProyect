@@ -17,7 +17,8 @@ from app.schemas.assistant import (
     SessionResetResponse,
     UIAction,
     DetectedConditions,
-    EvidenceSummaryItem
+    EvidenceSummaryItem,
+    ChartDataPoint
 )
 from app.bot.condition_extractor import (
     extract_conditions_from_text,
@@ -1015,7 +1016,7 @@ def ask_fireguard_assistant(
         )
     )
 
-    if not conditions.investigation and is_anaphora_inv and session.get("last_investigation"):
+    if not conditions.investigation and is_anaphora_inv and not intents.get("is_each_investigation_experiment_request") and session.get("last_investigation"):
         conditions.investigation = session.get("last_investigation")
         conditions.investigation_psi_id = session.get("last_investigation_psi_id")
 
@@ -1078,6 +1079,273 @@ def ask_fireguard_assistant(
             weaknesses_and_strengthening=[],
             model_used="curie-greeting-manager",
             applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo A.-2: Solicitud de Experimentos de Cada Investigación Previa / Mostrada
+    # (ej. "Muéstrame un experimento de cada una", "un ensayo de cada investigación", "1 de cada una")
+    if intents.get("is_each_investigation_experiment_request"):
+        target_invs = session.get("last_shown_investigations", [])
+        target_pillar = session.get("last_pillar")
+
+        if not target_invs and target_pillar and target_pillar in PILLAR_METADATA:
+            target_invs = PILLAR_METADATA[target_pillar]["investigations"][:3]
+
+        if not target_invs:
+            # Fallback si no había sesión previa a investigaciones clave de microgravedad
+            target_invs = [
+                {"code": "BASS-II", "id": "PSI-25", "name": "BASS-II (PSI-25)"},
+                {"code": "FLEX", "id": "PSI-69", "name": "FLEX (PSI-69)"},
+                {"code": "BASS", "id": "PSI-26", "name": "BASS (PSI-26)"}
+            ]
+
+        q_low = request.question.lower()
+        count_per_inv = 2 if re.search(r"\b(?:dos|2)\s+(?:experimento|ensayo|prueba)", q_low) else 1
+
+        master_evs = get_fallback_master_evidences()
+        selected_results: list[tuple[dict[str, Any], Any]] = []
+        seen_exp_names = set()
+
+        for inv in target_invs:
+            code = inv.get("code", "")
+            code_u = code.upper()
+            inv_id = inv.get("id", "")
+
+            # Coincidencia precisa evitando falsos positivos entre BASS y BASS-II
+            if code_u == "BASS":
+                matches = [
+                    e for e in master_evs
+                    if str(e.investigation).strip().upper() == "BASS" and e.experiment_name not in seen_exp_names
+                ]
+            elif code_u in ["FLEX", "FLEX-2"]:
+                matches = [
+                    e for e in master_evs
+                    if str(e.investigation).strip().upper() in ["FLEX", "FLEX-2"] and e.experiment_name not in seen_exp_names
+                ]
+            else:
+                matches = [
+                    e for e in master_evs
+                    if (code_u in str(e.investigation).strip().upper() or (inv_id and inv_id in str(e.investigation).strip().upper()))
+                    and e.experiment_name not in seen_exp_names
+                ]
+
+            if not matches:
+                matches = [
+                    e for e in master_evs
+                    if code_u in str(e.experiment_name).strip().upper() and e.experiment_name not in seen_exp_names
+                ]
+
+            for m in matches[:count_per_inv]:
+                seen_exp_names.add(m.experiment_name)
+                selected_results.append((inv, m))
+
+        evidences: list[EvidenceSummaryItem] = []
+        data_points: list[ChartDataPoint] = []
+
+        for inv, raw_e in selected_results:
+            inv_code = inv.get("code") or raw_e.investigation or "NASA"
+            ev_kv = getattr(raw_e, "key_variables", None) or {
+                "fuel": getattr(raw_e, "fuel", None),
+                "oxygen_percentage": getattr(raw_e, "oxygen_percentage", None),
+                "pressure_kpa": getattr(raw_e, "pressure_kpa", None),
+                "gravity_level": getattr(raw_e, "gravity_level", None),
+                "flow_velocity_cms": getattr(raw_e, "flow_velocity_cms", None),
+                "outcome": getattr(raw_e, "outcome", None)
+            }
+            ev_item = EvidenceSummaryItem(
+                evidence_id=raw_e.id,
+                experiment_name=raw_e.experiment_name or f"EXP-{raw_e.id}",
+                investigation=inv_code,
+                relevance_score=1.0,
+                match_percentage=100,
+                key_variables=ev_kv,
+                source_file="nasa_psi_master.csv",
+                source_row=raw_e.source_row_index or 0,
+                raw_data=raw_e.raw_data or {}
+            )
+            evidences.append(ev_item)
+
+            o2_val = ev_item.key_variables.get("oxygen_percentage")
+            p_val = ev_item.key_variables.get("pressure_kpa")
+            fl_val = ev_item.key_variables.get("flow_velocity_cms")
+            f_name = ev_item.key_variables.get("fuel") or "combustible"
+            fl_note = f" | Flujo: {fl_val} cm/s" if fl_val is not None else ""
+
+            data_points.append(
+                ChartDataPoint(
+                    label=ev_item.experiment_name,
+                    value=float(o2_val) if o2_val is not None else 21.0,
+                    secondary_value=float(p_val) if p_val is not None else 101.35,
+                    category=str(ev_item.key_variables.get("outcome") or "observado"),
+                    experiment_id=ev_item.evidence_id,
+                    notes=f"Inv: {inv_code} | {f_name}{fl_note}"
+                )
+            )
+
+        inv_codes_str = ", ".join([inv.get("code", "") for inv in target_invs])
+        chart_action = UIAction(
+            action_type="SHOW_CHART",
+            chart_type="BAR_COMPARISON",
+            title=f"Comparativa: Un Ensayo por Investigación ({inv_codes_str})",
+            description="Contraste de nivel de oxígeno (% O₂), presión de cámara (kPa) y desenlace de llama entre las investigaciones seleccionadas.",
+            x_label="Experimento / Investigación",
+            y_label="Oxígeno (% O₂)",
+            data_points=data_points,
+            applied_filters={
+                "investigations": [inv.get("code") for inv in target_invs],
+                "pillar": target_pillar,
+                "exact_count_mode": True
+            }
+        )
+
+        if language == "es":
+            inv_names_bold = ", ".join([f"**{inv.get('code')}**" for inv in target_invs])
+            p_info = PILLAR_METADATA.get(target_pillar, {})
+            pillar_mention = f" del pilar de **{p_info.get('title_es', target_pillar)}**" if target_pillar else ""
+
+            blocks = []
+            for idx, (inv, raw_e) in enumerate(selected_results, 1):
+                code = inv.get("code") or raw_e.investigation
+                psi_id = inv.get("id") or ""
+                psi_tag = f" ({psi_id})" if psi_id else ""
+                e_name = raw_e.experiment_name
+                raw_vars = getattr(raw_e, "key_variables", None) or {}
+                e_fuel = raw_vars.get("fuel") or getattr(raw_e, "fuel", "material de prueba")
+                raw_o2 = raw_vars.get("oxygen_percentage") if raw_vars.get("oxygen_percentage") is not None else getattr(raw_e, "oxygen_percentage", None)
+                e_o2 = f"{float(raw_o2):.1f}% O₂" if raw_o2 is not None else "O₂ ambiental"
+                raw_p = raw_vars.get("pressure_kpa") if raw_vars.get("pressure_kpa") is not None else getattr(raw_e, "pressure_kpa", None)
+                e_p = f"{float(raw_p):.1f} kPa" if raw_p is not None else "101.3 kPa"
+                fl_val = raw_vars.get("flow_velocity_cms") or getattr(raw_e, "flow_velocity_cms", None)
+                fl_str = f" | Flujo: {float(fl_val):.1f} cm/s" if fl_val is not None else ""
+                e_out = str(raw_vars.get("outcome") or getattr(raw_e, "outcome", "observado")).lower()
+
+                if "extinguish" in e_out or "quench" in e_out or "apagada" in e_out or "autoextinguida" in e_out:
+                    out_badge = "Autoextinción por Asfixia Radiativa"
+                    out_desc = "La llama perdió calor por radiación y se extinguió suavemente al no haber corrientes boyantes naturales que renovaran el oxidante."
+                elif "sustain" in e_out or "sostenida" in e_out:
+                    out_badge = "Combustión Sostenida"
+                    out_desc = "La reacción química y el transporte molecular de oxidante equilibraron las pérdidas térmicas, manteniendo la llama encendida."
+                elif "cool" in e_out or "fria" in e_out or "fría" in e_out:
+                    out_badge = "Llama Fría (Cool Flame)"
+                    out_desc = "Tras extinguirse la flama visible a alta temperatura, continuó una combustión invisible a baja temperatura (~600 K) mediante química de radicales peroxi."
+                else:
+                    out_badge = "Régimen Inestable / Oscilatorio"
+                    out_desc = "Operó cerca del límite crítico de extinción, mostrando oscilaciones espaciales en la tasa de consumo de oxidante."
+
+                blocks.append(
+                    f"{idx}. **{code}{psi_tag}** — Ensayo **{e_name}**:\n"
+                    f"   * **Combustible y Condiciones:** {e_fuel} | {e_o2} | {e_p}{fl_str} en microgravedad.\n"
+                    f"   * **Desenlace Observado:** **{out_badge}**.\n"
+                    f"   * **Hallazgo Físico:** {out_desc}"
+                )
+
+            closing_n = "ambos ensayos" if len(selected_results) == 2 else (f"estos {len(selected_results)} ensayos" if len(selected_results) > 1 else "este ensayo")
+            plain_answer = (
+                f"¡Claro! Aquí tienes un experimento representativo de cada una de las investigaciones{pillar_mention} que estábamos revisando ({inv_names_bold}):\n\n"
+                f"También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de oxígeno, combustible y desenlaces de llama.\n\n"
+                + "\n\n".join(blocks) + "\n\n"
+                f"¿Deseas que simulemos en 3D {closing_n} o prefieres profundizar en la física particular de alguno de ellos?"
+            )
+            voice_text = (
+                f"¡Claro! Aquí tienes un experimento representativo de cada una: "
+                + ", ".join([f"{raw_e.experiment_name} para {inv.get('code')}" for inv, raw_e in selected_results])
+                + ". En pantalla puedes explorar su comparativa interactiva y sus desenlaces."
+            )
+        else:
+            inv_names_bold = ", ".join([f"**{inv.get('code')}**" for inv in target_invs])
+            p_info = PILLAR_METADATA.get(target_pillar, {})
+            pillar_mention = f" under the **{p_info.get('title_en', target_pillar)}** pillar" if target_pillar else ""
+
+            blocks = []
+            for idx, (inv, raw_e) in enumerate(selected_results, 1):
+                code = inv.get("code") or raw_e.investigation
+                psi_id = inv.get("id") or ""
+                psi_tag = f" ({psi_id})" if psi_id else ""
+                e_name = raw_e.experiment_name
+                raw_vars = getattr(raw_e, "key_variables", None) or {}
+                e_fuel = raw_vars.get("fuel") or getattr(raw_e, "fuel", "test fuel")
+                raw_o2 = raw_vars.get("oxygen_percentage") if raw_vars.get("oxygen_percentage") is not None else getattr(raw_e, "oxygen_percentage", None)
+                e_o2 = f"{float(raw_o2):.1f}% O₂" if raw_o2 is not None else "ambient O₂"
+                raw_p = raw_vars.get("pressure_kpa") if raw_vars.get("pressure_kpa") is not None else getattr(raw_e, "pressure_kpa", None)
+                e_p = f"{float(raw_p):.1f} kPa" if raw_p is not None else "101.3 kPa"
+                fl_val = raw_vars.get("flow_velocity_cms") or getattr(raw_e, "flow_velocity_cms", None)
+                fl_str = f" | Flow: {float(fl_val):.1f} cm/s" if fl_val is not None else ""
+                e_out = str(raw_vars.get("outcome") or getattr(raw_e, "outcome", "observed")).lower()
+
+                if "extinguish" in e_out or "quench" in e_out:
+                    out_badge = "Radiative Extinction"
+                    out_desc = "Radiative heat loss exceeded chemical reaction rate, causing gentle flame quenching without buoyant convection."
+                elif "sustain" in e_out:
+                    out_badge = "Sustained Combustion"
+                    out_desc = "Chemical reaction and oxidizer diffusion balanced heat dissipation, sustaining spherical flame."
+                elif "cool" in e_out:
+                    out_badge = "Cool Flame"
+                    out_desc = "Following visible flame extinction, low-temperature (~600 K) peroxy-radical chemical combustion persisted invisibly."
+                else:
+                    out_badge = "Unstable / Oscillating Regime"
+                    out_desc = "Combustion operated near the extinction boundary, exhibiting spatial oscillations."
+
+                blocks.append(
+                    f"{idx}. **{code}{psi_tag}** — Trial **{e_name}**:\n"
+                    f"   * **Fuel & Conditions:** {e_fuel} | {e_o2} | {e_p}{fl_str} in microgravity.\n"
+                    f"   * **Observed Outcome:** **{out_badge}**.\n"
+                    f"   * **Physical Finding:** {out_desc}"
+                )
+
+            closing_n_en = "both trials" if len(selected_results) == 2 else (f"these {len(selected_results)} trials" if len(selected_results) > 1 else "this trial")
+            plain_answer = (
+                f"Sure! Here is a representative flight experiment from each of the investigations{pillar_mention} we were reviewing ({inv_names_bold}):\n\n"
+                f"I have also generated an interactive comparison chart above where you can contrast oxygen levels, pressures, and flame outcomes.\n\n"
+                + "\n\n".join(blocks) + "\n\n"
+                f"Would you like us to run a 3D simulation for {closing_n_en} or dive deeper into their specific physics?"
+            )
+            voice_text = (
+                f"Sure! Here is a representative trial from each investigation: "
+                + ", ".join([f"{raw_e.experiment_name} for {inv.get('code')}" for inv, raw_e in selected_results])
+                + ". You can explore the interactive comparison chart and flame outcomes on screen."
+            )
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={
+                "pillar": target_pillar,
+                "investigations": [inv.get("id") or inv.get("code") for inv in target_invs],
+                "count": len(evidences),
+                "exact_count_mode": True,
+                "experimentIds": [getattr(e, "evidence_id", getattr(e, "id", None)) for e in evidences],
+                "query": request.question
+            },
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=plain_answer,
+            voice_text=voice_text,
+            technical_view=f"Recuperación de 1 ensayo representativo por investigación: " + ", ".join([f"{inv.get('code')} ({raw_e.experiment_name})" for inv, raw_e in selected_results]),
+            outcome_tendency="observed",
+            matched_evidence_ids=[getattr(e, "evidence_id", getattr(e, "id", None)) for e in evidences],
+            evidence_used=evidences,
+            ui_action=chart_action,
+            research_ideas=[],
+            claims=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="FIREGUARD-EachInvestigationExperimentGuide",
+            applied_persona=session.get("applied_persona") or "Margaret Hamilton - Asistente Científica de la NASA",
             fallback_occurred=False,
             models_attempted=[]
         )
@@ -2365,7 +2633,6 @@ def ask_fireguard_assistant(
         request.question.lower()
     ))
     if (intents.get("is_chart_request") or (has_exp_request and len(evidences) >= 2)) and not ui_action and evidences:
-        from app.schemas.assistant import ChartDataPoint
         data_points = []
         for e in evidences:
             o2_val = e.key_variables.get("oxygen_percentage")

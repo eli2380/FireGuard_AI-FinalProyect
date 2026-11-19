@@ -1,4 +1,5 @@
 import csv
+import json
 import logging
 from pathlib import Path
 from typing import Optional
@@ -17,6 +18,7 @@ from app.schemas.assistant import (
 
 logger = logging.getLogger(__name__)
 
+ALL_EXPS_JSON_PATH = Path(__file__).resolve().parent / "all_psi_experiments.json"
 MASTER_CSV_PATH = Path(__file__).resolve().parents[3] / "data-science" / "data" / "processed" / "fireguard_master_experiments.csv"
 _CACHED_MASTER_EVIDENCES = None
 
@@ -26,6 +28,50 @@ def get_fallback_master_evidences() -> list[Evidence]:
         return _CACHED_MASTER_EVIDENCES
 
     ev_list = []
+    # 1. Priorizar catálogo completo de las 24 investigaciones oficiales NASA PSI
+    if ALL_EXPS_JSON_PATH.exists():
+        try:
+            with open(ALL_EXPS_JSON_PATH, encoding="utf-8") as f:
+                items = json.load(f)
+                for idx, row in enumerate(items):
+                    o2_val = None
+                    if row.get("o2") is not None and str(row["o2"]).strip() not in ("None", "", "nan"):
+                        try: o2_val = float(row["o2"])
+                        except ValueError: pass
+
+                    p_val = None
+                    if row.get("pressure_kpa") is not None and str(row["pressure_kpa"]).strip() not in ("None", "", "nan"):
+                        try: p_val = float(row["pressure_kpa"])
+                        except ValueError: pass
+
+                    flow_val = 0.0
+                    if row.get("flow_cm_s") is not None and str(row["flow_cm_s"]).strip() not in ("None", "", "nan"):
+                        try: flow_val = float(row["flow_cm_s"])
+                        except ValueError: pass
+
+                    e_obj = Evidence(
+                        id=idx + 1,
+                        dataset_file_id=1,
+                        source_row_index=idx,
+                        experiment_name=row.get("name") or row.get("id") or f"EXP-{idx+1}",
+                        investigation=row.get("investigation") or row.get("investigation_id") or "NASA",
+                        epistemic_status=row.get("epistemic_status") or "OBSERVED",
+                        fuel=row.get("fuel"),
+                        oxygen_percentage=o2_val,
+                        pressure_kpa=p_val,
+                        flow_velocity_cms=flow_val,
+                        gravity_level=row.get("gravity") or "Microgravity",
+                        outcome=row.get("outcome") or "sustained",
+                        raw_data=dict(row)
+                    )
+                    ev_list.append(e_obj)
+            if ev_list:
+                _CACHED_MASTER_EVIDENCES = ev_list
+                return _CACHED_MASTER_EVIDENCES
+        except Exception as e:
+            logger.warning(f"Error cargando fallback de all_psi_experiments.json: {e}")
+
+    # 2. Respaldo sobre CSV procesado si JSON no estuviera disponible
     if MASTER_CSV_PATH.exists():
         try:
             with open(MASTER_CSV_PATH, encoding="utf-8") as f:

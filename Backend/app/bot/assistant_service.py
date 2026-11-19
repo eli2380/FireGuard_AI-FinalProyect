@@ -1519,94 +1519,54 @@ def ask_fireguard_assistant(
             code_u = code.upper().strip()
             inv_id = (inv.get("id") or "").upper().strip()
 
-            # Coincidencia precisa evitando falsos positivos de subcadenas (ej. SAME vs SAME-R, BASS vs BASS-II, FLEX vs FLEX-2, CFI vs CFI-G)
-            if code_u in ["SAME", "PSI-102"] or inv_id == "PSI-102":
-                matches = [
-                    e for e in master_evs
-                    if (str(e.investigation).strip().upper() == "SAME" or str(e.experiment_name).strip().upper().startswith("SAME-"))
-                    and not str(e.experiment_name).strip().upper().startswith("SAMER")
-                    and e.experiment_name not in seen_exp_names
-                ]
-            elif code_u in ["SAME-R", "SAMER", "PSI-101"] or inv_id == "PSI-101":
-                matches = [
-                    e for e in master_evs
-                    if (str(e.investigation).strip().upper() in ["SAME-R", "SAMER"] or str(e.experiment_name).strip().upper().startswith("SAMER"))
-                    and e.experiment_name not in seen_exp_names
-                ]
-            elif code_u in ["BASS", "PSI-26"] or inv_id == "PSI-26":
-                matches = [
-                    e for e in master_evs
-                    if (str(e.investigation).strip().upper() == "BASS" or str(e.experiment_name).strip().upper().startswith("BASS-"))
-                    and not str(e.experiment_name).strip().upper().startswith("BASS2")
-                    and e.experiment_name not in seen_exp_names
-                ]
-            elif code_u in ["BASS-II", "BASS2", "PSI-25"] or inv_id == "PSI-25":
-                matches = [
-                    e for e in master_evs
-                    if (str(e.investigation).strip().upper() in ["BASS-II", "BASS2"] or str(e.experiment_name).strip().upper().startswith("BASS2"))
-                    and e.experiment_name not in seen_exp_names
-                ]
-            elif code_u in ["FLEX", "PSI-69"] or inv_id == "PSI-69":
-                matches = [
-                    e for e in master_evs
-                    if (str(e.investigation).strip().upper() == "FLEX" or (str(e.experiment_name).strip().upper().startswith("FLEX-") and not str(e.experiment_name).strip().upper().startswith("FLEX2")))
-                    and e.experiment_name not in seen_exp_names
-                ]
-            elif code_u in ["FLEX-2", "FLEX2", "PSI-68"] or inv_id == "PSI-68":
-                matches = [
-                    e for e in master_evs
-                    if (str(e.investigation).strip().upper() in ["FLEX-2", "FLEX2"] or str(e.experiment_name).strip().upper().startswith("FLEX2"))
-                    and e.experiment_name not in seen_exp_names
-                ]
-            elif code_u in ["SAFFIRE-I", "SAFFIRE-1", "SAFFIRE1", "SAFFIRE", "PSI-98"] or inv_id == "PSI-98":
-                matches = [
-                    e for e in master_evs
-                    if (str(e.investigation).strip().upper() in ["SAFFIRE-I", "SAFFIRE1", "SAFFIRE"] or str(e.experiment_name).strip().upper().startswith("SAFFIRE1"))
-                    and not str(e.experiment_name).strip().upper().startswith(("SAFFIRE2", "SAFFIRE3"))
-                    and e.experiment_name not in seen_exp_names
-                ]
-            elif code_u in ["SAFFIRE-II", "SAFFIRE-2", "SAFFIRE2", "PSI-99"] or inv_id == "PSI-99":
-                matches = [
-                    e for e in master_evs
-                    if (str(e.investigation).strip().upper() in ["SAFFIRE-II", "SAFFIRE2"] or str(e.experiment_name).strip().upper().startswith("SAFFIRE2"))
-                    and e.experiment_name not in seen_exp_names
-                ]
-            elif code_u in ["SAFFIRE-III", "SAFFIRE-3", "SAFFIRE3", "PSI-100"] or inv_id == "PSI-100":
-                matches = [
-                    e for e in master_evs
-                    if (str(e.investigation).strip().upper() in ["SAFFIRE-III", "SAFFIRE3"] or str(e.experiment_name).strip().upper().startswith("SAFFIRE3"))
-                    and e.experiment_name not in seen_exp_names
-                ]
-            elif code_u in ["CFI", "PSI-39"] or inv_id == "PSI-39":
-                matches = [
-                    e for e in master_evs
-                    if (str(e.investigation).strip().upper() == "CFI" or (str(e.experiment_name).strip().upper().startswith("CFI-") and not str(e.experiment_name).strip().upper().startswith("CFIG")))
-                    and e.experiment_name not in seen_exp_names
-                ]
-            elif code_u in ["CFI-G", "CFIG", "PSI-159"] or inv_id == "PSI-159":
-                matches = [
-                    e for e in master_evs
-                    if (str(e.investigation).strip().upper() in ["CFI-G", "CFIG"] or str(e.experiment_name).strip().upper().startswith("CFIG"))
-                    and e.experiment_name not in seen_exp_names
-                ]
-            elif code_u in ["BRE", "PSI-20"] or inv_id == "PSI-20":
-                matches = [
-                    e for e in master_evs
-                    if (str(e.investigation).strip().upper() == "BRE" or str(e.experiment_name).strip().upper().startswith("BRE"))
-                    and e.experiment_name not in seen_exp_names
-                ]
-            elif code_u in ["E-FIELD", "EFIELD", "PSI-22"] or inv_id == "PSI-22":
-                matches = [
-                    e for e in master_evs
-                    if (str(e.investigation).strip().upper() in ["E-FIELD", "EFIELD"] or str(e.experiment_name).strip().upper().startswith("EFIELD"))
-                    and e.experiment_name not in seen_exp_names
-                ]
-            else:
-                matches = [
-                    e for e in master_evs
-                    if (code_u in str(e.investigation).strip().upper() or (inv_id and inv_id in str(e.investigation).strip().upper()))
-                    and e.experiment_name not in seen_exp_names
-                ]
+            def is_match_for_this_inv(e) -> bool:
+                if e.experiment_name in seen_exp_names:
+                    return False
+                e_raw_psi = str(e.raw_data.get("investigation_id") or "").strip().upper() if hasattr(e, "raw_data") and e.raw_data else ""
+                if inv_id and e_raw_psi and e_raw_psi == inv_id:
+                    return True
+
+                e_inv = str(e.investigation or "").strip().upper()
+                e_name = str(e.experiment_name or "").strip().upper()
+
+                if code_u in ["SAME", "PSI-102"] or inv_id == "PSI-102":
+                    return (e_inv == "SAME" or e_name.startswith("SAME-")) and not e_name.startswith("SAMER")
+                if code_u in ["SAME-R", "SAMER", "PSI-101"] or inv_id == "PSI-101":
+                    return e_inv in ["SAME-R", "SAMER"] or e_name.startswith("SAMER")
+                if code_u in ["BASS", "PSI-26"] or inv_id == "PSI-26":
+                    return (e_inv == "BASS" or e_name.startswith("BASS-")) and not e_name.startswith("BASS2")
+                if code_u in ["BASS-II", "BASS2", "PSI-25"] or inv_id == "PSI-25":
+                    return e_inv in ["BASS-II", "BASS2"] or e_name.startswith("BASS2")
+                if code_u in ["FLEX", "PSI-69"] or inv_id == "PSI-69":
+                    return (e_inv == "FLEX" or e_name.startswith("FLEX-")) and not e_name.startswith("FLEX2")
+                if code_u in ["FLEX-2", "FLEX2", "PSI-68"] or inv_id == "PSI-68":
+                    return e_inv in ["FLEX-2", "FLEX2"] or e_name.startswith("FLEX2")
+                if code_u in ["SAFFIRE-I", "SAFFIRE-1", "SAFFIRE1", "SAFFIRE", "PSI-98"] or inv_id == "PSI-98":
+                    return (e_inv in ["SAFFIRE-I", "SAFFIRE1", "SAFFIRE"] or e_name.startswith("SAFFIRE1")) and not e_name.startswith(("SAFFIRE2", "SAFFIRE3"))
+                if code_u in ["SAFFIRE-II", "SAFFIRE-2", "SAFFIRE2", "PSI-99"] or inv_id == "PSI-99":
+                    return e_inv in ["SAFFIRE-II", "SAFFIRE2"] or e_name.startswith("SAFFIRE2")
+                if code_u in ["SAFFIRE-III", "SAFFIRE-3", "SAFFIRE3", "PSI-100"] or inv_id == "PSI-100":
+                    return e_inv in ["SAFFIRE-III", "SAFFIRE3"] or e_name.startswith("SAFFIRE3")
+                if code_u in ["CFI", "PSI-39"] or inv_id == "PSI-39":
+                    return (e_inv == "CFI" or e_name.startswith("CFI-")) and not e_name.startswith("CFIG")
+                if code_u in ["CFI-G", "CFIG", "PSI-159"] or inv_id == "PSI-159":
+                    return e_inv in ["CFI-G", "CFIG"] or e_name.startswith("CFIG")
+                if code_u in ["BRE", "PSI-20"] or inv_id == "PSI-20":
+                    return e_inv == "BRE" or e_name.startswith("BRE")
+                if code_u in ["E-FIELD", "EFIELD", "PSI-22"] or inv_id == "PSI-22":
+                    return e_inv in ["E-FIELD", "EFIELD"] or e_name.startswith("EFIELD")
+                if code_u in ["SPICE", "PSI-107"] or inv_id == "PSI-107":
+                    return e_inv == "SPICE" or e_name.startswith("SPICE")
+                if code_u in ["SLICE", "PSI-106"] or inv_id == "PSI-106":
+                    return e_inv == "SLICE" or e_name.startswith("SLICE")
+                if code_u in ["S-FLAME", "SFLAME", "PSI-23"] or inv_id == "PSI-23":
+                    return "S-FLAME" in e_inv or "SFLAME" in e_inv or e_name.startswith("SFLAME")
+                if code_u in ["DAFT", "PSI-47"] or inv_id == "PSI-47":
+                    return "DAFT" in e_inv or e_name.startswith("DAFT")
+
+                return (code_u and code_u in e_inv) or (inv_id and inv_id in e_inv)
+
+            matches = [e for e in master_evs if is_match_for_this_inv(e)]
 
             if not matches:
                 matches = [

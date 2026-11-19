@@ -175,17 +175,88 @@ NASA_PSI_PROJECTS = {
     "102": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)"),
     "psi-102": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)"),
     "psi 102": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)"),
-    "same": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)")
+    "same": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)"),
+
+    "39": ("CFI", "PSI-39", "Cool Flames Investigation (CFI)"),
+    "psi-39": ("CFI", "PSI-39", "Cool Flames Investigation (CFI)"),
+    "psi 39": ("CFI", "PSI-39", "Cool Flames Investigation (CFI)"),
+    "cfi": ("CFI", "PSI-39", "Cool Flames Investigation (CFI)"),
+
+    "117": ("CFD-CF", "PSI-117", "Effect of External Thermo-Convective Perturbation on Cool Flame Dynamics"),
+    "psi-117": ("CFD-CF", "PSI-117", "Effect of External Thermo-Convective Perturbation on Cool Flame Dynamics"),
+    "psi 117": ("CFD-CF", "PSI-117", "Effect of External Thermo-Convective Perturbation on Cool Flame Dynamics"),
+
+    "106": ("SLICE", "PSI-106", "Structure and Liftoff In Combustion Experiment (SLICE)"),
+    "psi-106": ("SLICE", "PSI-106", "Structure and Liftoff In Combustion Experiment (SLICE)"),
+    "psi 106": ("SLICE", "PSI-106", "Structure and Liftoff In Combustion Experiment (SLICE)"),
+    "slice": ("SLICE", "PSI-106", "Structure and Liftoff In Combustion Experiment (SLICE)"),
+
+    "23": ("s-Flame", "PSI-23", "ACME Structure and Response of Spherical Diffusion Flames (s-Flame)"),
+    "psi-23": ("s-Flame", "PSI-23", "ACME Structure and Response of Spherical Diffusion Flames (s-Flame)"),
+    "psi 23": ("s-Flame", "PSI-23", "ACME Structure and Response of Spherical Diffusion Flames (s-Flame)"),
+    "s-flame": ("s-Flame", "PSI-23", "ACME Structure and Response of Spherical Diffusion Flames (s-Flame)"),
+    "sflame": ("s-Flame", "PSI-23", "ACME Structure and Response of Spherical Diffusion Flames (s-Flame)"),
+
+    "10": ("Flame Design", "PSI-10", "ACME Flame Design"),
+    "psi-10": ("Flame Design", "PSI-10", "ACME Flame Design"),
+    "psi 10": ("Flame Design", "PSI-10", "ACME Flame Design"),
+    "flame design": ("Flame Design", "PSI-10", "ACME Flame Design"),
+
+    "21": ("CLD Flame", "PSI-21", "ACME Coflow Laminar Diffusion Flame (CLD Flame)"),
+    "psi-21": ("CLD Flame", "PSI-21", "ACME Coflow Laminar Diffusion Flame (CLD Flame)"),
+    "psi 21": ("CLD Flame", "PSI-21", "ACME Coflow Laminar Diffusion Flame (CLD Flame)"),
+    "cld flame": ("CLD Flame", "PSI-21", "ACME Coflow Laminar Diffusion Flame (CLD Flame)"),
+    "cld": ("CLD Flame", "PSI-21", "ACME Coflow Laminar Diffusion Flame (CLD Flame)"),
+
+    "62": ("BASS-FGM", "PSI-62", "Concurrent Flame Spread Modeling using FGM with BASS"),
+    "psi-62": ("BASS-FGM", "PSI-62", "Concurrent Flame Spread Modeling using FGM with BASS"),
+    "psi 62": ("BASS-FGM", "PSI-62", "Concurrent Flame Spread Modeling using FGM with BASS"),
+
+    "60": ("SPICE-Analysis", "PSI-60", "Computational and Experimental Analysis of SPICE Data Sets"),
+    "psi-60": ("SPICE-Analysis", "PSI-60", "Computational and Experimental Analysis of SPICE Data Sets"),
+    "psi 60": ("SPICE-Analysis", "PSI-60", "Computational and Experimental Analysis of SPICE Data Sets"),
+
+    "107": ("SPICE", "PSI-107", "Smoke Point In Co-flow Experiment (SPICE)"),
+    "psi-107": ("SPICE", "PSI-107", "Smoke Point In Co-flow Experiment (SPICE)"),
+    "psi 107": ("SPICE", "PSI-107", "Smoke Point In Co-flow Experiment (SPICE)"),
+    "spice": ("SPICE", "PSI-107", "Smoke Point In Co-flow Experiment (SPICE)"),
+
+    "142": ("FLEX-Extinction", "PSI-142", "Quantitative Studies of Cool Flame Transitions at Radiation / Stretch Extinction"),
+    "psi-142": ("FLEX-Extinction", "PSI-142", "Quantitative Studies of Cool Flame Transitions at Radiation / Stretch Extinction"),
+    "psi 142": ("FLEX-Extinction", "PSI-142", "Quantitative Studies of Cool Flame Transitions at Radiation / Stretch Extinction"),
+
+    "47": ("DAFT", "PSI-47", "Dust and Aerosol Measurement Feasibility Test (DAFT / DAFT-2)"),
+    "psi-47": ("DAFT", "PSI-47", "Dust and Aerosol Measurement Feasibility Test (DAFT / DAFT-2)"),
+    "psi 47": ("DAFT", "PSI-47", "Dust and Aerosol Measurement Feasibility Test (DAFT / DAFT-2)"),
+    "daft": ("DAFT", "PSI-47", "Dust and Aerosol Measurement Feasibility Test (DAFT / DAFT-2)"),
+    "daft-2": ("DAFT", "PSI-47", "Dust and Aerosol Measurement Feasibility Test (DAFT / DAFT-2)"),
+    "daft 2": ("DAFT", "PSI-47", "Dust and Aerosol Measurement Feasibility Test (DAFT / DAFT-2)"),
+
+    "115": ("SAME-Sim", "PSI-115", "Simulation of Smoke Generation in Micro-Gravity using SAME Data"),
+    "psi-115": ("SAME-Sim", "PSI-115", "Simulation of Smoke Generation in Micro-Gravity using SAME Data"),
+    "psi 115": ("SAME-Sim", "PSI-115", "Simulation of Smoke Generation in Micro-Gravity using SAME Data")
 }
 
 SPANISH_SPOKEN_NUMBERS = {
     "ciento cincuenta y nueve": "159",
     "ciento cincuenta y ocho": "158",
+    "ciento cuarenta y dos": "142",
+    "ciento diecisiete": "117",
+    "ciento quince": "115",
+    "ciento siete": "107",
+    "ciento seis": "106",
     "ciento dos": "102",
     "ciento uno": "101",
+    "ciento": "100",
+    "cien": "100",
     "noventa y nueve": "99",
+    "noventa y ocho": "98",
     "sesenta y nueve": "69",
     "sesenta y ocho": "68",
+    "sesenta y dos": "62",
+    "sesenta": "60",
+    "cuarenta y siete": "47",
+    "treinta y nueve": "39",
     "veintiséis": "26",
     "veintiseis": "26",
     "veinticinco": "25",
@@ -334,30 +405,67 @@ DISCIPLINE_PATTERNS = {
 
 
 def detect_user_discipline(text: str) -> Optional[str]:
-    """Identifica el área o disciplina de trabajo/estudio del usuario."""
-    text_lower = text.lower()
+    """Identifica el área o disciplina de trabajo/estudio del usuario SOLO si se declara explícitamente."""
+    if not text:
+        return None
+    text_lower = text.lower().strip()
 
-    # 1. Detección por declaraciones explícitas ("soy de química", "soy estudiante de computación", etc.)
-    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)(?:la\s+)?qu[ií]mic[ao]s?\b", text_lower):
+    # Si es una consulta científica, sobre investigaciones o términos como 'seguridad aeroespacial', NO es autodeclaración
+    text_for_discipline = re.sub(
+        r"\b(?:para\s+la\s+|sobre\s+la\s+|en\s+la\s+|de\s+la\s+)?(?:seguridad|misi[oó]n(?:es)?|sector|industria|ciencia|f[ií]sica|qu[ií]mica)\s+aeroespacial(?:es)?\b",
+        "",
+        text_lower
+    )
+
+    # 1. Detección por declaraciones explícitas ("soy de química", "soy estudiante de computación", "estudio...", etc.)
+    if re.search(r"\b(?:soy\s+(?:de\s+|un[a]?\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+|mi\s+especialidad\s+es\s+|trabajo\s+(?:como|en)\s+)(?:la\s+)?qu[ií]mic[ao]s?\b", text_for_discipline):
         return "Química y Cinética"
-    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)(?:ingenier[ií]a\s+en\s+)?(?:computaci[oó]n|sistemas|inform[aá]tica|software|ia)\b", text_lower):
+    if re.search(r"\b(?:soy\s+(?:de\s+|un[a]?\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+|mi\s+especialidad\s+es\s+|trabajo\s+(?:como|en)\s+)(?:ingenier[ií]a\s+en\s+)?(?:computaci[oó]n|sistemas|inform[aá]tica|software|ia|inteligencia\s+artificial)\b", text_for_discipline):
         return "Ingeniería en Computación / IA"
-    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)(?:ciencia\s+de\s+)?materiales?\b", text_lower):
+    if re.search(r"\b(?:soy\s+(?:de\s+|un[a]?\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+|mi\s+especialidad\s+es\s+|trabajo\s+(?:como|en)\s+)(?:ciencia\s+de\s+)?materiales?\b", text_for_discipline):
         return "Ciencia de Materiales e Ingeniería"
-    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)f[ií]sic[ao]s?\b", text_lower):
+    if re.search(r"\b(?:soy\s+(?:de\s+|un[a]?\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+|mi\s+especialidad\s+es\s+|trabajo\s+(?:como|en)\s+)f[ií]sic[ao]s?\b", text_for_discipline):
         return "Física y Astrofísica"
-    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)(?:docente|profesor[a]?|maestr[ao]|educaci[oó]n)\b", text_lower):
+    if re.search(r"\b(?:soy\s+(?:de\s+|un[a]?\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+|mi\s+especialidad\s+es\s+|trabajo\s+(?:como|en)\s+)(?:docente|profesor[a]?|maestr[ao]|educador[a]?|educaci[oó]n)\b", text_for_discipline):
         return "Docencia y Educación"
-
-    # 2. Búsqueda por prioridades en el diccionario temático
-    for area_name, keywords in DISCIPLINE_PATTERNS.items():
-        for kw in keywords:
-            if re.search(r"\b" + re.escape(kw) + r"\b", text_lower):
-                return area_name
-
-    # 3. Mención de 'investigación' solo si se refiere a sí mismo, no a un proyecto de la NASA
-    if re.search(r"\b(?:hago|en\s+mi|trabajo\s+en)\s+investigaci[oó]n\b", text_lower):
+    if re.search(r"\b(?:soy\s+(?:de\s+|un[a]?\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+|mi\s+especialidad\s+es\s+|trabajo\s+(?:como|en)\s+)(?:ingenier[ií]a\s+)?(?:aeroespacial|aeron[aá]utica|astronautica|astronáutica)\b", text_for_discipline):
+        return "Carrera Profesional / Aeroespacial"
+    if re.search(r"\b(?:soy\s+(?:un[a]?\s+)?|trabajo\s+como\s+)(?:ingenier[ao]|profesional)\b", text_for_discipline):
+        return "Carrera Profesional / Aeroespacial"
+    if re.search(r"\b(?:soy\s+(?:un[a]?\s+)?|estudio\s+en\s+el\s+)(?:estudiante|alumno|alumna|colegio|secundaria|bachillerato|universidad)\b", text_for_discipline):
+        return "Área Estudiantil"
+    if re.search(r"\b(?:soy\s+(?:un[a]?\s+)?|trabajo\s+en\s+)(?:investigador[a]?|posgrado|postgrado|phd|doctorado|maestr[ií]a|tesis)\b", text_for_discipline):
         return "Investigación Científica"
+
+    # Declaraciones aisladas exactas (ej. selecciones directas de onboarding o botones de perfil)
+    EXACT_AREA_NAMES = {
+        "química y cinética": "Química y Cinética",
+        "quimica y cinetica": "Química y Cinética",
+        "química": "Química y Cinética",
+        "quimica": "Química y Cinética",
+        "ingeniería en computación / ia": "Ingeniería en Computación / IA",
+        "computación": "Ingeniería en Computación / IA",
+        "computacion": "Ingeniería en Computación / IA",
+        "ciencia de materiales e ingeniería": "Ciencia de Materiales e Ingeniería",
+        "ciencia de materiales": "Ciencia de Materiales e Ingeniería",
+        "materiales": "Ciencia de Materiales e Ingeniería",
+        "física y astrofísica": "Física y Astrofísica",
+        "fisica y astrofisica": "Física y Astrofísica",
+        "física": "Física y Astrofísica",
+        "fisica": "Física y Astrofísica",
+        "docencia y educación": "Docencia y Educación",
+        "docencia": "Docencia y Educación",
+        "educación": "Docencia y Educación",
+        "carrera profesional / aeroespacial": "Carrera Profesional / Aeroespacial",
+        "aeroespacial": "Carrera Profesional / Aeroespacial",
+        "ingeniería aeroespacial": "Carrera Profesional / Aeroespacial",
+        "investigación científica": "Investigación Científica",
+        "investigación": "Investigación Científica",
+        "área estudiantil": "Área Estudiantil",
+        "estudiante": "Área Estudiantil",
+    }
+    if text_lower in EXACT_AREA_NAMES:
+        return EXACT_AREA_NAMES[text_lower]
 
     return None
 
@@ -1001,6 +1109,10 @@ def extract_conditions_from_text(
             detected_investigation = inv_name
             detected_psi_id = psi_code
             items.append(ConditionItem(variable="investigation", value=f"{inv_name} ({psi_code})", source="user"))
+        else:
+            detected_investigation = f"PSI-{num}"
+            detected_psi_id = f"PSI-{num}"
+            items.append(ConditionItem(variable="investigation", value=f"PSI-{num}", source="user"))
 
     if not detected_investigation:
         sorted_projects = sorted(

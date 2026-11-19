@@ -292,9 +292,9 @@ export default function InvestigationsView() {
   };
 
   const handleAskCurie = (inv) => {
-    const prompt = `Cuéntame sobre la investigación ${inv.id} (${inv.name}) de la NASA y cuáles son sus hallazgos clave para la seguridad aeroespacial.`;
+    const prompt = `Cuéntame sobre la investigación ${inv.id} (${inv.name}) de la NASA y cuáles son sus hallazgos clave para la seguridad en misiones espaciales.`;
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt } }));
+      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt, preserveCatalog: true } }));
     }
   };
 

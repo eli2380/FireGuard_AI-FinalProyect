@@ -139,38 +139,52 @@ def resolve_persona_from_area(
 ) -> UserPersona:
     """
     Resuelve el perfil (UserPersona) adecuado basándose en:
-    1. Las 4 modalidades requeridas: docencia, estudiantil, carrera, investigación.
-    2. Especialidades técnicas: química, física, computación/matemáticas, aeroespacial.
-    3. Rol explícito y texto libre de la consulta.
+    1. user_area o user_role declarados explícitamente.
+    2. Declaraciones explícitas en primera persona dentro de question_text ("soy profesor", "estudio química").
+    3. Si no hay autodeclaración personal, Margaret asume su rol estándar de Asistente Científica y Mentora de la NASA.
     """
-    combined_text = f"{user_area or ''} {user_role or ''} {question_text or ''}".lower()
+    declared_area = user_area or ""
+    declared_role = user_role or ""
+
+    # Si no hay área ni rol explícito, comprobar si el usuario hizo una autodeclaración explícita en su mensaje
+    if not declared_area and question_text:
+        # Solo inferir si hay autodeclaración en primera persona ("soy...", "estudio...", "mi carrera es...")
+        if re.search(r"\b(?:soy\s+|estudio\s+|mi\s+carrera\s+es|mi\s+campo\s+es|mi\s+especialidad\s+es|trabajo\s+(?:como|en))\b", question_text.lower()):
+            from app.bot.condition_extractor import detect_user_discipline
+            inferred = detect_user_discipline(question_text)
+            if inferred:
+                declared_area = inferred
+
+    target_text = f"{declared_area} {declared_role}".lower().strip()
+    if not target_text:
+        return UserPersona.STEM_STUDENT
 
     # 1. Docencia / Profesor / Maestro / Educador
-    if re.search(r"\b(docencia|docente|profesor|profesora|maestro|maestra|enseñanza|educador|educadora|educacion|educación|clases|aula|didactica|didáctica|pedagogia|pedagogía)\b", combined_text) or user_role == "teacher":
+    if re.search(r"\b(docencia|docente|profesor|profesora|maestro|maestra|enseñanza|educador|educadora|educacion|educación|clases|aula|didactica|didáctica|pedagogia|pedagogía)\b", target_text) or declared_role == "teacher":
         return UserPersona.TEACHER
 
     # 2. Investigación / Posgrado / PhD / Científico / Tesis
-    if re.search(r"\b(investigador|investigadora|investigacion|investigación|posgrado|postgrado|phd|doctorado|maestria|maestría|tesis|paper|papers|cientifico|científico)\b", combined_text) or user_role == "researcher":
+    if re.search(r"\b(investigador|investigadora|posgrado|postgrado|phd|doctorado|maestria|maestría|tesis|paper|papers|cientifico|científico)\b", target_text) or declared_role == "researcher":
         return UserPersona.RESEARCHER
 
     # 3. Química / Ingeniería Química / Materiales
-    if re.search(r"\b(quimica|química|quimico|químico|chemistry|polimero|polímero|polymers|reactividad|cinetica|cinética|pirólisis|pirolisis|radicales|flamas frias|llamas frias)\b", combined_text):
+    if re.search(r"\b(quimica|química|quimico|químico|chemistry|polimero|polímero|polymers|reactividad|cinetica|cinética|pirólisis|pirolisis|materiales)\b", target_text):
         return UserPersona.CHEMIST
 
     # 4. Física / Astrofísica / Termodinámica
-    if re.search(r"\b(fisica|física|fisico|físico|physics|astrofisica|astrofísica|termodinamica|termodinámica|boyamiento|grashof|damkohler|damköhler|plasma)\b", combined_text):
+    if re.search(r"\b(fisica|física|fisico|físico|physics|astrofisica|astrofísica|termodinamica|termodinámica)\b", target_text):
         return UserPersona.PHYSICIST
 
     # 5. Computación / Sistemas / Software / IA / Matemáticas / Datos
-    if re.search(r"\b(computacion|computación|sistemas|software|informatica|informática|ai|inteligencia artificial|machine learning|datos|programacion|programación|matematicas|matemáticas|algoritmos|pinn|pinns)\b", combined_text):
+    if re.search(r"\b(computacion|computación|sistemas|software|informatica|informática|ai|inteligencia artificial|machine learning|datos|programacion|programación|matematicas|matemáticas)\b", target_text):
         return UserPersona.MATHEMATICIAN
 
     # 6. Área Estudiantil / Colegios / Grados iniciales
-    if re.search(r"\b(estudiante|estudiantil|estudiando|colegio|secundaria|bachillerato|preparatoria|escuela|alumno|alumna|universitario)\b", combined_text) or user_role == "student":
+    if re.search(r"\b(estudiante|estudiantil|estudiando|colegio|secundaria|bachillerato|preparatoria|escuela|alumno|alumna|universitario)\b", target_text) or declared_role == "student":
         return UserPersona.STEM_STUDENT
 
     # 7. Carrera Profesional / Ingeniería / Industria / Aeroespacial
-    if re.search(r"\b(carrera|profesional|ingeniero|ingeniera|ingenieria|ingeniería|aeroespacial|aerospace|aeronautica|aeronáutica|eclss|propulsion|propulsión|astronautica|astronáutica|nave|industria|trabajo)\b", combined_text) or user_role == "professional":
+    if re.search(r"\b(carrera|profesional|ingeniero|ingeniera|ingenieria|ingeniería|aeroespacial|aerospace|aeronautica|aeronáutica|astronautica|astronáutica)\b", target_text) or declared_role == "professional":
         return UserPersona.AEROSPACE_ENGINEER
 
     # Por defecto, modo divulgación y aprendizaje pedagógico

@@ -14,9 +14,9 @@ canvas{position:fixed;inset:0;z-index:1;display:block;width:100%;height:100%;tou
 #top{top:env(safe-area-inset-top,0px)}#bot{bottom:env(safe-area-inset-bottom,0px)}
 button{background:var(--pn);color:var(--fg);border:1px solid var(--bd);border-radius:20px;padding:8px 14px;font-size:14px;cursor:pointer;backdrop-filter:blur(6px)}
 button.on{background:var(--ac);color:#1a0d02;border-color:var(--ac);font-weight:600}
-#prev{position:fixed;z-index:90;top:16px;right:16px;width:190px;height:142px;border:2px solid #00f0ff;border-radius:12px;overflow:hidden;display:none;background:#050b18;box-shadow:0 8px 32px rgba(0,0,0,0.7),0 0 16px rgba(0,240,255,0.35)}
+#prev{position:fixed;z-index:90;top:16px;right:16px;width:190px;height:142px;border:2px solid #00f0ff;border-radius:12px;overflow:hidden;display:none;background:#050b18;box-shadow:0 8px 32px rgba(0,0,0,0.7),0 0 16px rgba(0,240,255,0.35);transform:translateZ(0);will-change:transform}
 #prev.ar{inset:0;width:100%;height:100%;border:0;border-radius:0;z-index:0;box-shadow:none}
-#prev video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#prev video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1) translateZ(0);will-change:transform}
 #prev .p-badge{position:absolute;top:6px;left:8px;font-size:10px;font-weight:700;color:#00f0ff;background:rgba(0,0,0,0.7);padding:2px 7px;border-radius:5px;letter-spacing:0.5px;pointer-events:none}
 #hud{position:fixed;left:16px;bottom:16px;z-index:90;padding:8px 14px;border-radius:10px;background:rgba(6,12,24,0.88);border:1px solid rgba(0,240,255,0.35);color:#fff;font:12px system-ui,sans-serif;backdrop-filter:blur(8px);display:none;box-shadow:0 4px 20px rgba(0,0,0,0.6)}
 #hint{position:fixed;z-index:3;left:12px;bottom:70px;font-size:12px;opacity:.7;max-width:200px}
@@ -279,127 +279,158 @@ cv.addEventListener('pointerup',()=>drag=false);
 cv.addEventListener('pointermove',e=>{if(!drag||ar)return;V.tt-=(e.clientX-lx)*.006;V.tp=Math.min(1.62,Math.max(.08,V.tp-(e.clientY-ly)*.005));lx=e.clientX;ly=e.clientY;document.querySelectorAll('#bot button[data-v]').forEach(b=>b.classList.remove('on'))});
 cv.addEventListener('wheel',e=>{e.preventDefault();if(ar)return;V.tr=Math.min(24,Math.max(3.2,V.tr*(1+e.deltaY*.001)))},{passive:false});
 
-/* mano: movimiento + color de piel en imagen de 80x60 */
+/* ===== Seguimiento de mano ultrarrápido y desacoplado (64x48 a 60 FPS garantizados) ===== */
 const vid=document.getElementById('vid'),prev=document.getElementById('prev');
-const pc=document.createElement('canvas');pc.width=80;pc.height=60;const px=pc.getContext('2d',{willReadFrequently:true});
-let ar=false,hand=false,stream=null,pl=new Float32Array(4800),fr=0;
+const TW=64,TH=48,TN=TW*TH;
+const tc=document.createElement('canvas');tc.width=TW;tc.height=TH;
+const tcx=tc.getContext('2d',{willReadFrequently:true});
+const prevLum=new Uint8Array(TN);
+let ar=false,hand=false,stream=null,visionBusy=false,visionTimer=null;
+const HS={have:false,x:32,y:24,ref:1,roll:0,troll:0,sz:1,tsz:1,cool:0};
+const HT={lost:0,o:.5,lastO:.5};
+const hud=document.createElement('div');hud.style.cssText='position:fixed;left:10px;bottom:70px;z-index:3;padding:6px 12px;border-radius:8px;background:rgba(4,10,22,.75);border:1px solid rgba(0,240,255,.3);color:#fff;font:12px system-ui,sans-serif;display:none;backdrop-filter:blur(6px)';document.body.appendChild(hud);
+
+function isSkinRGB(r,g,b){
+ if(r<45||g<28||b<18||r<=g||r<=b)return false;
+ const cb=128-.1687*r-.3313*g+.5*b,cr=128+.5*r-.4187*g-.0813*b;
+ return(cb>=72&&cb<=134&&cr>=128&&cr<=178);
+}
+
+function runFastVision(){
+ if(!hand||vid.readyState<2||visionBusy)return;
+ visionBusy=true;
+ try{
+  tcx.drawImage(vid,0,0,TW,TH);
+  const d=tcx.getImageData(0,0,TW,TH).data;
+  let motCount=0,motX=0,motY=0,skinCount=0,skinX=0,skinY=0;
+  for(let i=0;i<TN;i++){
+   const o=i<<2,r=d[o],g=d[o+1],b=d[o+2],l=(r*77+g*150+b*29)>>8;
+   const dl=Math.abs(l-prevLum[i]);prevLum[i]=l;
+   if(isSkinRGB(r,g,b)){
+    const x=i%TW,y=(i/TW)|0;
+    skinCount++;skinX+=x;skinY+=y;
+    if(dl>10){motCount++;motX+=x;motY+=y;}
+   }
+  }
+  let seedX=32,seedY=24,haveSeed=false;
+  if(motCount>=10){seedX=motX/motCount;seedY=motY/motCount;haveSeed=true;}
+  else if(HS.have){seedX=HS.x;seedY=HS.y;haveSeed=true;}
+  else if(skinCount>=20){seedX=skinX/skinCount;seedY=skinY/skinCount;haveSeed=true;}
+
+  if(haveSeed){
+   const r0=20,r0Sq=r0*r0;
+   const xMin=Math.max(0,(seedX-r0)|0),xMax=Math.min(TW-1,(seedX+r0)|0);
+   const yMin=Math.max(0,(seedY-r0)|0),yMax=Math.min(TH-1,(seedY+r0)|0);
+   let hCount=0,hSumX=0,hSumY=0;
+   for(let y=yMin;y<=yMax;y++){
+    const row=y*TW;
+    for(let x=xMin;x<=xMax;x++){
+     const o=(row+x)<<2;
+     if(isSkinRGB(d[o],d[o+1],d[o+2])){
+      const dx=x-seedX,dy=y-seedY;
+      if(dx*dx+dy*dy<=r0Sq){hCount++;hSumX+=x;hSumY+=y;}
+     }
+    }
+   }
+   if(hCount>=16){
+    const curX=hSumX/hCount,curY=hSumY/hCount;
+    let mu20=0,mu02=0,mu11=0,maxDistSq=0;
+    for(let y=yMin;y<=yMax;y++){
+     const row=y*TW;
+     for(let x=xMin;x<=xMax;x++){
+      const o=(row+x)<<2;
+      if(isSkinRGB(d[o],d[o+1],d[o+2])){
+       const dx=x-curX,dy=y-curY,d2=dx*dx+dy*dy;
+       if(d2<=r0Sq){
+        mu20+=dx*dx;mu02+=dy*dy;mu11+=dx*dy;
+        if(d2>maxDistSq)maxDistSq=d2;
+       }
+      }
+     }
+    }
+    HS.have=true;HT.lost=0;
+    HS.x=HS.x*.3+curX*.7;HS.y=HS.y*.3+curY*.7;
+    HS.troll=0.5*Math.atan2(2.0*mu11,mu20-mu02);
+    const maxR=Math.sqrt(maxDistSq);
+    const spread=Math.sqrt((mu20+mu02)/hCount);
+    const openMetric=Math.max((spread-4.2)/3.2,(maxR-6.2)/7.2);
+    const openPct=Math.min(1.0,Math.max(0.0,openMetric));
+    HT.o=HT.o*.4+openPct*.6;
+
+    let targetScale=1.0;
+    if(HT.o<0.20){targetScale=0.001;}
+    else if(HT.o<0.45){targetScale=0.04+((HT.o-0.20)/0.25)*0.56;}
+    else if(HT.o>0.60){targetScale=1.15+Math.min(1.25,((HT.o-0.60)/0.40)*1.25);}
+    else{targetScale=0.60+((HT.o-0.45)/0.15)*0.55;}
+    HS.tsz=targetScale;
+
+    const nx=1-HS.x/TW,Y0=HS.y/TH;
+    if(ar){
+     const va=(vid.videoWidth||4)/(vid.videoHeight||3),sa=innerWidth/innerHeight;
+     let X=nx,Y=Y0;
+     if(sa>va)Y=.5+(Y-.5)*sa/va;else X=.5+(X-.5)*va/sa;
+     const hh=11*Math.tan(.4363),hw=hh*cam.aspect,hy=2+(.5-Y)*2*hh;
+     P.tx=(X-.5)*2*hw;P.ty=hy-(cfg.sph>.9?cfg.H*S*.5:.5)-(cfg.lift||0);
+    }else{
+     P.tx=(nx-.5)*2*3.8;P.ty=Math.max(-0.2,(.5-Y0)*5.0);
+    }
+
+    let gest='Fuego estable';
+    if(HT.o<0.20)gest='✊ Puño cerrado: Fuego sofocado / apagado';
+    else if(HT.o>0.60)gest='🔥 Mano extendida: ¡Fuego avivado al máximo!';
+    else if(HT.o<0.45)gest='🤏 Cerrando mano: Fuego disminuyendo';
+    hud.style.display='block';
+    hud.innerHTML='<b>'+gest+'</b><br>Apertura: '+Math.round(HT.o*100)+'%'+(Math.abs(HS.troll)>.35?' · Inclinada':'');
+    try{parent.postMessage({fgSim:'handInfo',detected:true,gesture:gest,openPct:Math.round(HT.o*100),fingers:(HT.o>.6?5:(HT.o>.3?2:0))},'*')}catch(e){}
+
+    const now=performance.now();
+    if(now>HS.cool&&HT.o>.78&&HT.lastO<.26){launch();HS.cool=now+1300;}
+    HT.lastO=HT.lastO*.7+HT.o*.3;
+   }else{
+    if(++HT.lost>10){HS.have=false;hud.innerHTML='🔍 <i>Buscando tu mano… muéstrala frente a la cámara</i>';}
+   }
+  }else{
+   if(++HT.lost>10){HS.have=false;hud.innerHTML='🔍 <i>Buscando tu mano… muéstrala frente a la cámara</i>';}
+  }
+ }catch(err){}
+ finally{visionBusy=false;}
+}
+
+function scheduleVisionLoop(){
+ if(!hand)return;
+ if('requestVideoFrameCallback' in vid){
+  vid.requestVideoFrameCallback(()=>{runFastVision();scheduleVisionLoop();});
+ }else{
+  visionTimer=setTimeout(()=>{runFastVision();scheduleVisionLoop();},30);
+ }
+}
+
 hb.onclick=async()=>{
  if(hand){
-  hand=false;stream&&stream.getTracks().forEach(t=>t.stop());prev.style.display='none';
+  hand=false;if(visionTimer){clearTimeout(visionTimer);visionTimer=null;}
+  stream&&stream.getTracks().forEach(t=>t.stop());prev.style.display='none';
   HS.have=false;HS.ref=1;HS.tsz=1;HS.troll=0;P.tx=0;P.ty=0;
-  arb.style.display='none';hud.style.display='none';SK.n=0;HT.lost=0;
+  arb.style.display='none';hud.style.display='none';HT.lost=0;
   hb.textContent='Controlar con la mano';hb.classList.remove('on');
   try{parent.postMessage({fgSim:'handActive',active:false},'*')}catch(e){}
   return;
  }
  try{
-  stream=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720,facingMode:'user'}});
+  stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30},facingMode:'user'}});
   vid.srcObject=stream;await vid.play();
   prev.style.display='block';hand=true;
   arb.style.display='';hb.textContent='Detener mano';hb.classList.add('on');
+  scheduleVisionLoop();
   try{parent.postMessage({fgSim:'handActive',active:true},'*')}catch(e){}
- }
- catch(e){
+ }catch(e){
   alert('No se pudo acceder a la cámara: '+(e.message||e));
   try{parent.postMessage({fgSim:'handActive',active:false,error:e.message||String(e)},'*')}catch(e){}
  }
 };
+
 function setAR(v){ar=v;gfx.style.display=v?'block':'none';prev.classList.toggle('ar',v);arb.textContent=v?'Poner fondo':'Quitar fondo';for(const k in worlds)worlds[k].g.visible=!v&&k===cur;scene.background=v?null:new THREE.Color(cfg.bg);scene.fog=v?null:cfg.fog();ember.visible=!v&&!!cfg.ember;document.getElementById('hint').style.display=v?'none':'';if(v){V.tt=V.theta=0;V.tp=V.phi=1.5708;V.tr=V.r=11;P.tx=0;P.ty=.3}else setView('front')}
-const HS={have:false,x:40,y:30,ref:1,a:0,roll:0,troll:0,sz:1,tsz:1,hist:[],cool:0};
 const gfx=document.createElement('div');gfx.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:0;mix-blend-mode:screen;display:none';document.body.appendChild(gfx);
 function glowFx(){if(!ar)return;const sz=HS.sz,v=new THREE.Vector3(fg.position.x+Math.sin(HS.roll)*cfg.H*S*.4*sz,fg.position.y+Math.cos(HS.roll)*cfg.H*S*.4*sz,0).project(cam),A=Math.min(.55,.12+.4*sz*(.9+.1*flick)),c=cfg.blue?'120,160,255':'255,140,40';gfx.style.background='radial-gradient(circle at '+((v.x+1)*50)+'% '+((1-v.y)*50)+'%,rgba('+c+','+A+') 0,rgba('+c+','+A*.4+') 16%,rgba(0,0,0,0) 46%)'}
-/* ===== Seguimiento de mano v2: palma, dedos, direccion y apertura (optimizado 80x60 a 60 FPS) ===== */
-const TW=80,TH=60,TN=TW*TH,NB=32;
-const tc=document.createElement('canvas');tc.width=TW;tc.height=TH;const tcx=tc.getContext('2d',{willReadFrequently:true});
-const tpl=new Float32Array(TN),tsk=new Uint8Array(TN),tcl=new Uint8Array(TN),tmv=new Uint8Array(TN),tlb=new Int16Array(TN),tdt=new Float32Array(TN),tstk=new Int32Array(TN);
-const SK={n:0,cb:105,cr:150,scb:7,scr:7},HT={lost:0,rad:8,o:.5,fing:0,hist:[]};let TD=null;
-const hud=document.createElement('div');hud.style.cssText='position:fixed;left:10px;bottom:70px;z-index:3;padding:6px 10px;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;font:12px system-ui,sans-serif;display:none';document.body.appendChild(hud);
-function skinAt(d,o){const r=d[o],g=d[o+1],b=d[o+2],l=.299*r+.587*g+.114*b;if(l<35||l>253)return 0;
- const cb=128-.1687*r-.3313*g+.5*b,cr=128+.5*r-.4187*g-.0813*b;
- if(!(cb>74&&cb<131&&cr>130&&cr<177&&r>g&&r>45))return 0;
- if(SK.n>150)return(Math.abs(cb-SK.cb)<Math.max(9,2.6*SK.scb)&&Math.abs(cr-SK.cr)<Math.max(9,2.6*SK.scr))?1:0;return 1}
-function analyze(b,cx0,cy0,track){
- const Rr=track?Math.max(18,HT.rad*3.8):1e9,x0=b.x0,x1=b.x1,y0=b.y0,y1=b.y1,id=b.id;let cnt=0;
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*TW+x;let m=tlb[i]===id;if(m&&track){const dx=x-cx0,dy=y-cy0;if(dx*dx+dy*dy>Rr*Rr)m=false}tdt[i]=m?1e3:0;if(m)cnt++}
- if(cnt<25)return null;
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*TW+x;if(!tdt[i])continue;
-  tdt[i]=Math.min(tdt[i],(x>x0?tdt[i-1]:0)+1,(y>y0?tdt[i-TW]:0)+1,(x>x0&&y>y0?tdt[i-TW-1]:0)+1.414,(x<x1&&y>y0?tdt[i-TW+1]:0)+1.414)}
- let mx=0;
- for(let y=y1;y>=y0;y--)for(let x=x1;x>=x0;x--){const i=y*TW+x;if(!tdt[i])continue;
-  tdt[i]=Math.min(tdt[i],(x<x1?tdt[i+1]:0)+1,(y<y1?tdt[i+TW]:0)+1,(x<x1&&y<y1?tdt[i+TW+1]:0)+1.414,(x>x0&&y<y1?tdt[i+TW-1]:0)+1.414);if(tdt[i]>mx)mx=tdt[i]}
- let px=0,py=0,pw=0;
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const v=tdt[y*TW+x];if(v>=.8*mx){px+=x;py+=y;pw++}}
- px/=pw;py/=pw;const rp=Math.max(2,mx),ext=new Float32Array(NB),brd=new Uint8Array(NB);
- let sc=0,sb=0,sb2=0,sr=0,sr2=0;
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(!tdt[y*TW+x])continue;const dx=x-px,dy=y-py,r=Math.hypot(dx,dy),bi=(((Math.atan2(dy,dx)/6.28319+1)%1)*NB)|0;
-  if(r>ext[bi])ext[bi]=r;if(r>1.5*rp&&(x<=1||y<=1||x>=TW-2||y>=TH-2))brd[bi]=1;
-  if(r<.8*rp&&TD){const o=(y*TW+x)*4,R_=TD[o],G=TD[o+1],B_=TD[o+2],cb=128-.1687*R_-.3313*G+.5*B_,cr=128+.5*R_-.4187*G-.0813*B_;sc++;sb+=cb;sb2+=cb*cb;sr+=cr;sr2+=cr*cr}}
- let wb=-1,wv=0;for(let k=0;k<NB;k++){const e=ext[k];if(e>wv&&((brd[k]&&e>2.1*rp)||e>3.1*rp)){wv=e;wb=k}}
- const isW=k=>wb>=0&&Math.min((k-wb+NB)%NB,(wb-k+NB)%NB)<=4;
- let ar=0,E=0,mvx=0,mvy=0;
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(!tdt[y*TW+x])continue;const dx=x-px,dy=y-py,r=Math.hypot(dx,dy),bi=(((Math.atan2(dy,dx)/6.28319+1)%1)*NB)|0;if(isW(bi)&&r>1.3*rp)continue;ar++;if(r>E)E=r;if(r>1.25*rp){const w=r-1.25*rp;mvx+=dx/r*w;mvy+=dy/r*w}}
- const q=E/rp,q2=ar/(Math.PI*rp*rp),s=new Float32Array(NB);
- for(let k=0;k<NB;k++)s[k]=isW(k)?0:(ext[(k+NB-1)%NB]+2*ext[k]+ext[(k+1)%NB])/4;
- let pk=[];for(let k=0;k<NB;k++){const v=s[k];if(v<1.6*rp)continue;let ok=true;for(let j=-2;j<=2;j++)if(j&&s[(k+j+NB)%NB]>v)ok=false;if(ok)pk.push({k,v})}
- pk.sort((a,b2)=>b2.v-a.v);const kp=[];for(const p of pk){if(kp.every(o=>Math.min((p.k-o.k+NB)%NB,(o.k-p.k+NB)%NB)>=2)&&kp.length<5)kp.push(p)}
- let vx=0,vy=0;
- if(kp.length){vx=mvx;vy=mvy}
- else if(wb>=0){const a=(wb+.5)/NB*6.28319;vx=-Math.cos(a);vy=-Math.sin(a)}
- const dir=(Math.abs(vx)+Math.abs(vy)>1e-3)?Math.atan2(-vx,-vy):null;
- const o=Math.min(1,Math.max(0,.5*(q-1.55)/1+.5*(q2-1.3)/1.1));
- let col=null;if(sc>20){const mb=sb/sc,mr=sr/sc;col={cb:mb,cr:mr,scb:Math.sqrt(Math.max(1,sb2/sc-mb*mb)),scr:Math.sqrt(Math.max(1,sr2/sc-mr*mr)),k:sc}}
- return{px,py,rp,q,q2,o,fing:kp.length,dir,col}}
-function readHand2(){
- tcx.drawImage(vid,0,0,TW,TH);TD=tcx.getImageData(0,0,TW,TH).data;const d=TD;
- for(let i=0;i<TN;i++){const o=i*4,l=.299*d[o]+.587*d[o+1]+.114*d[o+2];tsk[i]=skinAt(d,o);tmv[i]=Math.abs(l-tpl[i])>16?1:0;tpl[i]=l}
- for(let y=1;y<TH-1;y++)for(let x=1;x<TW-1;x++){const i=y*TW+x;tcl[i]=(tsk[i-TW-1]+tsk[i-TW]+tsk[i-TW+1]+tsk[i-1]+tsk[i]+tsk[i+1]+tsk[i+TW-1]+tsk[i+TW]+tsk[i+TW+1])>=5?1:0}
- tlb.fill(0);const B=[];let id=0;
- for(let s=0;s<TN;s++){if(!tcl[s]||tlb[s])continue;if(id>=400)break;id++;let sp=0,a=0,sx=0,sy=0,mv=0,x0=TW,x1=0,y0=TH,y1=0;tstk[sp++]=s;tlb[s]=id;
-  while(sp){const i=tstk[--sp],x=i%TW,y=(i/TW)|0;a++;sx+=x;sy+=y;mv+=tmv[i];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
-   if(x>0&&tcl[i-1]&&!tlb[i-1]){tlb[i-1]=id;tstk[sp++]=i-1}
-   if(x<TW-1&&tcl[i+1]&&!tlb[i+1]){tlb[i+1]=id;tstk[sp++]=i+1}
-   if(y>0&&tcl[i-TW]&&!tlb[i-TW]){tlb[i-TW]=id;tstk[sp++]=i-TW}
-   if(y<TH-1&&tcl[i+TW]&&!tlb[i+TW]){tlb[i+TW]=id;tstk[sp++]=i+TW}}
-  B[id]={id,a,cx:sx/a,cy:sy/a,mv,x0,x1,y0,y1}}
- const L=B.filter(b=>b&&b.a>=25);let sh=null,pick=null;
- if(HS.have){const R_=Math.max(10,HT.rad*2.2)|0,cx=Math.round(HS.x),cy=Math.round(HS.y);let bd=1e9,bid=0;
-  for(let y=Math.max(0,cy-R_);y<=Math.min(TH-1,cy+R_);y++)for(let x=Math.max(0,cx-R_);x<=Math.min(TW-1,cx+R_);x++){const l=tlb[y*TW+x];if(l&&B[l].a>=25){const dd=(x-cx)*(x-cx)+(y-cy)*(y-cy);if(dd<bd){bd=dd;bid=l}}}
-  if(bid){pick=B[bid];sh=analyze(pick,HS.x,HS.y,true)}
-  if(sh)HT.lost=0;else if(++HT.lost>12)HS.have=false}
- if(!HS.have){HT.lost++;if(HT.lost===46)SK.n=0;let bs=-1;
-  for(const b of L.slice().sort((p,q)=>q.a-p.a).slice(0,4)){const s2=analyze(b,b.cx,b.cy,false);if(!s2)continue;
-   const face=b.a>.07*TN&&s2.q<1.9&&s2.fing<2,hl=(s2.fing>=2&&s2.q>2.1)||(b.mv>=Math.max(14,.12*b.a)&&b.a<.1*TN&&!face);
-   if(hl){const sc=s2.fing*10+b.mv-(face?999:0);if(sc>bs){bs=sc;sh=s2}}}
-  if(sh){HS.have=true;HT.lost=0;HS.x=sh.px;HS.y=sh.py;HT.rad=sh.rp;HT.hist.length=0}}
- if(sh){HS.x=HS.x*.4+sh.px*.6;HS.y=HS.y*.4+sh.py*.6;HT.rad=HT.rad*.8+sh.rp*.2;HT.fing=sh.fing;
-  HT.o=HT.o*.5+sh.o*.5;
-  let targetScale=1.0;
-  if(HT.o<0.22){targetScale=0.001}
-  else if(HT.o<0.45){targetScale=0.04+((HT.o-0.22)/0.23)*0.56}
-  else if(HT.o>0.60){targetScale=1.1+Math.min(1.3,((HT.o-0.60)/0.35)*1.3)}
-  else{targetScale=0.6+((HT.o-0.45)/0.15)*0.5}
-  HS.tsz=targetScale;
-  if(sh.dir!==null)HS.troll=sh.dir;
-  if(sh.col){const c=sh.col;if(SK.n<150){SK.cb=c.cb;SK.cr=c.cr;SK.scb=c.scb;SK.scr=c.scr;SK.n=c.k}else{SK.cb=SK.cb*.92+c.cb*.08;SK.cr=SK.cr*.92+c.cr*.08;SK.scb=SK.scb*.92+c.scb*.08;SK.scr=SK.scr*.92+c.scr*.08;SK.n=Math.min(5000,SK.n+c.k)}}
-  const now=performance.now();HT.hist.push([now,HT.o,sh.rp]);while(HT.hist.length&&now-HT.hist[0][0]>450)HT.hist.shift();
-  if(now>HS.cool&&HT.hist.length>=3){const mo=Math.min(...HT.hist.map(h=>h[1])),mr=Math.min(...HT.hist.map(h=>h[2]));
-   if((HT.o>.7&&mo<.3)||(sh.rp>mr*1.6&&sh.rp>5)){launch();HS.cool=now+1300;HT.hist.length=0}}}
- hud.style.display='block';
- if(HS.have){const nx=1-HS.x/TW,Y0=HS.y/TH;
-  if(ar){const va=(vid.videoWidth||4)/(vid.videoHeight||3),sa=innerWidth/innerHeight;let X=nx,Y=Y0;if(sa>va)Y=.5+(Y-.5)*sa/va;else X=.5+(X-.5)*va/sa;const hh=11*Math.tan(.4363),hw=hh*cam.aspect,hy=2+(.5-Y)*2*hh;P.tx=(X-.5)*2*hw;P.ty=hy-(cfg.sph>.9?cfg.H*S*.5:.5)-(cfg.lift||0)}
-  else{P.tx=(nx-.5)*2*3.6;P.ty=Math.max(-0.2,(.5-Y0)*4.8)}
-  let gest='Fuego estable';
-  if(HT.o<0.22)gest='✊ Puño cerrado: Fuego sofocado / apagado';
-  else if(HT.o>0.60)gest='🔥 Mano extendida: ¡Fuego avivado al máximo!';
-  else if(HT.o<0.45)gest='🤏 Cerrando mano: Fuego disminuyendo';
-  hud.innerHTML='<b>'+gest+'</b><br>Dedos: '+HT.fing+' · Apertura: '+Math.round(HT.o*100)+'%'+(HT.lost?' (reubicando…)':'');
-  if(fr%4===0){try{parent.postMessage({fgSim:'handInfo',detected:true,gesture:gest,openPct:Math.round(HT.o*100),fingers:HT.fing},'*')}catch(e){}}
- }
- else{
-  hud.innerHTML='🔍 <i>Buscando tu mano… muéstrala frente a la cámara</i>';
-  if(fr%8===0){try{parent.postMessage({fgSim:'handInfo',detected:false,gesture:'Buscando mano en el encuadre…',openPct:0,fingers:0},'*')}catch(e){}}
- }
-}
 
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();setWorld('earth');setView('front');
@@ -408,11 +439,10 @@ let last=performance.now(),flick=1;
 function loop(now){requestAnimationFrame(loop);
  if(window.__paused){last=now;return}
  const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
- if(hand&&(fr++%3===0)&&vid.readyState>=2)readHand2();
  const ox=P.x,oy=P.y;P.x+=(P.tx-P.x)*.18;P.y+=(P.ty-P.y)*.18;
  P.vx+=(((P.x-ox)/Math.max(dt,.001))-P.vx)*.20;P.vy+=(((P.y-oy)/Math.max(dt,.001))-P.vy)*.20;
  const lx=Math.max(-.9,Math.min(.9,(P.vx*Math.cos(HS.roll)-P.vy*Math.sin(HS.roll))*.12)),ly=Math.max(-.6,Math.min(.6,P.vy*.12));
- {let dr=HS.troll-HS.roll;dr=Math.atan2(Math.sin(dr),Math.cos(dr));HS.roll+=dr*.16;HS.roll=Math.atan2(Math.sin(HS.roll),Math.cos(HS.roll));fm.rotation.z=-HS.roll*(ar?1:0)}
+ {let dr=HS.troll-HS.roll;dr=Math.atan2(Math.sin(dr),Math.cos(dr));HS.roll+=dr*.16;HS.roll=Math.atan2(Math.sin(HS.roll),Math.cos(HS.roll));fm.rotation.z=-HS.roll}
  const rotTiltX=Math.sin(HS.roll)*1.2,rotTiltY=(Math.cos(HS.roll)-1.0)*0.7;
  const shake=Math.hypot(P.vx,P.vy);
  let shakeX=0,shakeY=0;

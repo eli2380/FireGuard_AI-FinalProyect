@@ -293,6 +293,7 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
   let experiments = [];
   let explicitInvs = [];
   let pillar = null;
+  let tier = null;
   let count = null;
   let exactCountMode = false;
   let isInvestigationsRequest = false;
@@ -304,12 +305,13 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
     query = typeof arg3 === 'string' ? arg3 : '';
     count = detectedConditions?.requested_count || null;
   } else if (arg1 && typeof arg1 === 'object') {
-    // Invocado como: applyCurieFilterToFrontend({ query, detectedConditions, experiments, investigations, pillar, count, exact_count_mode, is_investigations_request, target_type })
+    // Invocado como: applyCurieFilterToFrontend({ query, detectedConditions, experiments, investigations, pillar, tier, count, exact_count_mode, is_investigations_request, target_type })
     query = arg1.query || '';
     detectedConditions = arg1.detectedConditions || null;
     experiments = arg1.experiments || [];
     explicitInvs = Array.isArray(arg1.investigations) ? arg1.investigations : [];
     pillar = arg1.pillar || null;
+    tier = arg1.tier || arg1.active_filters?.tier || null;
     count = arg1.count || detectedConditions?.requested_count || null;
     exactCountMode = Boolean(arg1.exact_count_mode || arg1.exactCountMode);
     isInvestigationsRequest = Boolean(
@@ -463,6 +465,7 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
     investigations: Array.from(invCodeSet), // Array de strings: ['PSI-101', 'PSI-102', ...]
     investigationDetails: Object.values(investigationMap),
     pillar: pillar || null,
+    tier: tier || null,
     count: isStrictlyInvestigations ? explicitInvs.length : (count || finalExps.length),
     exact_count_mode: exactCountMode || Boolean(count),
     is_investigations_request: isStrictlyInvestigations,

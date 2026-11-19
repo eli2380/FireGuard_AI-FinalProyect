@@ -100,8 +100,14 @@ export default function InvestigationsView() {
       const effectivePillar = active.pillar || active.detectedConditions?.safety_pillar;
       if (effectivePillar) {
         setSelectedPillar(effectivePillar);
+      } else {
+        setSelectedPillar('ALL');
       }
-      setSelectedTier('ALL');
+      if (active.tier) {
+        setSelectedTier(active.tier);
+      } else {
+        setSelectedTier('ALL');
+      }
       setSelectedGravity('ALL');
       setSearchQuery('');
     }
@@ -114,8 +120,14 @@ export default function InvestigationsView() {
         const effectivePillar = data.pillar || data.detectedConditions?.safety_pillar;
         if (effectivePillar) {
           setSelectedPillar(effectivePillar);
+        } else {
+          setSelectedPillar('ALL');
         }
-        setSelectedTier('ALL');
+        if (data.tier) {
+          setSelectedTier(data.tier);
+        } else {
+          setSelectedTier('ALL');
+        }
         setSelectedGravity('ALL');
         setSearchQuery('');
       }
@@ -124,6 +136,7 @@ export default function InvestigationsView() {
     const handleClearFilterEvent = () => {
       setCurieFilter(null);
       setSelectedPillar('ALL');
+      setSelectedTier('ALL');
     };
 
     window.addEventListener('curie:filter-experiments', handleCurieFilterEvent);

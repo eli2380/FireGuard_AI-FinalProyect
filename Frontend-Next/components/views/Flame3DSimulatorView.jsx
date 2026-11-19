@@ -2136,7 +2136,7 @@ export default function Flame3DSimulatorView() {
             onClick={() => {
               const query = `Explícame por qué la llama de ${activeExp?.fuel || physics.profile.name} en ${currentEnv.name} (${currentEnv.gravityLabel}) adopta ese color (${physics.profile.baseColorName}) y comportamiento a ${o2Level}% O2.`;
               if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query } }));
+                window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query, preserveCatalog: true, isConsultation: true } }));
               }
             }}
             style={{

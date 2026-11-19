@@ -349,6 +349,18 @@ export function applyCurieFilterToFrontend(arg1, arg2, arg3) {
   }
 
   const qLower = String(query).toLowerCase();
+  const isConsultation = Boolean(
+    (arg1 && typeof arg1 === 'object' && (arg1.preserveCatalog || arg1.isConsultation)) ||
+    (/\b(analicemos|analizar|expl[ií]came|cu[eé]ntame|h[aá]blame|qu[eé]\s+es|informaci[oó]n|fenomenolog[ií]a|mecanismo\s+de\s+extinci[oó]n|relevancia)\b/i.test(qLower) &&
+      !/\b(mu[eé]str\w*|mostr\w*|dame|listar?|busc\w*|filtr\w*)\b/i.test(qLower)) ||
+    /\b(?:el\s+experimento|el\s+ensayo)\s+[A-Za-z0-9_-]+\b/i.test(qLower)
+  );
+
+  // Si es una consulta directa o análisis sobre un ensayo o investigación, NO alterar ni filtrar el catálogo
+  if (isConsultation) {
+    return;
+  }
+
   const mentionsExperiments = /\b(?:experimento|ensayo|prueba|corrida|caso|trial)s?\b/i.test(qLower);
   const mentionsInvestigations = /\b(?:investiga\w*|estudio\w*|proyecto\w*|pilar)\b/i.test(qLower);
 
@@ -535,6 +547,15 @@ export function shouldShowExperimentsList(query, detectedConditions, uiAction) {
 
   const mentionsExperiments = /\b(?:experimento|ensayo|prueba|corrida|caso|trial)s?\b/i.test(q);
   const mentionsInvestigations = /\b(?:investiga\w*|estudio\w*|proyecto\w*|pilar)\b/i.test(q);
+
+  // Si la consulta es un análisis, explicación o consulta sobre un experimento o investigación concreto, NO mostrar lista de experimentos
+  const isAnalysisOrConsultation = /\b(analicemos|analizar|expl[ií]came|cu[eé]ntame|h[aá]blame|qu[eé]\s+es|fenomenolog[ií]a|mecanismo\s+de\s+extinci[oó]n|relevancia)\b/i.test(q) ||
+    /\b(?:el\s+experimento|el\s+ensayo)\s+[A-Za-z0-9_-]+\b/i.test(q);
+  const mentionsExplicitSearch = /\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|busc\w*|filtr\w*)\b/i.test(q);
+
+  if (isAnalysisOrConsultation && !mentionsExplicitSearch) {
+    return false;
+  }
 
   // Si la consulta pregunta explícitamente por investigaciones o pilares y NO menciona experimentos, NO mostrar lista de experimentos
   if (mentionsInvestigations && !mentionsExperiments) {

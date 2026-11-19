@@ -3450,12 +3450,27 @@ def ask_fireguard_assistant(
         max_count=request.max_evidence_count
     )
 
-    # Si el usuario pidió explícitamente experimentos, comparativa o gráfica y hay 2 o más ensayos
-    has_exp_request = bool(re.search(
-        r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|busc\w*|filtr\w*|cu[aá]les\s+son|ensé[ñn]ame|experimento\w*|ensayo\w*|prueba\w*|corrida\w*|cat[aá]logo|grafic\w*|simul\w*)\b",
+    # Si el usuario pide analizar un experimento concreto, priorizarlo en la lista de evidencias
+    is_analysis_inquiry = bool(
+        re.search(r"\b(analicemos|analizar|expl[ií]came|cu[eé]ntame|h[aá]blame|qu[eé]\s+es|informaci[oó]n|fenomenolog[ií]a|mecanismo\s+de\s+extinci[oó]n|relevancia)\b", request.question.lower()) or
+        re.search(r"\b(?:el\s+experimento|el\s+ensayo)\s+[A-Za-z0-9_-]+\b", request.question.lower())
+    )
+    if is_analysis_inquiry and evidences:
+        exp_id_match = re.search(r"\b([A-Za-z0-9]+(?:-[A-Za-z0-9]+)+)\b", request.question)
+        if exp_id_match:
+            target_id = exp_id_match.group(1).upper()
+            matching_evs = [e for e in evidences if (getattr(e, "experiment_name", None) or "").upper() == target_id or (getattr(e, "evidence_id", None) or "").upper() == target_id]
+            if matching_evs:
+                other_evs = [e for e in evidences if e not in matching_evs]
+                evidences = matching_evs + other_evs
+
+    # Si el usuario pidió explícitamente comparativa o gráfica (o lista de experimentos sin ser consulta de análisis)
+    has_explicit_chart = intents.get("is_chart_request") or any(w in request.question.lower() for w in ["grafic", "gráfica", "grafica", "comparativa", "comparar", "versus", " vs "])
+    has_exp_request = not is_analysis_inquiry and bool(re.search(
+        r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|busc\w*|filtr\w*|cu[aá]les\s+son|ensé[ñn]ame)\b.*?\b(?:experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b",
         request.question.lower()
     ))
-    if (intents.get("is_chart_request") or (has_exp_request and len(evidences) >= 2)) and not ui_action and evidences:
+    if (has_explicit_chart or (has_exp_request and len(evidences) >= 2)) and not ui_action and evidences:
         data_points = []
         for e in evidences:
             o2_val = e.key_variables.get("oxygen_percentage")

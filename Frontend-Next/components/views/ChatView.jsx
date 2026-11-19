@@ -609,12 +609,23 @@ export default function ChatView() {
           const isInvOnly = !showExperiments || res.active_filters?.is_investigations_request || (explicitInvs.length > 0 && (!evidenceList || evidenceList.length === 0));
           // Sincronizar inmediatamente el catálogo con la nueva petición del usuario
           let filterLabel = query;
-          if (filterTier && explicitInvs.length > 0) {
-            const tName = filterTier === 'CORE' ? 'Prioridad 1 (Core Flight)' : 'Prioridad 2 (Modelado & Catálogo)';
-            filterLabel = `${tName} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`;
-          } else if (filterPillar && explicitInvs.length > 0) {
-            const pName = filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención';
-            filterLabel = `Pilar: ${pName} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`;
+          if (isInvOnly) {
+            if (filterTier && explicitInvs.length > 0) {
+              const tName = filterTier === 'CORE' ? 'Prioridad 1 (Core Flight)' : 'Prioridad 2 (Modelado & Catálogo)';
+              filterLabel = `${tName} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`;
+            } else if (filterPillar && explicitInvs.length > 0) {
+              const pName = filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención';
+              filterLabel = `Pilar: ${pName} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`;
+            }
+          } else {
+            const expCount = evidenceList.length || res.active_filters?.count || 0;
+            if (filterPillar) {
+              const pName = filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención';
+              filterLabel = `Pilar: ${pName} (${expCount} ${expCount === 1 ? 'experimento' : 'experimentos'})`;
+            } else if (filterTier) {
+              const tName = filterTier === 'CORE' ? 'Prioridad 1' : 'Prioridad 2';
+              filterLabel = `${tName} (${expCount} ${expCount === 1 ? 'experimento' : 'experimentos'})`;
+            }
           }
 
           applyCurieFilterToFrontend({

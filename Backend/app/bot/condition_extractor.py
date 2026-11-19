@@ -582,9 +582,14 @@ def detect_pillar_experiments_request(text: str) -> Optional[dict[str, Any]]:
     if re.search(r"\b[A-Za-z0-9]+-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?\b", t):
         return None
 
-    # Requiere intención explícita de listado, búsqueda o despliegue de múltiples ensayos
-    has_list_intent = bool(
-        re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|ense[ñn]\w*|listar?|busc\w*|cu[aá]les|cu[aá]ntos|filtr\w*)\b", t)
+    # Detectar cantidad explícita de ensayos (ej. "4 experimentos", "2 ensayos")
+    has_explicit_count = bool(
+        re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?:de\s+(?:los\s+|estos\s+|sus\s+|ellas\s+|ellos\s+)?)?(?:experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b", t)
+    )
+
+    # Requiere intención explícita de listado, búsqueda, despliegue de múltiples ensayos o mención directa de cantidad + experimentos
+    has_list_intent = has_explicit_count or bool(
+        re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|ense[ñn]\w*|listar?|busc\w*|cu[aá]les|cu[aá]ntos|filtr\w*|quiero|necesito|ponme|dime)\b", t)
     )
     if not has_list_intent:
         return None
@@ -669,8 +674,11 @@ def is_pillar_investigations_request(text: str) -> Optional[dict[str, Any]]:
     if not target_pillar and not is_count_correction:
         return None
 
-    # Verbos de acción o solicitud de despliegue
-    has_action_verb = bool(re.search(r"\b(mu[eé]str\w*|mostr\w*|muestra|ense[ñn]\w*|dame|quiero\s+ver|puedo\s+ver|ver|expl[ií]c\w*|cu[eé]nt\w*|h[aá]bl\w*|detall\w*|dime|cu[aá]les\s+son|cu[aá]les\s+hay|cu[aá]les\s+tiene|ped[ií]|dije|eran)\b", t))
+    # Verbos de acción o solicitud de despliegue (o mención explícita de cantidad de investigaciones)
+    has_explicit_inv_count = bool(
+        re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?:investigaci\w+|estudio\w*|proyecto\w*)\b", t)
+    )
+    has_action_verb = has_explicit_inv_count or bool(re.search(r"\b(mu[eé]str\w*|mostr\w*|muestra|ense[ñn]\w*|dame|quiero\s+ver|puedo\s+ver|ver|expl[ií]c\w*|cu[eé]nt\w*|h[aá]bl\w*|detall\w*|dime|cu[aá]les\s+son|cu[aá]les\s+hay|cu[aá]les\s+tiene|ped[ií]|dije|eran|quiero|necesito)\b", t))
     has_count_or_ref = bool(re.search(r"\b(\d+|una?|uno?|tres|dos|cuatro|cinco|seis|algunas?|varias?|de\s+ellas?|de\s+ellos?|de\s+esas?|de\s+esos?|las\s+de|los\s+de)\b", t))
     has_item_noun = bool(re.search(r"\b(investigaci\w+|experimento\w*|ensayo\w*|proyecto\w*)\b", t))
 

@@ -1,3 +1,4 @@
+import re
 import logging
 from typing import Optional, Any
 from uuid import uuid4
@@ -994,6 +995,35 @@ def ask_fireguard_assistant(
         question=request.question,
         overrides=request.override_conditions
     )
+
+    # 1.1 Resolución de anáfora contextual para investigación previa
+    # Si el usuario hace referencia a "la investigación que me mencionaste", "esa investigación",
+    # o solicita mostrar experimentos ("muéstrame 3 experimentos") tras haber discutido una investigación:
+    q_low = request.question.lower()
+    is_anaphora_inv = bool(
+        re.search(r"\b(?:de\s+)?(?:la\s+|esa\s+|esta\s+|dicha\s+)?investigaci[oó]n\s+(?:que\s+me\s+)?(?:mencionaste|hablaste|dijiste|explicaste|presentaste|describiste)\b", q_low) or
+        re.search(r"\b(?:de\s+)?(?:esa|esta|dicha)\s+(?:investigaci[oó]n|misi[oó]n|prueba|serie|campa[ñn]a)\b", q_low) or
+        re.search(r"\b(?:de\s+)?(?:lo\s+que|la\s+que)\s+(?:me\s+)?(?:mencionaste|hablaste|dijiste|explicaste)\b", q_low) or
+        (
+            session.get("last_investigation") and
+            not conditions.investigation and
+            re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?|ensayos?|experimentos?)\b", q_low) and
+            (
+                re.search(r"\b(?:de\s+(?:los|las|estos|estas|sus|ellos|ellas)|de\s+la\s+investigaci[oó]n|de\s+esa|de\s+esta)\b", q_low) or
+                "experimento" in q_low or "ensayo" in q_low
+            )
+        )
+    )
+
+    if not conditions.investigation and is_anaphora_inv and session.get("last_investigation"):
+        conditions.investigation = session.get("last_investigation")
+        conditions.investigation_psi_id = session.get("last_investigation_psi_id")
+
+    if conditions.investigation:
+        session["last_investigation"] = conditions.investigation
+        if conditions.investigation_psi_id:
+            session["last_investigation_psi_id"] = conditions.investigation_psi_id
+
     is_science = is_combustion_science_inquiry(request.question, conditions)
 
     # Determinar si el usuario está solicitando conexión con su carrera / área o utilidad
@@ -1405,6 +1435,7 @@ def ask_fireguard_assistant(
             fallback_occurred=False,
             models_attempted=[]
         )
+        session["onboarding_completed"] = True
         session["last_response"] = resp
         session["history"].append({
             "sender": "bot",
@@ -1447,6 +1478,11 @@ def ask_fireguard_assistant(
         target_pillar = target_inv.get("pillar") or session.get("last_pillar") or "Prevention & Flammability"
 
         session["last_pillar"] = target_pillar
+        session["last_investigation"] = target_code
+        session["last_investigation_psi_id"] = target_id
+        session["last_investigation_name"] = target_name
+        session["last_shown_investigations"] = [target_inv]
+        session["onboarding_completed"] = True
 
         # Obtener ensayos reales para esta investigación
         matched_evs = []
@@ -1581,6 +1617,7 @@ def ask_fireguard_assistant(
                 models_attempted=[]
             )
 
+        session["onboarding_completed"] = True
         session["last_response"] = resp
         session["history"].append({
             "sender": "bot",
@@ -1845,6 +1882,7 @@ def ask_fireguard_assistant(
             fallback_occurred=False,
             models_attempted=[]
         )
+        session["onboarding_completed"] = True
         session["last_response"] = resp
         session["history"].append({
             "sender": "bot",
@@ -1856,10 +1894,14 @@ def ask_fireguard_assistant(
         return resp
 
     # Manejo B: Declaración explícita de Área o Respuesta a la pregunta inicial de Onboarding
-    # (SOLO si no es una consulta de utilidad/carrera ni contiene preguntas científicas o de la app)
-    if not is_career_active and not intents.get("is_career_link") and not intents.get("is_priority_explanation_request") and not intents.get("is_app_guide_request") and (
+    # (SOLO si no es una consulta de utilidad/carrera ni contiene preguntas científicas, de la app o petición de experimentos)
+    has_experiment_request = bool(re.search(
+        r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|busc\w*|filtr\w*|experimento\w*|ensayo\w*|prueba\w*|corrida\w*|cat[aá]logo|grafic\w*|simul\w*)\b",
+        request.question.lower()
+    ))
+    if not is_career_active and not intents.get("is_career_link") and not intents.get("is_priority_explanation_request") and not intents.get("is_app_guide_request") and not has_experiment_request and (
         intents.get("is_area_declaration") or
-        (not session.get("onboarding_completed") and detected_area and not is_science)
+        (not session.get("onboarding_completed") and new_detected_area and not is_science)
     ):
         target_area = detected_area or session.get("user_area") or "Ciencia e Investigación"
         session["user_area"] = target_area
@@ -1910,43 +1952,6 @@ def ask_fireguard_assistant(
             weaknesses_and_strengthening=[],
             model_used="curie-profile-manager",
             applied_persona=persona_enum.value,
-            fallback_occurred=False,
-            models_attempted=[]
-        )
-        session["last_response"] = resp
-        session["history"].append({
-            "sender": "bot",
-            "text": resp.plain_language_answer,
-            "voice_text": resp.voice_text,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "applied_persona": resp.applied_persona
-        })
-        return resp
-
-        resp = AssistantAskResponse(
-            session_id=session_id,
-            language=language,
-            user_area=user_area,
-            question=request.question,
-            detected_conditions=conditions,
-            active_filters={},
-            sufficiency_status="SUFFICIENT",
-            confidence="HIGH",
-            overall_match_percentage=100,
-            plain_language_answer=greet_text,
-            voice_text=greet_voice,
-            technical_view="Saludo cordial recibido. Esperando parámetros de consulta.",
-            outcome_tendency="greeting",
-            matched_evidence_ids=[],
-            ui_action=None,
-            research_ideas=[],
-            claims=[],
-            evidence_used=[],
-            document_citations=[],
-            knowledge_gaps=[],
-            weaknesses_and_strengthening=[],
-            model_used="curie-dialogue-manager",
-            applied_persona=session.get("applied_persona"),
             fallback_occurred=False,
             models_attempted=[]
         )
@@ -2416,6 +2421,13 @@ def ask_fireguard_assistant(
     # Guardar en sesión
     session["applied_persona"] = response.applied_persona
     session["last_response"] = response
+    session["onboarding_completed"] = True
+    if conditions.investigation:
+        session["last_investigation"] = conditions.investigation
+        session["last_investigation_psi_id"] = conditions.investigation_psi_id
+    elif response.evidence_used and hasattr(response.evidence_used[0], "investigation") and response.evidence_used[0].investigation:
+        session["last_investigation"] = response.evidence_used[0].investigation
+
     if response.evidence_used:
         session["last_search_response"] = response
     session["history"].append({

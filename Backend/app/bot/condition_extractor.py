@@ -246,6 +246,11 @@ def normalize_speech_query(text: str) -> str:
     t = re.sub(r"\bmu[eé]strame\s+(\d+|tres|dos|cuatro|cinco|seis)?\s*d[ií]as\b", r"muéstrame \1 de ellas", t)
     t = re.sub(r"\bexpl[ií]came\s+(\d+|tres|dos|cuatro|cinco|seis)?\s*d[ií]as\b", r"explícame \1 de ellas", t)
 
+    # Normalizar "ds" / "d s" (typo o error de transcripción de "de los" o "de estos")
+    t = re.sub(r"\b(\d+|tres|dos|cuatro|cinco|seis)\s+d\s*s\s+(?:experimento\w*|ensayo\w*|prueba\w*)\b", r"\1 de los experimentos", t, flags=re.I)
+    t = re.sub(r"\bd\s*s\s+(?:experimento\w*|ensayo\w*|prueba\w*)\b", "de los experimentos", t, flags=re.I)
+    t = re.sub(r"\b(\d+|tres|dos|cuatro|cinco|seis)\s+d\s*s\b", r"\1 de los", t, flags=re.I)
+
     return t
 
 SAFETY_PILLAR_MAP = {
@@ -765,6 +770,10 @@ def is_area_or_onboarding_declaration(text: str) -> bool:
     ]):
         return False
 
+    # Si contiene verbos de acción ("muéstrame", "ver", "listar") o menciona experimentos/ensayos/proyectos, NO es onboarding
+    if re.search(r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|busc\w*|filtr\w*|experimento\w*|ensayo\w*|prueba\w*|corrida\w*|cat[aá]logo|grafic\w*|simul\w*)\b", t):
+        return False
+
     # Si el usuario está solicitando conectar o relacionar experimentos con su área, NO es onboarding
     if is_career_or_discipline_connection_requested(text):
         return False
@@ -1101,7 +1110,10 @@ def extract_conditions_from_text(
     req_exp_req = detect_pillar_experiments_request(question)
     req_count = req_exp_req.get("count") if req_exp_req else None
     if not req_count:
-        count_m = re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?:experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b", normalized_text)
+        count_m = (
+            re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?:de\s+(?:los\s+|estos\s+|sus\s+|ellas\s+|ellos\s+)?)?(?:experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b", normalized_text) or
+            re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|ense[ñn]\w*)\s+(\d+|una?|uno?|dos|tres|cuatro|cinco|seis)\b", normalized_text)
+        )
         if count_m:
             w2n = {"un": 1, "una": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10}
             val_s = count_m.group(1).lower().strip()

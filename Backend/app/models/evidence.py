@@ -28,6 +28,15 @@ class Evidence(Base):
         autoincrement=True
     )
 
+    @property
+    def evidence_id(self) -> int:
+        """Alias para compatibilidad de esquemas API y bots."""
+        return self.id
+
+    @evidence_id.setter
+    def evidence_id(self, val: int) -> None:
+        self.id = val
+
     dataset_file_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("dataset_files.id", ondelete="CASCADE"),

@@ -15,8 +15,20 @@ from app.schemas.assistant import (
     SessionFinalizePrompt,
     SessionFinalizeDecisionRequest,
     SessionFinalizeDecisionResponse,
-    SessionResetResponse
+    SessionResetResponse,
+    LiveTokenResponse
 )
+
+# Self-healing guard para recuperación automática si el archivo fue vaciado en el editor
+import os
+import shutil
+
+_bot_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "bot")
+_svc_p = os.path.join(_bot_dir, "assistant_service.py")
+_bak_p = os.path.join(_bot_dir, "assistant_service_backup.py")
+if (not os.path.exists(_svc_p) or os.path.getsize(_svc_p) == 0) and os.path.exists(_bak_p) and os.path.getsize(_bak_p) > 0:
+    shutil.copyfile(_bak_p, _svc_p)
+
 from app.bot.assistant_service import (
     ask_fireguard_assistant,
     init_curie_session,
@@ -25,6 +37,7 @@ from app.bot.assistant_service import (
     reset_curie_session,
     get_curie_session_data
 )
+from app.bot.gemini_client import create_live_ephemeral_token
 from app.services.pdf_report_service import (
     generate_executive_learning_pdf,
     generate_executive_learning_html
@@ -39,6 +52,24 @@ router = APIRouter(prefix="/assistant", tags=["AI Evidence Assistant"])
 # ==================================================
 # 1. INICIALIZACIÓN DE SESIÓN Y ONBOARDING POR VOZ
 # ==================================================
+
+@router.post("/live/token", response_model=LiveTokenResponse)
+def get_live_ephemeral_token():
+    """
+    Genera un token efímero de corta duración para conectar el Frontend (Next.js)
+    directamente con la Gemini Live API vía WebSockets sin exponer la API key maestra.
+    """
+    try:
+        data = create_live_ephemeral_token()
+        return LiveTokenResponse(**data)
+    except ValueError as ve:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
+    except RuntimeError as re:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(re))
+    except Exception as e:
+        logger.error(f"Error generando live token: {e}", exc_info=True)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Error inesperado al emitir token: {str(e)}")
+
 
 @router.post("/session/start", response_model=SessionInitResponse)
 def start_curie_session(

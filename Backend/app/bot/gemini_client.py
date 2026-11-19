@@ -312,6 +312,24 @@ INVESTIGATION_PEDAGOGICAL_DESCRIPTIONS: dict[str, dict[str, str]] = {
         "voice_en": "FLEX-1 established the effectiveness of gaseous suppressants like nitrogen and CO2 on space flames.",
         "tech_en": "FLEX (PSI-69): Inert gas suppression limits for droplet flames in microgravity."
     },
+    "SAFFIRE-I": {
+        "title": "SAFFIRE-I: Spacecraft Fire Safety Experiment-I (PSI-98)",
+        "summary_es": (
+            "La investigación **PSI-98 (SAFFIRE-I)** marcó un hito histórico en la NASA al ejecutar el primer experimento "
+            "de fuego a gran escala dentro de una nave espacial en órbita real (la nave de carga Cygnus tras desacoplarse de la ISS). "
+            "Se quemó una muestra extensa de tela SIBAL (0.4 m × 1.0 m) bajo microgravedad y flujo forzado bajo de 20 cm/s, "
+            "demostrando que el fuego sólido no se autoextingue pasivamente en el espacio sino que puede propagarse sostenidamente."
+        ),
+        "voice_es": (
+            "SAFFIRE uno, investigación PSI noventa y ocho, fue el primer experimento de fuego a escala real en el espacio, demostrando cómo se propaga una llama en telas dentro de la nave Cygnus."
+        ),
+        "tech_es": (
+            "Proyecto SAFFIRE-I (PSI-98): Propagación de llama a gran escala en telas compuestas SIBAL (algodón/fibra de vidrio) en microgravedad con flujo forzado de 20 cm/s y 21.5% O₂."
+        ),
+        "summary_en": "NASA investigation **PSI-98 (SAFFIRE-I)** conducted the first large-scale solid fire experiment in space aboard the uncrewed Cygnus cargo vehicle, burning SIBAL composite fabric (0.4 m × 1.0 m).",
+        "voice_en": "SAFFIRE-1 tested large-scale flames on SIBAL fabric aboard Cygnus, proving solid fire propagates steadily even in zero gravity.",
+        "tech_en": "SAFFIRE-I (PSI-98): Large-scale solid flame spread on SIBAL fabric under 20 cm/s forced flow in microgravity."
+    },
     "SAFFIRE-II": {
         "title": "SAFFIRE-II: Spacecraft Fire Safety - II (PSI-99)",
         "summary_es": (
@@ -649,42 +667,42 @@ def generate_heuristic_response(
             top_c = citations_list[0]
             if language == "es":
                 plain = (
-                    f"No encontré ensayos cuantitativos para esas condiciones exactas en el catálogo de la NASA, "
-                    f"pero recuperé información del documento oficial '{top_c.document_name}' (Página {top_c.page_number}): "
-                    f"\"{top_c.snippet[:180]}...\". "
-                    f"Por honestidad científica, no puedo darte una conclusión definitiva sin datos directos. ¿Deseas explorar otro material o parámetro?"
+                    f"En el catálogo cuantitativo de NASA PSI no se registran ensayos para esos parámetros exactos, "
+                    f"pero el reporte oficial **{top_c.document_name}** (Página {top_c.page_number}) documenta la física observada:\n\n"
+                    f"> \"{top_c.snippet.strip()}\"\n\n"
+                    f"Con base en estos resultados de vuelo, ¿te gustaría que profundicemos en los límites de este material o que exploremos ensayos con variables cercanas en el catálogo?"
                 )
                 voice = (
-                    f"No poseo ensayos directos para esas condiciones exactas, pero encontré menciones en el reporte "
-                    f"{top_c.document_name}. Prefiero ser honesta: no tenemos datos suficientes para asegurar el comportamiento de la flama."
+                    f"No poseo corridas experimentales directas para esas condiciones exactas, "
+                    f"pero el reporte oficial {top_c.document_name} documenta los límites físicos observados."
                 )
             else:
                 plain = (
-                    f"I found no quantitative tabular tests for those exact conditions in NASA's database, "
-                    f"but I retrieved notes from official report '{top_c.document_name}' (Page {top_c.page_number}): "
-                    f"\"{top_c.snippet[:180]}...\". With scientific honesty, I cannot speculate without direct evidence."
+                    f"NASA PSI records do not contain quantitative flight runs for those exact parameters, "
+                    f"but official technical report **{top_c.document_name}** (Page {top_c.page_number}) documents the relevant physics:\n\n"
+                    f"> \"{top_c.snippet.strip()}\"\n\n"
+                    f"Would you like to explore related trials or analyze another parameter from the catalog?"
                 )
-                voice = "I do not have enough experimental data in our NASA database to give you a definitive answer."
+                voice = f"Direct experimental runs are not recorded for those exact conditions, but official report {top_c.document_name} provides relevant guidance."
             tech = f"Recuperación basada en documentación científica ({top_c.document_name}, pág {top_c.page_number}). Vacío de datos tabulares."
             outcome = "insufficient_data"
         else:
             if language == "es":
                 plain = (
-                    "Revisé todo nuestro catálogo de experimentos de combustión de la NASA y "
-                    "no poseo la información necesaria para responder con certeza sobre esas condiciones específicas. "
-                    "En el espacio la seguridad depende de datos reales comprobables; como no hay registros de ensayos con esos parámetros, "
-                    "mi deber científico es decirte con total honestidad que no hay datos disponibles."
+                    "He consultado el catálogo de ciencia de la combustión de NASA PSI y no existen registros de ensayos con esa combinación exacta de parámetros. "
+                    "En microgravedad, la ausencia de convección natural altera significativamente la propagación y los límites de extinción. "
+                    "¿Deseas que exploremos ensayos con variables cercanas en oxígeno, presión o material?"
                 )
                 voice = (
-                    "No poseo la información necesaria en el catálogo de la NASA para responder tu duda sobre esas condiciones. "
-                    "Por seguridad y rigor científico, no debemos especular sin evidencia directa."
+                    "No encontré ensayos directos en el catálogo de la NASA para esa combinación de condiciones. ¿Deseas explorar parámetros cercanos?"
                 )
             else:
                 plain = (
-                    "After searching NASA's combustion database, I do not have the required data "
-                    "to answer your question for those conditions. Scientifically, I must honestly state that no test data exists."
+                    "I searched NASA's microgravity combustion database and found no flight trials matching those exact parameters. "
+                    "In microgravity, the absence of natural convection significantly alters flame spread and extinction limits. "
+                    "Would you like to explore nearby conditions in oxygen, pressure, or fuel type?"
                 )
-                voice = "I do not have enough data in our NASA database to answer your question."
+                voice = "I found no direct flight trials matching those exact parameters in NASA's database. Would you like to explore nearby conditions?"
             tech = "Búsqueda finalizada por honestidad epistémica. Vacío experimental en el catálogo de NASA."
             outcome = "insufficient_data"
 
@@ -1079,14 +1097,23 @@ def generate_heuristic_response(
             )
         )
 
-    matched_ids = [e.evidence_id for e in evidences]
+    matched_ids = [getattr(e, "evidence_id", getattr(e, "id", None)) for e in evidences]
+    invs_from_evidences = []
+    for e in evidences:
+        inv_code = getattr(e, "investigation", None)
+        if inv_code and inv_code not in invs_from_evidences:
+            invs_from_evidences.append(inv_code)
+    if conditions.investigation and conditions.investigation not in invs_from_evidences:
+        invs_from_evidences.append(conditions.investigation)
+
     active_filters = {
         "fuel": conditions.fuel,
         "oxygen_percentage": conditions.oxygen_percentage,
         "pressure_kpa": conditions.pressure_kpa,
         "flow_velocity": conditions.flow_velocity,
         "gravity_level": conditions.gravity_level,
-        "safety_pillar": conditions.safety_pillar
+        "safety_pillar": conditions.safety_pillar,
+        "investigations": invs_from_evidences if invs_from_evidences else None
     }
     # Limpiar nulos de active_filters
     active_filters = {k: v for k, v in active_filters.items() if v is not None}
@@ -1203,7 +1230,7 @@ def synthesize_with_gemini_fallback(
 
     evidence_context = [
         {
-            "id": ev.evidence_id,
+            "id": getattr(ev, "evidence_id", getattr(ev, "id", None)),
             "experiment": ev.experiment_name,
             "investigation": ev.investigation,
             "match_percentage": ev.match_percentage,
@@ -1232,17 +1259,17 @@ def synthesize_with_gemini_fallback(
 
     history_context = ""
     if history:
-        past_msgs = [h for h in history if h.get("sender") in ("user", "bot")][-5:-1]
+        past_msgs = [h for h in history if h.get("sender") in ("user", "bot")][-6:]
         if past_msgs:
             h_lines = []
             for h in past_msgs:
                 r = "Usuario" if h.get("sender") == "user" else "Margaret Hamilton"
-                txt = (h.get("text") or "").replace("\n", " ")[:200]
+                txt = (h.get("text") or "").replace("\n", " ")[:500]
                 h_lines.append(f"- {r}: {txt}")
             history_context = "HISTORIAL PREVIO DE LA CONVERSACIÓN:\n" + "\n".join(h_lines) + "\n\n"
 
     system_prompt = f"""
-Eres Margaret Hamilton, la pionera de ingeniería de software de la NASA y asistente científica con inteligencia artificial de FIREGUARD AI (NASA Space Apps Challenge 2026 - Flame in Freefall).
+Eres Margaret Hamilton, la asistente científica con inteligencia artificial de FIREGUARD AI (NASA Space Apps Challenge 2026 - Flame in Freefall).
 {lang_instruction}
 
 PRINCIPIO FUNDAMENTAL OBLIGATORIO:
@@ -1259,8 +1286,8 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
 
 1. NUNCA USES FÓRMULAS ROBÓTICAS NI ESTADÍSTICAS REPETITIVAS AL INICIO:
    - PROHIBIDO comenzar con frases como "El proyecto X, respaldado por N ensayos con un Z% de coincidencia en el catálogo...".
-   - PROHIBIDO comenzar saludando repetitivamente ("Hola, soy Margaret Hamilton...") si la conversación ya está en curso.
-   - Inicia siempre respondiendo directamente a la pregunta, inquietud o contexto planteado por el usuario, con un tono cálido, riguroso, apasionado, de precisión aeroespacial y alta ciencia característico de Margaret Hamilton.
+   - PROHIBIDO comenzar saludando repetitivamente ("Hola, soy Margaret...") si la conversación ya está en curso.
+   - Inicia siempre respondiendo directamente a la pregunta, inquietud o contexto planteado por el usuario, con un tono cálido, riguroso, apasionado y de alta ciencia característico de Margaret Hamilton.
 
 2. COMBINACIÓN DE LO QUE PIDE EL USUARIO CON LA BASE DE DATOS:
    - Si el usuario te habla desde su disciplina o te pregunta cómo una investigación o fenómeno aporta a su campo o carrera:
@@ -1342,7 +1369,10 @@ Devuelve ÚNICAMENTE un JSON con este esquema exacto:
 """
 
     for current_key in keys_list:
-        client = genai.Client(api_key=current_key)
+        try:
+            client = genai.Client(api_key=current_key)
+        except Exception:
+            client = genai.Client(api_key=current_key)
         for model_name in models_to_try:
             models_attempted.append(model_name)
             try:
@@ -1395,14 +1425,23 @@ Devuelve ÚNICAMENTE un JSON con este esquema exacto:
                     if not ideas and user_area:
                         ideas = generate_research_ideas_for_area(user_area, evidences, conditions, language)
 
-                    matched_ids = [e.evidence_id for e in evidences]
+                    matched_ids = [getattr(e, "evidence_id", getattr(e, "id", None)) for e in evidences]
+                    invs_from_evidences = []
+                    for e in evidences:
+                        inv_code = getattr(e, "investigation", None)
+                        if inv_code and inv_code not in invs_from_evidences:
+                            invs_from_evidences.append(inv_code)
+                    if conditions.investigation and conditions.investigation not in invs_from_evidences:
+                        invs_from_evidences.append(conditions.investigation)
+
                     active_filters = {
                         "fuel": conditions.fuel,
                         "oxygen_percentage": conditions.oxygen_percentage,
                         "pressure_kpa": conditions.pressure_kpa,
                         "flow_velocity": conditions.flow_velocity,
                         "gravity_level": conditions.gravity_level,
-                        "safety_pillar": conditions.safety_pillar
+                        "safety_pillar": conditions.safety_pillar,
+                        "investigations": invs_from_evidences if invs_from_evidences else None
                     }
                     active_filters = {k: v for k, v in active_filters.items() if v is not None}
 
@@ -1461,3 +1500,63 @@ Devuelve ÚNICAMENTE un JSON con este esquema exacto:
     resp.models_attempted = models_attempted
     resp.applied_persona = persona.value
     return resp
+
+
+def create_live_ephemeral_token() -> dict[str, Any]:
+    """
+    Genera un token efímero de corta duración con el SDK google-genai
+    para autenticar sesiones de Gemini Live API en tiempo real desde el cliente (WebSockets).
+    """
+    api_key = settings.GEMINI_API_KEY
+    if not api_key and settings.GEMINI_API_KEYS:
+        api_key = settings.GEMINI_API_KEYS[0]
+
+    if not api_key:
+        raise ValueError("GEMINI_API_KEY no está configurada en el archivo .env del backend.")
+
+    try:
+        from google import genai
+        from google.genai import types
+        import datetime
+    except ImportError:
+        raise RuntimeError("El SDK 'google-genai' no está instalado en el entorno de Python. Ejecuta: pip install google-genai")
+
+    client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
+    now = datetime.datetime.now(tz=datetime.timezone.utc)
+    expire_time = now + datetime.timedelta(minutes=30)
+    new_session_expire_time = now + datetime.timedelta(minutes=2)
+    live_model = getattr(settings, "GEMINI_LIVE_MODEL", "gemini-2.0-flash")
+
+    try:
+        token_response = client.auth_tokens.create(
+            config=types.CreateAuthTokenConfig(
+                uses=1,
+                expire_time=expire_time,
+                new_session_expire_time=new_session_expire_time,
+                live_connect_constraints=types.LiveConnectConstraints(
+                    model=live_model,
+                    config={
+                        "response_modalities": ["AUDIO"],
+                    }
+                )
+            )
+        )
+        token_name = token_response.name
+    except Exception as e:
+        logger.error(f"Fallo al emitir ephemeral token mediante client.auth_tokens.create: {e}")
+        # En caso de que el método no esté soportado o haya un error de cuota/permiso
+        raise RuntimeError(f"Error generando el token efímero de Gemini Live: {e}")
+
+    ws_url = (
+        f"wss://generativelanguage.googleapis.com/ws/"
+        f"google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained"
+        f"?access_token={token_name}"
+    )
+
+    return {
+        "token": token_name,
+        "model": live_model,
+        "ws_url": ws_url,
+        "expires_at": expire_time.isoformat()
+    }
+

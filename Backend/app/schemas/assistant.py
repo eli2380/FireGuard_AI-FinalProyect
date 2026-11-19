@@ -21,6 +21,7 @@ class DetectedConditions(BaseModel):
     gravity_level: Optional[str] = None
     outcome_filter: Optional[str] = None  # 'extinguished', 'sustained', 'unstable', 'low_combustion'
     safety_pillar: Optional[str] = None  # Prevention, Detection, Suppression
+    requested_count: Optional[int] = Field(None, description="Cantidad exacta de experimentos o investigaciones solicitada por el usuario")
     items: list[ConditionItem] = []
 
 
@@ -184,3 +185,10 @@ class SessionResetResponse(BaseModel):
     session_id: str
     message: str
     chat_reset: bool = True
+
+
+class LiveTokenResponse(BaseModel):
+    token: str = Field(..., description="Token efímero de corta duración para autenticar la conexión WebSockets de Gemini Live API")
+    model: str = Field(..., description="Modelo de Gemini Live configurado")
+    ws_url: str = Field(..., description="URL WebSocket directa de Google Gemini Live API")
+    expires_at: Optional[str] = Field(None, description="Fecha/hora ISO de expiración del token efímero")

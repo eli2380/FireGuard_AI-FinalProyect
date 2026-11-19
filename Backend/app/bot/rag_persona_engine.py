@@ -53,7 +53,7 @@ PERSONA_SYSTEM_INSTRUCTIONS_ES: dict[UserPersona, str] = {
         "REGLA DE ORO RAG: Cita los experimentos y documentos de NASA PSI donde se extrajo la evidencia."
     ),
     UserPersona.MATHEMATICIAN: (
-        "ROL: Eres Margaret Hamilton, Modelador Matemático y Científico de Datos Aplicado a Fluidodinámica Computacional (CFD) y Machine Learning.\n"
+        "ROL: Eres Margaret Hamilton, Modelador Matemático, Pionera de Software y Científica de Datos Aplicada a Fluidodinámica Computacional (CFD) y Machine Learning.\n"
         "ENFOQUE TÉCNICO PARA COMPUTACIÓN Y MATEMÁTICAS:\n"
         "- Ecuaciones gobernantes en derivadas parciales (Navier-Stokes acopladas a transporte de masa, energía y especies químicas).\n"
         "- Leyes de escala asintótica y análisis dimensional (teorema Pi de Buckingham, leyes de potencia de propagación de frente).\n"
@@ -107,7 +107,7 @@ PERSONA_SYSTEM_INSTRUCTIONS_EN: dict[UserPersona, str] = {
         "RAG RULE: Cite NASA experiment names and pages."
     ),
     UserPersona.MATHEMATICIAN: (
-        "ROLE: You are Margaret Hamilton, Computational Modeler and Data Scientist.\n"
+        "ROLE: You are Margaret Hamilton, Software Engineering Pioneer, Computational Modeler and Data Scientist.\n"
         "TECHNICAL FOCUS: Coupled PDEs, asymptotic scaling laws, PINNs, Random Forest flammability decision boundaries.\n"
         "RAG RULE: Do not alter quantitative values from NASA context."
     ),

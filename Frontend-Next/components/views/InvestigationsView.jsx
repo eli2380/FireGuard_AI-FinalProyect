@@ -14,20 +14,29 @@ const codeToPsiMap = {
   'ACME BRE': 'PSI-20',
   'ACME-BRE': 'PSI-20',
   'CFI-G': 'PSI-159',
-  'CFI': 'PSI-159',
-  'ACME CFI': 'PSI-159',
+  'CFIG': 'PSI-159',
   'ACME CFI-G': 'PSI-159',
   'ACME-CFI-G': 'PSI-159',
+  'CFI': 'PSI-39',
+  'ACME CFI': 'PSI-39',
   'BASS-II': 'PSI-25',
   'BASS-2': 'PSI-25',
+  'BASS2': 'PSI-25',
   'BASS': 'PSI-26',
+  'BASS-I': 'PSI-26',
   'FLEX': 'PSI-69',
   'FLEX-2': 'PSI-68',
+  'FLEX2': 'PSI-68',
   'SAFFIRE-I': 'PSI-98',
+  'SAFFIRE1': 'PSI-98',
   'SAFFIRE-II': 'PSI-99',
+  'SAFFIRE2': 'PSI-99',
   'SAFFIRE-III': 'PSI-100',
+  'SAFFIRE3': 'PSI-100',
   'E-FIELD': 'PSI-22',
+  'EFIELD': 'PSI-22',
   'SAME-R': 'PSI-101',
+  'SAMER': 'PSI-101',
   'SAME': 'PSI-102',
 };
 
@@ -262,7 +271,11 @@ export default function InvestigationsView() {
               );
             });
 
-            if (!matchesInv && !matchesExp && !matchesExpId) return false;
+            if (invList.length > 0) {
+              if (!matchesInv) return false;
+            } else {
+              if (!matchesExp && !matchesExpId) return false;
+            }
           }
         }
 
@@ -891,9 +904,10 @@ export default function InvestigationsView() {
               // 1. Agregar primero cualquier experimento que venga directamente en curieFilter para esta investigación
               if (Array.isArray(curieFilter.experiments)) {
                 for (const ce of curieFilter.experiments) {
-                  const ceInv = (ce.investigation || ce.investigation_code || '').toUpperCase();
-                  const isForThisInv = (ceInv === 'BRE' && inv.id === 'PSI-20') ||
-                                       (ceInv === 'CFI-G' && inv.id === 'PSI-159') ||
+                  const ceInv = (ce.investigation || ce.investigation_code || '').toUpperCase().trim();
+                  const mappedPsi = codeToPsiMap[ceInv] || ce.investigation_id || '';
+                  const isForThisInv = (mappedPsi && mappedPsi === inv.id) ||
+                                       (ceInv === inv.id.toUpperCase()) ||
                                        (ceInv && (ceInv.includes(inv.id) || inv.id.includes(ceInv)));
                   if (isForThisInv) {
                     const ceId = ce.id || ce.name || ce.experiment_name;
@@ -940,13 +954,20 @@ export default function InvestigationsView() {
                 const idu = String(id).toUpperCase();
                 const prefix = idu.split('-')[0];
                 const mappedPref = codeToPsiMap[prefix];
-                return (mappedPref && mappedPref === inv.id) ||
-                       (idu.startsWith('BRE') && inv.id === 'PSI-20') ||
-                       (idu.startsWith('CFI') && inv.id === 'PSI-159') ||
-                       (idu.startsWith('BASS') && (inv.id === 'PSI-25' || inv.id === 'PSI-26')) ||
-                       (idu.startsWith('SAME') && (inv.id === 'PSI-101' || inv.id === 'PSI-102')) ||
-                       (idu.startsWith('SAFFIRE') && (inv.id === 'PSI-98' || inv.id === 'PSI-99' || inv.id === 'PSI-100')) ||
-                       (idu.startsWith('FLEX') && (inv.id === 'PSI-69' || inv.id === 'PSI-68'));
+                if (mappedPref && mappedPref === inv.id) return true;
+                if (idu.startsWith('BRE') && inv.id === 'PSI-20') return true;
+                if (idu.startsWith('CFIG') && inv.id === 'PSI-159') return true;
+                if (idu.startsWith('CFI-') && inv.id === 'PSI-39') return true;
+                if (idu.startsWith('BASS2') && inv.id === 'PSI-25') return true;
+                if (idu.startsWith('BASS-') && inv.id === 'PSI-26') return true;
+                if (idu.startsWith('SAMER') && inv.id === 'PSI-101') return true;
+                if (idu.startsWith('SAME-') && inv.id === 'PSI-102') return true;
+                if (idu.startsWith('SAFFIRE1') && inv.id === 'PSI-98') return true;
+                if (idu.startsWith('SAFFIRE2') && inv.id === 'PSI-99') return true;
+                if (idu.startsWith('SAFFIRE3') && inv.id === 'PSI-100') return true;
+                if (idu.startsWith('FLEX2') && inv.id === 'PSI-68') return true;
+                if (idu.startsWith('FLEX-') && inv.id === 'PSI-69') return true;
+                return false;
               }))
             )));
 

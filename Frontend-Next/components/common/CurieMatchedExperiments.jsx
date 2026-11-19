@@ -30,6 +30,7 @@ export default function CurieMatchedExperiments({
 
   if (!experiments || experiments.length === 0) return null;
 
+  const totalCount = experiments.length;
   const limit = (detectedConditions?.requested_count && detectedConditions.requested_count > 0)
     ? detectedConditions.requested_count
     : (experiments.length > 5 ? 5 : experiments.length);
@@ -73,10 +74,12 @@ export default function CurieMatchedExperiments({
           <span style={{ fontSize: '14px' }}>🔬</span>
           <div>
             <b style={{ fontSize: '12.5px', color: '#f8fafc', letterSpacing: '-0.2px' }}>
-              {t('Ensayos NASA PSI Coincidentes')} ({expsToShow.length})
+              {t('Ensayos NASA PSI Coincidentes')} ({totalCount})
             </b>
             <div style={{ fontSize: '10.5px', color: '#94a3b8' }}>
-              {t('Filtrados según las condiciones físicas de tu consulta')}
+              {totalCount > expsToShow.length
+                ? `${t('Filtrados según las condiciones físicas de tu consulta')} (${totalCount} en catálogo, mostrando ${expsToShow.length})`
+                : t('Filtrados según las condiciones físicas de tu consulta')}
             </div>
           </div>
         </div>
@@ -139,7 +142,7 @@ export default function CurieMatchedExperiments({
 
             return (
               <div
-                key={idx}
+                key={`${exp.id || exp.experiment_name || exp.name || 'exp'}-${idx}`}
                 className={`curie-exp-card-enter curie-stagger-${Math.min(idx + 1, 5)}`}
                 style={{
                   padding: '10px 12px',
@@ -310,6 +313,29 @@ export default function CurieMatchedExperiments({
               </div>
             );
           })}
+
+          {totalCount > expsToShow.length && (
+            <div
+              style={{
+                padding: '8px 12px',
+                textAlign: 'center',
+                fontSize: '11px',
+                color: '#38bdf8',
+                background: 'rgba(56, 189, 248, 0.08)',
+                borderRadius: '7px',
+                border: '1px solid rgba(56, 189, 248, 0.25)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+              }}
+            >
+              <span>✨</span>
+              <span>
+                {t('Mostrando')} <b>{expsToShow.length}</b> {t('de')} <b>{totalCount}</b> {t('ensayos coincidentes.')} {t('Los restantes')} {totalCount - expsToShow.length} {t('están destacados con borde resplandeciente en el catálogo.')}
+              </span>
+            </div>
+          )}
         </div>
       )}
     </div>

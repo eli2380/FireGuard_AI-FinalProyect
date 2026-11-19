@@ -887,14 +887,14 @@ INVESTIGATION_INTERACTIVE_ANALOGIES = {
         "code": "CFI-G",
         "id": "PSI-159",
         "name": "ACME CFI-G: Cool Flames Investigation with Gases",
-        "pillar": "Suppression",
+        "pillar": "Prevention & Flammability",
         "analogy_es": (
             "Imagina una vela que crees que acabas de apagar porque ya no da luz, pero si acercas la mano todavía sientes que desprende calor. "
             "En el espacio, las 'llamas frías' continúan quemando combustible de forma invisible a baja temperatura (entre 300 °C y 600 °C), "
             "como un fuego fantasma oculto en la oscuridad."
         ),
         "discovery_es": (
-            "Descubrió que los hidrocarburos pueden mantener una combustión química activa sin llama visible tras la extinción térmica inicial, "
+            "Descubrió que los hidrocarburos gaseosos pueden mantener una combustión química activa sin llama visible tras la extinción térmica inicial, "
             "creando un grave riesgo de reignición inesperada si entra aire fresco."
         ),
         "missions_es": (
@@ -902,6 +902,29 @@ INVESTIGATION_INTERACTIVE_ANALOGIES = {
         ),
         "voice_es": (
             "CFI-G descubrió las llamas frías en el espacio: fuegos invisibles a baja temperatura que siguen ardiendo sin luz visible tras apagarse la llama brillante."
+        ),
+    },
+    "CFI": {
+        "code": "CFI",
+        "id": "PSI-39",
+        "name": "CFI: Cool Flames Investigation",
+        "pillar": "Prevention & Flammability",
+        "analogy_es": (
+            "Imagina una gota de combustible líquido flotando como una perla perfecta en gravedad cero. "
+            "Al encenderla dentro del aparato MDCA en la Estación Espacial Internacional, la llama caliente inicial parece apagarse, "
+            "pero los sensores revelan un fenómeno asombroso: una 'llama fría' invisible de baja temperatura continúa consumiendo "
+            "hidrocarburos pesados (como n-dodecano) sin emitir luz visible ni humo caliente."
+        ),
+        "discovery_es": (
+            "Demostró que las gotas de hidrocarburos pesados pueden mantener una combustión química a baja temperatura (300 °C a 600 °C) en microgravedad pura, "
+            "desafiando los modelos clásicos de inflamabilidad y demostrando que la ausencia de luz visible no garantiza la extinción."
+        ),
+        "missions_es": (
+            "Proporcionó datos fundamentales para la seguridad de almacenamiento de propelentes y fluidos en naves de exploración tripulada (Orion y Artemis), "
+            "estableciendo protocolos para evitar reigniciones accidentales en compartimentos de servicio."
+        ),
+        "voice_es": (
+            "La investigación CFI en la Estación Espacial Internacional demostró que gotas líquidas pueden arder en llamas frías invisibles sin luz tras apagarse la flama visible."
         ),
     },
     "BASS-II": {
@@ -946,16 +969,29 @@ INVESTIGATION_INTERACTIVE_ANALOGIES = {
 }
 
 
-def get_investigation_analogy_info(inv_code: Optional[str] = None, inv_id: Optional[str] = None) -> dict[str, Any]:
+def get_investigation_analogy_info(inv_code: Optional[str] = None, inv_id: Optional[str] = None) -> Optional[dict[str, Any]]:
     """Recupera la analogía cotidiana y la explicación interactiva para una investigación."""
     code_u = (inv_code or "").upper().strip()
     id_u = (inv_id or "").upper().strip()
 
-    for key, val in INVESTIGATION_INTERACTIVE_ANALOGIES.items():
-        if key == code_u or key in code_u or code_u in key:
-            return val
-        if id_u and (val["id"].upper() == id_u or id_u in val["id"].upper()):
-            return val
+    # 1. Coincidencia exacta por ID de PSI (ej: PSI-39, PSI-159)
+    if id_u:
+        for key, val in INVESTIGATION_INTERACTIVE_ANALOGIES.items():
+            if val.get("id", "").upper().strip() == id_u:
+                return val
+
+    # 2. Coincidencia exacta por código (ej: CFI, CFI-G, BASS-II)
+    if code_u:
+        if code_u in INVESTIGATION_INTERACTIVE_ANALOGIES:
+            return INVESTIGATION_INTERACTIVE_ANALOGIES[code_u]
+
+    # 3. Coincidencia parcial cuidadosa si no hay exacta
+    if code_u:
+        for key, val in INVESTIGATION_INTERACTIVE_ANALOGIES.items():
+            if key == code_u or (len(code_u) > 3 and code_u in key):
+                return val
+
+    return None
 
     if "BRE" in code_u or "EMULAT" in code_u or "PSI-20" in id_u:
         return INVESTIGATION_INTERACTIVE_ANALOGIES["BRE"]
@@ -2432,13 +2468,10 @@ def ask_fireguard_assistant(
                 target_inv = shown_invs[-1]
 
         if not target_inv and explicit_inv:
-            target_inv = get_investigation_analogy_info(explicit_inv)
+            target_inv = get_investigation_analogy_info(explicit_inv, conditions.investigation_psi_id)
 
-        if not target_inv and shown_invs:
-            target_inv = shown_invs[0]
-
-        if not target_inv and conditions.investigation:
-            target_inv = get_investigation_analogy_info(conditions.investigation)
+        if not target_inv and (conditions.investigation or conditions.investigation_psi_id):
+            target_inv = get_investigation_analogy_info(conditions.investigation, conditions.investigation_psi_id)
 
         if not target_inv:
             target_inv = INVESTIGATION_INTERACTIVE_ANALOGIES["BRE"]
@@ -2527,11 +2560,8 @@ def ask_fireguard_assistant(
         if gemini_response and gemini_response.plain_language_answer and not "no existen registros" in gemini_response.plain_language_answer:
             resp = gemini_response
             resp.active_filters = {
-                "pillar": target_pillar,
-                "investigations": [target_id, target_code],
-                "count": 1,
-                "target_type": "investigations",
-                "is_investigations_request": True,
+                "investigation": target_code,
+                "investigation_id": target_id,
             }
         else:
             plain_answer = (
@@ -2545,11 +2575,11 @@ def ask_fireguard_assistant(
                 f"{analogy_info['missions_es']}\n\n"
                 f"#### 🎮 Opciones Interactivas para Explorar:\n"
                 f"1. **🚀 Probar en el Simulador 3D:** Puedes interactuar con la llama esférica azul en microgravedad frente a la llama amarilla alargada en la Tierra.\n"
-                f"2. **⚖️ Comparar Ensayos:** Podemos comparar cómo se comporta este quemador de gas frente a las telas reales de SAFFIRE-I.\n"
-                f"3. **🔍 Explorar el Catálogo:** He filtrado automáticamente la vista del Catálogo en **{target_name}** para que puedas ver todos sus ensayos de vuelo.\n\n"
+                f"2. **⚖️ Comparar Ensayos:** Podemos comparar cómo se comporta este proyecto frente a otros ensayos espaciales.\n"
+                f"3. **🔍 Explorar el Catálogo:** Puedes desplegar los ensayos de **{target_name}** directamente en el Catálogo de experimentos para inspeccionar sus variables.\n\n"
                 f"¿Deseas que probemos una simulación en el espacio o prefieres que analicemos algún parámetro específico como el porcentaje de oxígeno?"
             )
-            voice_text = analogy_info.get("voice_es") or f"El proyecto {target_code} de la NASA simula cómo arden los plásticos usando una hornilla de gas poroso en gravedad cero."
+            voice_text = analogy_info.get("voice_es") or f"El proyecto {target_code} de la NASA simula cómo arden los materiales en gravedad cero."
 
             ui_act = UIAction(
                 action_type="SHOW_SIMULATION",
@@ -2565,11 +2595,8 @@ def ask_fireguard_assistant(
                 question=request.question,
                 detected_conditions=conditions,
                 active_filters={
-                    "pillar": target_pillar,
-                    "investigations": [target_id, target_code],
-                    "count": 1,
-                    "target_type": "investigations",
-                    "is_investigations_request": True,
+                    "investigation": target_code,
+                    "investigation_id": target_id,
                 },
                 sufficiency_status="SUFFICIENT",
                 confidence="HIGH",

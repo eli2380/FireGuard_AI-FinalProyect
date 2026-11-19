@@ -597,8 +597,11 @@ export default function ChatView() {
 
         const isResetOrShowAll = /\b(todas?\s+las?\s+investigaciones|ver\s+todas?|mostrar\s+todas?|todas\s+las\s+24|todas\s+las\s+pruebas|limpiar\s+filtros?|quitar\s+filtros?|sin\s+filtros?|restablecer|reset(?:ear)?\s+filtros?)\b/i.test(queryLower);
 
-        const isInvFilter = (explicitInvs && explicitInvs.length > 0) || filterPillar || filterTier || res.active_filters?.is_investigations_request;
-        const shouldApplyFilter = showExperiments || isInvFilter;
+        const isSingleInvInquiry = /\b(cu[eé]ntame\s+sobre\s+la\s+investigaci[oó]n|qu[eé]\s+es\s+la\s+investigaci[oó]n|h[aá]blame\s+de\s+la\s+investigaci[oó]n|expl[ií]came\s+la\s+investigaci[oó]n|informaci[oó]n\s+de\s+la\s+investigaci[oó]n)\b/i.test(queryLower);
+        const shouldPreserveCatalog = isSingleInvInquiry;
+
+        const isInvFilter = !shouldPreserveCatalog && ((explicitInvs && explicitInvs.length > 0) || filterPillar || filterTier || res.active_filters?.is_investigations_request);
+        const shouldApplyFilter = !shouldPreserveCatalog && (showExperiments || isInvFilter);
 
         if (isResetOrShowAll) {
           clearCurieFilter();

@@ -55,19 +55,18 @@ export default function InvestigationsView() {
       if (!filterObj) return;
       const nextExp = {};
 
-      // Expandir por investigaciones listadas
-      if (Array.isArray(filterObj.investigations)) {
-        filterObj.investigations.forEach((item) => {
-          const invKey = typeof item === 'string' ? item : (item?.id || item?.name);
-          if (invKey) {
-            nextExp[invKey] = true;
-            const mapped = codeToPsiMap[String(invKey).toUpperCase()];
-            if (mapped) nextExp[mapped] = true;
-          }
-        });
+      const hasMatchedExperiments = !filterObj.is_investigations_request && (
+        (Array.isArray(filterObj.experiments) && filterObj.experiments.length > 0) ||
+        (Array.isArray(filterObj.experimentIds) && filterObj.experimentIds.length > 0)
+      );
+
+      // Si no hay experimentos explícitos o es una solicitud de investigaciones, mantener acordeones colapsados
+      if (!hasMatchedExperiments) {
+        setExpandedInvs({});
+        return;
       }
 
-      // Expandir por experimentos contenidos
+      // Expandir ÚNICAMENTE por experimentos contenidos
       if (Array.isArray(filterObj.experiments)) {
         filterObj.experiments.forEach((exp) => {
           const invId = exp.investigation_id || exp.investigation_code || exp.investigation;
@@ -840,7 +839,7 @@ export default function InvestigationsView() {
 
             // Función auxiliar para saber si un ensayo coincide con el filtro de Curie
             const checkExpCurieMatch = (exp) => {
-              if (!curieFilter) return false;
+              if (!curieFilter || curieFilter.is_investigations_request) return false;
               if (curieFilter.experimentIds && (
                 curieFilter.experimentIds.includes(exp.id) ||
                 curieFilter.experimentIds.includes(exp.name) ||
@@ -872,7 +871,7 @@ export default function InvestigationsView() {
 
             // Si hay filtro de Curie activo, priorizar los ensayos coincidentes al inicio de la lista
             let matchedInThisInvCount = 0;
-            if (curieFilter) {
+            if (curieFilter && !curieFilter.is_investigations_request) {
               const matched = [];
               const others = [];
 
@@ -918,20 +917,12 @@ export default function InvestigationsView() {
             }
 
             // Auto-expandir si la investigación tiene ensayos coincidentes de Curie (a menos que el usuario la colapse explícitamente)
-            const isCurieMatchedInv = matchedInThisInvCount > 0 || (!!curieFilter && (
-              (curieFilter.investigations && curieFilter.investigations.some(k => {
-                const ku = String(k).toUpperCase();
-                const mappedK = codeToPsiMap[ku];
-                return ku === inv.id || ku.includes(inv.id) || inv.id.includes(ku) ||
-                       (mappedK && mappedK === inv.id) ||
-                       (ku.includes('BRE') && inv.id === 'PSI-20') ||
-                       (ku.includes('CFI') && inv.id === 'PSI-159') ||
-                       (ku.includes('BASS-II') && inv.id === 'PSI-25') ||
-                       (ku === 'BASS' && inv.id === 'PSI-26') ||
-                       (ku.includes('SAME') && (inv.id === 'PSI-101' || inv.id === 'PSI-102')) ||
-                       (ku.includes('FLEX') && (inv.id === 'PSI-69' || inv.id === 'PSI-68')) ||
-                       (ku.includes('SAFFIRE') && (inv.id === 'PSI-98' || inv.id === 'PSI-99' || inv.id === 'PSI-100'));
-              })) ||
+            const hasExplicitExpMatch = !curieFilter?.is_investigations_request && (
+              (Array.isArray(curieFilter?.experiments) && curieFilter.experiments.length > 0) ||
+              (Array.isArray(curieFilter?.experimentIds) && curieFilter.experimentIds.length > 0)
+            );
+
+            const isCurieMatchedInv = hasExplicitExpMatch && (matchedInThisInvCount > 0 || (!!curieFilter && (
               (curieFilter.experimentIds && curieFilter.experimentIds.some(id => {
                 const idu = String(id).toUpperCase();
                 const prefix = idu.split('-')[0];
@@ -944,7 +935,7 @@ export default function InvestigationsView() {
                        (idu.startsWith('SAFFIRE') && (inv.id === 'PSI-98' || inv.id === 'PSI-99' || inv.id === 'PSI-100')) ||
                        (idu.startsWith('FLEX') && (inv.id === 'PSI-69' || inv.id === 'PSI-68'));
               }))
-            ));
+            )));
 
             const isExpExpanded = expandedInvs[inv.id] !== undefined
               ? !!expandedInvs[inv.id]

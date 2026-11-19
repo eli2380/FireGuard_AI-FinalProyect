@@ -1794,7 +1794,9 @@ def ask_fireguard_assistant(
             active_filters={
                 "pillar": target_pillar,
                 "investigations": active_inv_ids,
-                "count": count
+                "count": count,
+                "target_type": "investigations",
+                "is_investigations_request": True,
             },
             sufficiency_status="SUFFICIENT",
             confidence="HIGH",
@@ -1938,7 +1940,9 @@ def ask_fireguard_assistant(
             resp.active_filters = {
                 "pillar": target_pillar,
                 "investigations": [target_id, target_code],
-                "count": 1
+                "count": 1,
+                "target_type": "investigations",
+                "is_investigations_request": True,
             }
         else:
             plain_answer = (
@@ -1974,7 +1978,9 @@ def ask_fireguard_assistant(
                 active_filters={
                     "pillar": target_pillar,
                     "investigations": [target_id, target_code],
-                    "count": 1
+                    "count": 1,
+                    "target_type": "investigations",
+                    "is_investigations_request": True,
                 },
                 sufficiency_status="SUFFICIENT",
                 confidence="HIGH",

@@ -635,9 +635,88 @@ def is_app_guide_request(text: str) -> bool:
     return False
 
 
-def is_priority_explanation_request(text: str) -> bool:
-    """Detecta si el usuario pregunta sobre el Nivel de Prioridad (#1 al #24), Core Flight, o cálculo de ranking."""
+def detect_tier_investigations_request(text: str) -> Optional[dict[str, Any]]:
+    """Detecta si el usuario solicita investigaciones de un nivel de prioridad o tier específico
+
+    (ej. "Ahora muéstrame dos investigaciones de prioridad dos",
+         "muéstrame 3 investigaciones de prioridad 1",
+         "dame dos de prioridad 2",
+         "muéstrame 2 investigaciones de core flight",
+         "ver 3 de prioridad dos").
+    """
+    if not text:
+        return None
     t = normalize_speech_query(text).lower()
+
+    # Si la consulta solicita ensayos o experimentos individuales exclusivamente, no es de investigaciones
+    if re.search(r"\b(?:experimento|ensayo|prueba|corrida)s?\b", t) and not re.search(r"\binvestigaci\w*\b", t):
+        return None
+
+    # Detectar el nivel de prioridad o tier solicitado
+    target_tier = None
+    if re.search(r"\b(?:prioridad\s+(?:1|uno|alta|primera|1:?\s*core)|tier\s*(?:1|uno)|core\s*flight|vuelos?\s+reales?|orbital(?:es)?)\b", t):
+        target_tier = "CORE"
+    elif re.search(r"\b(?:prioridad\s+(?:2|dos|segunda|2:?\s*modelado)|tier\s*(?:2|dos)|modelado(?:\s+y\s+cat[aá]logo)?|cat[aá]logo|secundaria\w*)\b", t):
+        target_tier = "SECONDARY"
+
+    if not target_tier:
+        return None
+
+    # Requiere verbos de acción / solicitud / despliegue O presencia de cantidad / sustantivo de investigación
+    has_action_verb = bool(
+        re.search(r"\b(mu[eé]str\w*|mostr\w*|muestra|ense[ñn]\w*|dame|quiero\s+ver|puedo\s+ver|ver|expl[ií]c\w*|cu[eé]nt\w*|h[aá]bl\w*|detall\w*|dime|cu[aá]les\s+son|cu[aá]les\s+hay|cu[aá]les\s+tiene|ped[ií]|dije|eran|listar?|buscar?)\b", t)
+    )
+    has_count_or_inv = bool(
+        re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis|algunas?|varias?|investigaci\w+|estudio\w*|proyecto\w*)\b", t)
+    )
+
+    # Descartar si es una pregunta puramente conceptual de qué es la prioridad
+    is_pure_explanation = bool(
+        re.search(r"\b(?:c[oó]mo\s+funciona|qu[eé]\s+es|qu[eé]\s+significa|c[oó]mo\s+se\s+calcula)\s+(?:el\s+)?(?:nivel\s+de\s+)?prioridad\b", t) and
+        not has_action_verb
+    )
+    if is_pure_explanation:
+        return None
+
+    if not has_action_verb and not has_count_or_inv:
+        return None
+
+    words_to_num = {
+        "un": 1, "una": 1, "uno": 1,
+        "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8
+    }
+
+    count = 2
+    count_match = (
+        re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis|siete|ocho)\s+(?:de\s+)?investigaci\w*\b", t) or
+        re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|ense[ñn]\w*|ped[ií]|dije|eran)\s+(\d+|una?|uno?|dos|tres|cuatro|cinco|seis)\b", t) or
+        re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis)\s+de\s+prioridad\b", t)
+    )
+    if count_match:
+        val = count_match.group(1).lower().strip()
+        count = words_to_num.get(val, int(val) if val.isdigit() else 2)
+
+    return {
+        "tier": target_tier,
+        "count": count,
+        "target_type": "investigations"
+    }
+
+
+def is_priority_explanation_request(text: str) -> bool:
+    """Detecta si el usuario pregunta conceptualmente sobre el Nivel de Prioridad (#1 al #24), Core Flight, o cálculo de ranking."""
+    if not text:
+        return False
+    # Si la consulta solicita investigaciones de un nivel de prioridad, NO es una explicación
+    if detect_tier_investigations_request(text):
+        return False
+
+    t = normalize_speech_query(text).lower()
+
+    # Si hay verbos de solicitud con sustantivo de investigaciones/ensayos, no es explicación
+    if re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?|ense[ñn]\w*)\b", t) and re.search(r"\b(?:investigaci\w*|ensayo\w*|experimento\w*)\b", t):
+        return False
+
     # Si la mención de prioridad es meramente una referencia espacial para ubicar el pilar
     # (ej. "¿y eso de pilar, que sale al lado del nivel de prioridad, qué significa?")
     # y NO se pregunta activamente cómo funciona la prioridad ni se usa una conjunción copulativa ("y"):
@@ -645,14 +724,14 @@ def is_priority_explanation_request(text: str) -> bool:
         re.search(r"\b(?:al\s+lado|junto|cerca)\s+(?:a|del?)\s+(?:nivel\s+de\s+)?prioridad\b", t)
     )
     is_asking_priority = bool(
-        re.search(r"\b(?:c[oó]mo\s+funciona|qu[eé]\s+es|qu[eé]\s+significa|c[oó]mo\s+se\s+calcula|expl[ií]came|cu[eé]ntame)\s+(?:eso\s+)?(?:a|del?|el)?\s*nivel\s+de\s+prioridad\b", t)
+        re.search(r"\b(?:c[oó]mo\s+funciona|qu[eé]\s+es|qu[eé]\s+significa|c[oó]mo\s+se\s+calcula|expl[ií]came|cu[eé]ntame)\s+(?:eso\s+)?(?:a|del?|el)?\s*(?:nivel\s+de\s+)?prioridad\b", t)
     )
 
     if is_spatial_landmark and not is_asking_priority and not re.search(r"\b(y|adem[aá]s|tambi[eé]n)\s+(?:el\s+)?(?:nivel\s+de\s+)?prioridad\b", t):
         return False
 
     return bool(
-        re.search(r"\b(nivel(?:es)?\s+de\s+prioridad|prioridad|prioridades|por\s+qu[eé]\s+(?:es\s+)?#?\d+|c[oó]mo\s+(?:se\s+calcula|funciona)\s+(?:eso\s+de\s+)?(?:el\s+)?prioridad|core\s+flight|ranking\s+de\s+investigaciones|orden\s+de\s+las\s+investigaciones|qu[eé]\s+significa\s+prioridad)\b", t)
+        re.search(r"\b(c[oó]mo\s+(?:se\s+calcula|funciona)\s+(?:eso\s+de\s+)?(?:el|la)?\s*(?:nivel\s+de\s+)?prioridad\w*|qu[eé]\s+(?:es|significa)\s+(?:eso\s+de\s+)?(?:el|la)?\s*(?:nivel\s+de\s+)?prioridad\w*|criterios?\s+de\s+prioridad|por\s+qu[eé]\s+(?:es\s+)?#?\d+|qu[eé]\s+es\s+core\s+flight|ranking\s+de\s+investigaciones|orden\s+de\s+las\s+investigaciones|escala\s+de\s+prioridad|en\s+qu[eé]\s+se\s+basa\s+la\s+prioridad)\b", t)
     )
 
 
@@ -662,6 +741,9 @@ def detect_pedagogical_or_ordinal_clarification(text: str) -> Optional[dict[str,
     o explicación intuitiva de un elemento ordinal (ej: 'el segundo', 'la primera').
     """
     if not text:
+        return None
+    # Si es una consulta conceptual de prioridad, pilares o filtros, NO es una analogía pedagógica de un ensayo
+    if is_priority_explanation_request(text) or is_pillars_explanation_request(text) or is_filters_explanation_request(text):
         return None
     t = normalize_speech_query(text).lower()
 
@@ -720,6 +802,7 @@ def extract_user_intents(question: str) -> dict[str, Any]:
         "is_each_investigation_experiment_request": is_each_investigation_experiment_request(question),
         "pillar_experiments_request": detect_pillar_experiments_request(question),
         "pillar_investigations_request": is_pillar_investigations_request(question),
+        "tier_investigations_request": detect_tier_investigations_request(question),
         "pedagogical_clarification": detect_pedagogical_or_ordinal_clarification(question),
         "is_pillars_explanation_request": is_pillars_explanation_request(question),
         "is_filters_explanation_request": is_filters_explanation_request(question),
@@ -848,6 +931,9 @@ def is_fragment_or_noise(text: str) -> bool:
 
 def is_combustion_science_inquiry(text: str, conditions: DetectedConditions) -> bool:
     """Verifica si el mensaje contiene una consulta de combustión, física, seguridad o experimentos NASA."""
+    if detect_tier_investigations_request(text):
+        return True
+
     # Si es una consulta conceptual de la plataforma (pilares, filtros, prioridades), NO forzar búsqueda de ensayos cuantitativos
     if is_pillars_explanation_request(text) or is_filters_explanation_request(text) or is_priority_explanation_request(text):
         return False

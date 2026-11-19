@@ -517,6 +517,318 @@ PILLAR_METADATA = {
 
 
 # =====================================================================
+# METADATOS OFICIALES DE NIVELES DE PRIORIDAD (#1 AL #24)
+# Prioridad 1: Core Flight (#1 al #12) y Prioridad 2: Modelado & Catálogo (#13 al #24)
+# =====================================================================
+TIER_METADATA = {
+    "CORE": {
+        "tier_id": "CORE",
+        "icon": "★",
+        "badge": "Prioridad 1: Core Flight",
+        "title_es": "Prioridad 1: Core Flight (Vuelo Real en Órbita)",
+        "title_en": "Priority 1: Core Flight (Orbital Flight Data)",
+        "total": 12,
+        "intro_es": (
+            "Las investigaciones de **Prioridad 1 (Core Flight)** reúnen los ensayos de combustión espacial realizados "
+            "en microgravedad real a bordo de la Estación Espacial Internacional (ISS) y naves Cygnus (como SAFFIRE, BASS, FLEX, BRE, CFI-G). "
+            "Cuentan con mediciones cuantitativas directas de límites de inflamabilidad, propagación de llama en gran escala, autoextinción radiativa y concentraciones críticas de oxidante."
+        ),
+        "intro_en": (
+            "NASA's **Priority 1 (Core Flight)** investigations feature microgravity spaceflight combustion tests conducted aboard the "
+            "International Space Station (ISS) and Cygnus resupply vehicles (including SAFFIRE, BASS, FLEX, BRE, CFI-G). "
+            "They deliver direct quantitative measurements of large-scale flame spread, flammability thresholds, radiative quenching, and critical oxygen limits."
+        ),
+        "investigations": [
+            {
+                "id": "PSI-98",
+                "code": "SAFFIRE-I",
+                "name": "Spacecraft Fire Safety Experiment-I — SAFFIRE-I (PSI-98)",
+                "rank_es": "★ #1 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #1 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Nave de carga no tripulada Cygnus tras desacople de la ISS",
+                "platform_en": "Cygnus uncrewed resupply vehicle post-ISS departure",
+                "materials_es": "Tejido compuesto SIBAL (75% algodón / 25% fibra de vidrio) a gran escala (1.0 m × 0.4 m).",
+                "materials_en": "SIBAL composite fabric (75% cotton / 25% fiberglass) large-scale sheet (1.0 m × 0.4 m).",
+                "physics_es": "Primer experimento histórico que demostró propagación sostenida de fuego a escala métrica en microgravedad con flujo forzado ultrabajo (~20 cm/s), demostrando que fuegos grandes no se autoextinguen en gravedad cero.",
+                "physics_en": "Historic first test proving steady meter-scale flame propagation in microgravity under gentle forced airflow (20 cm/s), overturning the belief that large fires self-extinguish in zero gravity.",
+                "impact_es": "Redefinió los protocolos de inflamabilidad de materiales para las naves tripuladas Orion y el programa Artemis.",
+                "impact_en": "Redefined material flammability screening and cabin fire design for Orion capsules and Artemis missions.",
+                "table_platform": "Cygnus Orbital",
+                "table_focus_es": "Propagación a Gran Escala",
+                "table_focus_en": "Large-Scale Flame Spread",
+                "table_discovery_es": "Propagación continua a lo largo de 1 metro a 20 cm/s",
+                "table_discovery_en": "Sustained 1-meter flame propagation at 20 cm/s flow",
+                "voice_snippet_es": "SAFFIRE-I en la nave Cygnus, que demostró que el fuego puede avanzar un metro entero en microgravedad",
+                "voice_snippet_en": "SAFFIRE-I aboard Cygnus, demonstrating sustained meter-scale flame propagation in microgravity",
+            },
+            {
+                "id": "PSI-25",
+                "code": "BASS-II",
+                "name": "Burning and Suppression of Solids - II — BASS-II (PSI-25)",
+                "rank_es": "★ #2 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #2 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Microgravity Science Glovebox (MSG) de la ISS",
+                "platform_en": "ISS Microgravity Science Glovebox (MSG)",
+                "materials_es": "Polímeros sólidos (polioximetileno POM, acrílico PMMA) y tejidos SIBAL.",
+                "materials_en": "Solid POM, PMMA acrylic slabs, and SIBAL fabric.",
+                "physics_es": "Demostró que al cortar el flujo de ventilación forzada por debajo de ~1 cm/s, las pérdidas radiativas superan la energía química generada, logrando autoextinción por asfixia radiativa sin agentes químicos tóxicos.",
+                "physics_en": "Proved that cutting forced airflow below ~1 cm/s causes radiative heat losses to outpace chemical kinetics, extinguishing solid flames via radiative quenching without suppressants.",
+                "impact_es": "Validó el corte de ventilación como la primera línea pasiva de combate contra incendios en cabina.",
+                "impact_en": "Validated ventilation cutoff as an immediate, safe passive suppression protocol in space.",
+                "table_platform": "ISS Glovebox",
+                "table_focus_es": "Ventilación y Flujo",
+                "table_focus_en": "Ventilation & Quenching",
+                "table_discovery_es": "Autoextinción por asfixia radiativa a flujo < 1 cm/s",
+                "table_discovery_en": "Radiative quenching below 1 cm/s airflow cutoff",
+                "voice_snippet_es": "BASS-II en la ISS, que probó la autoextinción radiativa por corte de ventilación",
+                "voice_snippet_en": "BASS-II on the ISS, proving radiative quenching through airflow shutdown",
+            },
+            {
+                "id": "PSI-26",
+                "code": "BASS",
+                "name": "Burning and Suppression of Solids — BASS (PSI-26)",
+                "rank_es": "★ #3 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #3 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Microgravity Science Glovebox (MSG) de la ISS",
+                "platform_en": "ISS Microgravity Science Glovebox (MSG)",
+                "materials_es": "Varillas de PMMA, probetas planas y tejidos ignífugos espaciales.",
+                "materials_en": "PMMA rods, flat slabs, and spacecraft-grade flame-retardant textiles.",
+                "physics_es": "Evidenció que materiales considerados autoextinguibles a 1 g en Tierra bajo la norma NASA-STD-6001 pueden mantener combustión sostenida en microgravedad con flujos de 1 a 5 cm/s.",
+                "physics_en": "Discovered that materials self-extinguishing in Earth's 1 g under NASA-STD-6001 sustain burning in microgravity with 1 to 5 cm/s airflow.",
+                "impact_es": "Estableció la necesidad de ensayar materiales en microgravedad real para misiones de exploración profunda.",
+                "impact_en": "Overhauled material flammability screening standards for deep-space exploration.",
+                "table_platform": "ISS Glovebox",
+                "table_focus_es": "Límites de Inflamabilidad",
+                "table_focus_en": "Flammability Boundaries",
+                "table_discovery_es": "Combustión sostenida en microgravedad donde en 1 g se apaga",
+                "table_discovery_en": "Continuous burning in space where Earth flames extinguish",
+                "voice_snippet_es": "BASS, que reveló que materiales seguros en Tierra arden en el espacio",
+                "voice_snippet_en": "BASS, revealing that Earth-safe materials burn steadily in space",
+            },
+            {
+                "id": "PSI-20",
+                "code": "ACME BRE",
+                "name": "Burning Rate Emulator — ACME BRE (PSI-20)",
+                "rank_es": "★ #4 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #4 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Combustion Integrated Rack (CIR) de la ISS",
+                "platform_en": "ISS Combustion Integrated Rack (CIR)",
+                "materials_es": "Quemador poroso plano emulador de quema de sólidos con gas metano y etileno.",
+                "materials_en": "Flat porous burner emulating solid pyrolysis with gaseous fuels.",
+                "physics_es": "Determinó las condiciones límite de combustión en ambiente cuasi-estacionario en microgravedad en función de propiedades térmicas del material.",
+                "physics_en": "Established steady-state burning thresholds and gasification dynamics in quiescent zero gravity.",
+                "impact_es": "Permite emular la quema de sólidos complejos mediante modelos computacionales calibrados con datos orbitales.",
+                "impact_en": "Enabled predictive emulation of solid fuel combustion in orbital habitats.",
+                "table_platform": "ISS CIR",
+                "table_focus_es": "Emulación de Sólidos",
+                "table_focus_en": "Solid Pyrolysis Emulation",
+                "table_discovery_es": "Límites de extinción cuasi-estacionaria sin convección",
+                "table_discovery_en": "Quiescent zero-g extinction limits mapped across flow rates",
+                "voice_snippet_es": "ACME BRE, que emula la quema de sólidos en microgravedad",
+                "voice_snippet_en": "ACME BRE, emulating solid fuel burning in microgravity",
+            },
+            {
+                "id": "PSI-159",
+                "code": "ACME CFI-G",
+                "name": "Cool Flames Investigation with Gases — ACME CFI-G (PSI-159)",
+                "rank_es": "★ #5 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #5 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Combustion Integrated Rack (CIR) de la ISS",
+                "platform_en": "ISS Combustion Integrated Rack (CIR)",
+                "materials_es": "Gases puros y diluidos (propano, n-butano, n-pentano).",
+                "materials_en": "Gaseous fuels (propane, n-butane, n-pentane) under varying dilution.",
+                "physics_es": "Descubrió que los hidrocarburos gaseosos pueden mantener llamas frías de difusión invisibles a baja temperatura (600-800 K) en ausencia de flotabilidad convectiva.",
+                "physics_en": "Observed cool diffusion flames in pure gases at 600-800 K stabilized by microgravity chemistry without buoyant heat dissipation.",
+                "impact_es": "Fundamental para protocolos de extinción de fugas de gas en módulos presurizados.",
+                "impact_en": "Crucial for gas-leak fire prevention and post-extinction thermal verification.",
+                "table_platform": "ISS CIR",
+                "table_focus_es": "Llamas Frías Gaseosas",
+                "table_focus_en": "Gaseous Cool Flames",
+                "table_discovery_es": "Llamas de difusión frías estables en hidrocarburos gaseosos",
+                "table_discovery_en": "Stable cool diffusion flames observed in gaseous hydrocarbons",
+                "voice_snippet_es": "ACME CFI-G, que descubrió llamas frías en gases hidrocarburos",
+                "voice_snippet_en": "ACME CFI-G, discovering cool diffusion flames in gaseous fuels",
+            },
+            {
+                "id": "PSI-101",
+                "code": "SAME-R",
+                "name": "Smoke Aerosol Measurement Experiment-Reflight — SAME-R (PSI-101)",
+                "rank_es": "★ #6 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #6 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Microgravity Science Glovebox (MSG) de la ISS",
+                "platform_en": "ISS Microgravity Science Glovebox (MSG)",
+                "materials_es": "Pirólisis de cables de aviónica (PTFE Teflón, Kapton, silicona, celulosa).",
+                "materials_en": "Overheated avionics wire insulation (PTFE Teflon, Kapton, silicone).",
+                "physics_es": "Cuantificó la distribución de tamaño de partículas de humo de sobrecalentamiento eléctrico en microgravedad, demostrando rápida aglomeración sin sedimentación por gravedad.",
+                "physics_en": "Measured smoke aerosol particle size distribution from overheated wiring, showing enhanced agglomeration without gravity settling.",
+                "impact_es": "Permitió calibrar los detectores de humo de la Estación Espacial y la estación lunar Gateway.",
+                "impact_en": "Calibrated optical and ionization smoke detection sensors for ISS and Gateway.",
+                "table_platform": "ISS Glovebox",
+                "table_focus_es": "Aerosoles de Humo",
+                "table_focus_en": "Smoke Particle Kinetics",
+                "table_discovery_es": "Aglomeración acelerada de aerosoles de pirólisis en microgravedad",
+                "table_discovery_en": "Accelerated aerosol agglomeration in zero-g environment",
+                "voice_snippet_es": "SAME-R, que analizó el comportamiento de aerosoles de humo para calibrar detectores",
+                "voice_snippet_en": "SAME-R, analyzing smoke aerosol coagulation to calibrate detectors",
+            }
+        ]
+    },
+    "SECONDARY": {
+        "tier_id": "SECONDARY",
+        "icon": "✦",
+        "badge": "Prioridad 2: Modelado & Catálogo",
+        "title_es": "Prioridad 2: Modelado & Catálogo (Ensayos Terrestres y Simulaciones)",
+        "title_en": "Priority 2: Modeling & Catalog (Ground Tests & CFD Simulations)",
+        "total": 12,
+        "intro_es": (
+            "Las investigaciones de **Prioridad 2 (Modelado & Catálogo)** comprenden estudios de dinámica de fluidos computacional "
+            "(CFD / OpenFOAM), cinéticas químicas avanzadas, torres de caída libre y ensayos de laboratorio terrestre que complementan, "
+            "validan y extienden las predicciones de los experimentos espaciales orbitales de la NASA."
+        ),
+        "intro_en": (
+            "NASA's **Priority 2 (Modeling & Catalog)** investigations encompass computational fluid dynamics (CFD / OpenFOAM) analyses, "
+            "chemical kinetics modeling, drop tower tests, and ground-based laboratory experiments that calibrate, validate, and extrapolate "
+            "orbital spaceflight observations."
+        ),
+        "investigations": [
+            {
+                "id": "PSI-39",
+                "code": "CFI",
+                "name": "Cool Flames Investigation — CFI (PSI-39)",
+                "rank_es": "✦ #13 (Modelado & Catálogo · Gotas e Hidrocarburos)",
+                "rank_en": "✦ #13 (Modeling & Catalog · Droplet Combustion)",
+                "platform_es": "Combustion Integrated Rack (CIR / MDCA) de la ISS & Modelado Numérico",
+                "platform_en": "ISS Combustion Integrated Rack (CIR / MDCA) & Numerical Modeling",
+                "materials_es": "Gotas de n-dodecano puro y mezclas binarias de n-dodecano/iso-dodecano (0.25 a 5 atm).",
+                "materials_en": "Pure n-dodecane droplets and n-dodecane/iso-dodecane mixtures at 0.25 to 5 atm.",
+                "physics_es": "Estudió la combustión de gotas de hidrocarburos pesados (combustibles tipo queroseno / Jet-A) en microgravedad, cuantificando los límites de presión y concentración de oxígeno requeridos para sostener llamas frías sin radiación luminosa visible.",
+                "physics_en": "Analyzed heavy hydrocarbon droplet combustion in microgravity, mapping the pressure and oxygen regimes where invisible cool flames persist after hot flame extinction.",
+                "impact_es": "Proporciona las constantes cinéticas para modelar la seguridad ante fugas de combustibles pesados y propelentes en propulsión aeroespacial.",
+                "impact_en": "Supplied kinetic constants to model fuel leakage safety and propellant handling in aerospace propulsion.",
+                "table_platform": "ISS CIR / Lab",
+                "table_focus_es": "Gotas de Hidrocarburos",
+                "table_focus_en": "Heavy Liquid Droplets",
+                "table_discovery_es": "Límites de presión de 0.25 a 5 atm para combustión de llama fría",
+                "table_discovery_en": "Pressure boundaries (0.25-5 atm) for steady cool flame burning",
+                "voice_snippet_es": "CFI, que analizó gotas de n-dodecano para determinar los límites de presión en llamas frías",
+                "voice_snippet_en": "CFI, analyzing n-dodecane droplet combustion and cool flame pressure limits",
+            },
+            {
+                "id": "PSI-117",
+                "code": "PSI-117",
+                "name": "Effect of External Thermo-Convective Perturbation on Cool Flame Dynamics (PSI-117)",
+                "rank_es": "✦ #14 (Modelado & Catálogo · CFD Multi-Física Multidimensional)",
+                "rank_en": "✦ #14 (Modeling & Catalog · Multi-Physics 3D CFD)",
+                "platform_es": "Simulaciones numéricas avanzadas con OpenFOAM calibradas con datos orbitales de FLEX",
+                "platform_en": "Advanced 3D CFD simulations with OpenFOAM calibrated against FLEX flight data",
+                "materials_es": "Gotas de n-alcanos bajo perturbaciones térmicas y convectivas forzadas en microgravedad.",
+                "materials_en": "n-Alkane droplets under externally imposed thermal and convective perturbations.",
+                "physics_es": "Desarrolló un modelo tridimensional CFD acoplando flujo Navier-Stokes de densidad variable con química de bajas temperaturas, demostrando cómo corrientes de aire externas y variaciones térmicas desestabilizan o pueden reavivar la combustión de llama fría.",
+                "physics_en": "Formulated a 3D CFD model coupling variable-density Navier-Stokes equations with low-temperature chemical kinetics, revealing how external airflow perturbations destabilize or reignite cool flames.",
+                "impact_es": "Herramienta computacional predictiva para diseñar la ventilación de cabina y evitar reigniciones imprevistas.",
+                "impact_en": "Predictive computational tool to engineer spacecraft ventilation systems and prevent accidental reignition.",
+                "table_platform": "OpenFOAM / CFD",
+                "table_focus_es": "Simulación Multi-Física",
+                "table_focus_en": "Multi-Physics 3D CFD",
+                "table_discovery_es": "Respuesta dinámica y reignición de llamas frías ante fluctuaciones térmicas",
+                "table_discovery_en": "Dynamic response and reignition of cool flames under thermal fluctuations",
+                "voice_snippet_es": "el modelo CFD PSI-117 con OpenFOAM, que predice cómo corrientes térmicas externas pueden reavivar llamas frías",
+                "voice_snippet_en": "the PSI-117 OpenFOAM CFD model, simulating cool flame dynamics under convective disturbances",
+            },
+            {
+                "id": "PSI-106",
+                "code": "SLICE",
+                "name": "Structure and Liftoff In Combustion Experiment — SLICE (PSI-106)",
+                "rank_es": "✦ #15 (Modelado & Catálogo · Estabilidad de Llamas)",
+                "rank_en": "✦ #15 (Modeling & Catalog · Flame Stability)",
+                "platform_es": "Microgravity Science Glovebox (MSG) de la ISS y túnel de flujo",
+                "platform_en": "ISS Microgravity Science Glovebox (MSG) flow duct",
+                "materials_es": "Gases hidrocarburos (metano y etileno) en mecheros axiales intercambiables con coflujo.",
+                "materials_en": "Gaseous methane and ethylene across interchangeable burner nozzles.",
+                "physics_es": "Determinó las velocidades de coflujo y concentraciones críticas de diluyente que provocan el desprendimiento (liftoff) y soplado (blowoff) de llamas de difusión laminares en microgravedad.",
+                "physics_en": "Measured critical co-flow velocities and diluent dilution fractions inducing liftoff and blowoff of laminar diffusion flames in microgravity.",
+                "impact_es": "Permite verificar modelos de difusión molecular y predecir si una fuga de gas formará una llama fija o se desprenderá.",
+                "impact_en": "Validates molecular diffusion codes to determine whether gas leaks anchor or blow off in spacecraft.",
+                "table_platform": "ISS Glovebox",
+                "table_focus_es": "Desprendimiento de Flama",
+                "table_focus_en": "Flame Liftoff & Stability",
+                "table_discovery_es": "Mapeo de límites de liftoff y blowoff sin interferencia boyante",
+                "table_discovery_en": "Mapped liftoff and blowoff limits free from buoyant disturbance",
+                "voice_snippet_es": "SLICE, que determinó la estabilidad y desprendimiento de llamas de difusión en microgravedad",
+                "voice_snippet_en": "SLICE, measuring laminar diffusion flame stability and liftoff limits",
+            },
+            {
+                "id": "PSI-23",
+                "code": "ACME s-Flame",
+                "name": "Structure and Response of Spherical Diffusion Flames — ACME s-Flame (PSI-23)",
+                "rank_es": "✦ #16 (Modelado & Catálogo · Llamas Esféricas)",
+                "rank_en": "✦ #16 (Modeling & Catalog · Spherical Diffusion)",
+                "platform_es": "Combustion Integrated Rack (CIR) de la ISS y simulaciones computacionales",
+                "platform_en": "ISS Combustion Integrated Rack (CIR) & computational modeling",
+                "materials_es": "Combustibles gaseosos con helio, dióxido de carbono y nitrógeno en quemador esférico.",
+                "materials_en": "Gaseous fuels diluted with helium, carbon dioxide, and nitrogen.",
+                "physics_es": "Evaluó las propiedades de transporte y cinéticas de extinción radiativa en llamas simétricas esféricas libres de hollín y con alto contenido de hollín, verificando modelos moleculares de difusión diferencial.",
+                "physics_en": "Quantified transport properties and radiative extinction in spherical flames across soot-free and heavily sooting regimes.",
+                "impact_es": "Calibra los módulos de combustión en simuladores de diseño de naves espaciales para hábitats lunares y marcianos.",
+                "impact_en": "Calibrates combustion models in spacecraft simulators for lunar and Martian habitats.",
+                "table_platform": "ISS CIR / Modelado",
+                "table_focus_es": "Cinética Esférica",
+                "table_focus_en": "Spherical Diffusion",
+                "table_discovery_es": "Extinción radiativa en llamas esféricas simétricas 1D",
+                "table_discovery_en": "Radiative extinction quantified in 1D spherical flames",
+                "voice_snippet_es": "ACME s-Flame, evaluando la extinción en llamas esféricas simétricas",
+                "voice_snippet_en": "ACME s-Flame, investigating extinction dynamics in spherical flames",
+            },
+            {
+                "id": "PSI-10",
+                "code": "ACME Flame Design",
+                "name": "Flame Design — ACME Flame Design (PSI-10)",
+                "rank_es": "✦ #17 (Modelado & Catálogo · Límites de Incepción de Hollín)",
+                "rank_en": "✦ #17 (Modeling & Catalog · Soot Inception)",
+                "platform_es": "Torres de caída libre en Tierra y Combustion Integrated Rack (CIR) de la ISS",
+                "platform_en": "Ground drop towers and ISS Combustion Integrated Rack (CIR)",
+                "materials_es": "Llamas difusivas esféricas normales e inversas con dilución variable de N₂ y CO₂.",
+                "materials_en": "Normal and inverse spherical diffusion flames with N2/CO2 diluents.",
+                "physics_es": "Determinó los límites de incepción de partículas de hollín y la radiación emitida como función del flujo y la concentración estequiométrica de oxidante.",
+                "physics_en": "Established soot inception thresholds and radiant emission scaling as a function of stoichiometric oxygen concentration.",
+                "impact_es": "Crucial para optimizar la combustión limpia y reducir la acumulación de depósitos inflamables de carbono en conductos de cabina.",
+                "impact_en": "Critical for clean combustion modeling and eliminating soot accumulation hazards in life-support ducts.",
+                "table_platform": "ISS CIR / Drop Tower",
+                "table_focus_es": "Incepción de Hollín",
+                "table_focus_en": "Soot Inception Thresholds",
+                "table_discovery_es": "Límites estequiométricos de producción de hollín en microgravedad",
+                "table_discovery_en": "Stoichiometric boundaries of soot inception in zero gravity",
+                "voice_snippet_es": "Flame Design, que caracterizó los límites de generación de hollín en el espacio",
+                "voice_snippet_en": "Flame Design, characterizing soot inception boundaries in microgravity",
+            },
+            {
+                "id": "PSI-142",
+                "code": "PSI-142",
+                "name": "Extinción por Radiación y Estiramiento en Contraflujo (PSI-142)",
+                "rank_es": "✦ #22 (Modelado & Catálogo · Cinética de Contraflujo)",
+                "rank_en": "✦ #22 (Modeling & Catalog · Counterflow Kinetics)",
+                "platform_es": "Banco de laboratorio terrestre acoplado a datos de vuelo orbital FLEX",
+                "platform_en": "Ground counterflow burner testbed coupled with FLEX flight data",
+                "materials_es": "Llamas difusivas en contraflujo con gradientes controlados de oxígeno y nitrógeno.",
+                "materials_en": "Counterflow diffusion flames with controlled oxygen/nitrogen gradients.",
+                "physics_es": "Mapeó los límites cinéticos de extinción provocada por pérdidas de calor radiativo compitiendo contra el estiramiento aerodinámico inducido por la velocidad del flujo.",
+                "physics_en": "Mapped the kinetic boundary where radiative heat dissipation competes with aerodynamic strain to extinguish cool flames.",
+                "impact_es": "Establece los criterios cuantitativos para que la ventilación forzada extinga llamas por cizalladura sin propagar el fuego.",
+                "impact_en": "Formulates aerodynamic strain criteria for forced airflow to extinguish fires without flame propagation.",
+                "table_platform": "Lab / Cinética",
+                "table_focus_es": "Estiramiento Radiativo",
+                "table_focus_en": "Aerodynamic Strain",
+                "table_discovery_es": "Transición entre extinción radiativa y por estiramiento aerodinámico",
+                "table_discovery_en": "Transitions between radiative quenching and aerodynamic strain extinction",
+                "voice_snippet_es": "y PSI-142, enfocado en límites de extinción por estiramiento aerodinámico",
+                "voice_snippet_en": "and PSI-142, focusing on aerodynamic strain extinction limits",
+            }
+        ]
+    }
+}
+
+
+# =====================================================================
 # ANALOGÍAS COTIDIANAS Y EXPLICACIONES PEDAGÓGICAS INTERACTIVAS
 # Para responder con claridad, cercanía y ejemplos prácticos
 # =====================================================================
@@ -998,7 +1310,7 @@ def ask_fireguard_assistant(
     )
 
     # 1.1 Resolución de anáfora contextual para investigación previa
-    # Anáfora válida ÚNICAMENTE si no es una consulta de pilar ni una solicitud distributiva ("de cada una")
+    # Anáfora válida ÚNICAMENTE si no es una consulta de pilar, de nivel de prioridad ni una solicitud distributiva ("de cada una")
     q_low = request.question.lower()
     is_pillar_query = bool(
         intents.get("pillar_experiments_request") or
@@ -1006,10 +1318,11 @@ def ask_fireguard_assistant(
         conditions.safety_pillar or
         re.search(r"\b(?:de\s+)?(?:detecci[oó]n|supresi[oó]n|prevenci[oó]n|inflamabilidad)\b", q_low)
     )
+    is_tier_query = bool(intents.get("tier_investigations_request"))
     is_each_inv_query = bool(intents.get("is_each_investigation_experiment_request"))
 
     is_anaphora_inv = False
-    if not is_pillar_query and not is_each_inv_query:
+    if not is_pillar_query and not is_tier_query and not is_each_inv_query:
         is_anaphora_inv = bool(
             re.search(r"\b(?:de\s+)?(?:la\s+|esa\s+|esta\s+|dicha\s+)?investigaci[oó]n\s+(?:que\s+me\s+)?(?:mencionaste|hablaste|dijiste|explicaste|presentaste|describiste)\b", q_low) or
             re.search(r"\b(?:de\s+)?(?:esa|esta|dicha)\s+(?:investigaci[oó]n|misi[oó]n|prueba|serie|campa[ñn]a)\b", q_low) or
@@ -1036,6 +1349,9 @@ def ask_fireguard_assistant(
         if conditions.investigation and not any(a in str(conditions.investigation).upper() for a in allowed):
             conditions.investigation = None
             conditions.investigation_psi_id = None
+    elif is_tier_query:
+        conditions.investigation = None
+        conditions.investigation_psi_id = None
 
     if conditions.investigation:
         session["last_investigation"] = conditions.investigation
@@ -1768,6 +2084,156 @@ def ask_fireguard_assistant(
             knowledge_gaps=[],
             weaknesses_and_strengthening=[],
             model_used="FIREGUARD-PillarExperimentsGuide",
+            applied_persona="Margaret Hamilton - Asistente Científica de la NASA",
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo A.-0.5: Solicitud de Investigaciones Específicas por Nivel de Prioridad (Tier 1: Core Flight / Tier 2: Modelado)
+    tier_inv_req = intents.get("tier_investigations_request")
+    if tier_inv_req:
+        target_tier = tier_inv_req.get("tier") or session.get("last_tier") or "CORE"
+        req_count = tier_inv_req.get("count", 2)
+        session["last_tier"] = target_tier
+
+        t_data = TIER_METADATA.get(target_tier, TIER_METADATA["CORE"])
+        total_in_tier = t_data["total"]
+        invs_pool = t_data["investigations"]
+        count = max(1, min(req_count, len(invs_pool)))
+        selected_invs = invs_pool[:count]
+        active_inv_ids = [inv["id"] for inv in selected_invs]
+        session["last_shown_investigations"] = selected_invs
+        remaining_count = total_in_tier - count
+        remaining_invs = invs_pool[count:]
+
+        # Título y encabezado dinámico según cantidad exacta solicitada
+        if language == "en":
+            header_term = "Key Investigation" if count == 1 else "Key Investigations"
+            title = f"### {t_data['icon']} {header_term} in {t_data['title_en']} ({count} of {total_in_tier})\n\n"
+            intro = t_data["intro_en"] + f"\n\nHere are **{count} of the {total_in_tier} official NASA PSI investigations** in this priority tier:\n\n"
+        else:
+            header_term = "Investigación Clave" if count == 1 else "Investigaciones Clave"
+            title = f"### {t_data['icon']} {header_term} de {t_data['title_es']} ({count} de las {total_in_tier})\n\n"
+            intro = t_data["intro_es"] + f"\n\nA continuación te detallo **{count} de las {total_in_tier} investigaciones oficiales de NASA PSI** de este nivel de prioridad:\n\n"
+
+        # Listado detallado de exactamente las investigaciones solicitadas
+        inv_blocks = []
+        for idx, inv in enumerate(selected_invs, 1):
+            if language == "en":
+                block = (
+                    f"#### {idx}. {inv['name']}\n"
+                    f"* **Priority Rank**: {inv['rank_en']} | **Platform**: {inv['platform_en']}\n"
+                    f"* **Materials / Fuels Tested**: {inv['materials_en']}\n"
+                    f"* **Physics & Findings**:\n  {inv['physics_en']}\n"
+                    f"* **Operational Impact**: {inv['impact_en']}"
+                )
+            else:
+                block = (
+                    f"#### {idx}. {inv['name']}\n"
+                    f"* **Nivel de Prioridad**: {inv['rank_es']} | **Plataforma**: {inv['platform_es']}\n"
+                    f"* **Materiales / Combustibles Evaluados**: {inv['materials_es']}\n"
+                    f"* **Física y Hallazgos Principales**:\n  {inv['physics_es']}\n"
+                    f"* **Aplicación en Misiones**: {inv['impact_es']}"
+                )
+            inv_blocks.append(block)
+
+        # Tabla comparativa con exactamente las investigaciones seleccionadas
+        if language == "en":
+            table_header = (
+                "| Investigation | PSI Code | Priority Rank | Platform | Diagnostic Focus | Key Physical Discovery |\n"
+                "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+            )
+            table_rows = [
+                f"| **{inv['code']}** | {inv['id']} | {inv['rank_en']} | {inv['table_platform']} | {inv['table_focus_en']} | {inv['table_discovery_en']} |"
+                for inv in selected_invs
+            ]
+        else:
+            table_header = (
+                "| Investigación | Código PSI | Nivel / Prioridad | Plataforma | Enfoque Diagnóstico | Hallazgo Físico Principal |\n"
+                "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+            )
+            table_rows = [
+                f"| **{inv['code']}** | {inv['id']} | {inv['rank_es']} | {inv['table_platform']} | {inv['table_focus_es']} | {inv['table_discovery_es']} |"
+                for inv in selected_invs
+            ]
+
+        table_md = table_header + "\n".join(table_rows)
+
+        # Nota al pie sobre las investigaciones restantes
+        if remaining_count > 0:
+            rem_names = ", ".join([f"**{r['code']} ({r['id']})**" for r in remaining_invs[:3]])
+            if remaining_count > 3:
+                rem_names += f" y otros {remaining_count - 3} estudios"
+            if language == "en":
+                footer_note = f"\n\n> 💡 *The other {remaining_count} investigations in {t_data['title_en']} include {rem_names}. You can use the '{t_data['badge']} ({total_in_tier})' filter in the Catalog to explore them all.*"
+            else:
+                footer_note = f"\n\n> 💡 *Las otras {remaining_count} investigaciones que completan las {total_in_tier} de {t_data['title_es']} incluyen a {rem_names}. Puedes activar el filtro '{t_data['badge']} ({total_in_tier})' en el Catálogo para inspeccionarlas todas.*"
+        else:
+            if language == "en":
+                footer_note = f"\n\n> 💡 *These are all {total_in_tier} investigations under {t_data['title_en']}.*"
+            else:
+                footer_note = f"\n\n> 💡 *Estas son las {total_in_tier} investigaciones que componen {t_data['title_es']}.*"
+
+        plain_answer = title + intro + "\n\n".join(inv_blocks) + "\n\n---\n\n" + table_md + footer_note
+
+        # Síntesis de voz natural
+        if language == "en":
+            if count == 1:
+                voice_text = f"Here is the key investigation under NASA's {t_data['title_en']}: {selected_invs[0]['voice_snippet_en']}. Would you like to inspect its parameters in detail?"
+            elif count == 2:
+                voice_text = f"Here are two key investigations under NASA's {t_data['title_en']}. First, {selected_invs[0]['voice_snippet_en']}. And second, {selected_invs[1]['voice_snippet_en']}. Would you like to examine either of them in detail?"
+            else:
+                voice_snippets = [inv['voice_snippet_en'] for inv in selected_invs]
+                voice_text = f"Here are {count} key investigations under NASA's {t_data['title_en']}. First, {voice_snippets[0]}. Second, {voice_snippets[1]}. And third, {voice_snippets[2]}. Would you like to examine any of them in detail?"
+        else:
+            if count == 1:
+                voice_text = f"Con gusto te presento la investigación principal de {t_data['title_es']}: {selected_invs[0]['voice_snippet_es']}. ¿Deseas explorar sus detalles en el catálogo?"
+            elif count == 2:
+                voice_text = f"Con gusto te explico dos investigaciones de {t_data['title_es']}. Primero, {selected_invs[0]['voice_snippet_es']}. Y segundo, {selected_invs[1]['voice_snippet_es']}. ¿Deseas profundizar en alguna de ellas?"
+            else:
+                voice_snippets = [inv['voice_snippet_es'] for inv in selected_invs]
+                voice_text = f"Con gusto te explico {count} investigaciones de {t_data['title_es']}. Primero, {voice_snippets[0]}. Segundo, {voice_snippets[1]}. Y tercero, {voice_snippets[2]}. ¿Deseas profundizar en alguna de ellas?"
+
+        tech_desc = f"Análisis dinámico de {count} investigaciones de {t_data['title_es']} de NASA PSI: " + ", ".join([f"{inv['code']} ({inv['id']})" for inv in selected_invs])
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={
+                "tier": target_tier,
+                "investigations": active_inv_ids,
+                "count": count,
+                "target_type": "investigations",
+                "is_investigations_request": True,
+            },
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=plain_answer,
+            voice_text=voice_text,
+            technical_view=tech_desc,
+            outcome_tendency="observed",
+            matched_evidence_ids=[],
+            evidence_used=[],
+            ui_action=None,
+            research_ideas=[],
+            claims=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="FIREGUARD-TierInvestigationGuide",
             applied_persona="Margaret Hamilton - Asistente Científica de la NASA",
             fallback_occurred=False,
             models_attempted=[]

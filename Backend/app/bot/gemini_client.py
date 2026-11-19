@@ -517,26 +517,76 @@ def generate_heuristic_response(
             fuel_name = conditions.fuel or (evidences[0].key_variables.get("fuel") or "hidrocarburos y polímeros")
             grav_name = conditions.gravity_level or (evidences[0].key_variables.get("gravity_level") or "microgravedad")
 
+            is_show_exp_request = bool(
+                re.search(r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|cu[aá]les\s+son|ensé[ñn]ame|ensayos?|experimentos?)\b", question.lower())
+            )
+            chart_mention_es = " También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de oxígeno, presión y desenlaces." if ui_action else ""
+            chart_mention_en = " I have also generated an interactive comparison chart above where you can inspect oxygen levels, pressures, and flame outcomes." if ui_action else ""
+
+            exp_citations_bold = ", ".join([f"**{e.experiment_name}**" for e in evidences[:4]])
+            inv_title = conditions.investigation or inv_info.get("title") or "esta investigación"
+            inv_sub = f" ({conditions.investigation_psi_id})" if conditions.investigation_psi_id and conditions.investigation_psi_id != conditions.investigation else ""
+
             if language == "es":
-                plain = (
-                    f"{ped_summary}\n\n"
-                    f"En nuestro catálogo de la NASA disponemos de **{len(evidences)} ensayos analizados** de esta investigación "
-                    f"({exp_citations}). En estos experimentos bajo condiciones de {grav_name} con {fuel_name}, "
-                    f"los datos cuantitativos demuestran que {tendency_text}."
-                )
-                voice = (
-                    f"{ped_voice} Disponemos de {len(evidences)} ensayos analizados de esta investigación en el catálogo de la NASA, "
-                    f"donde se confirmó que {tendency_text}."
-                )
+                if is_show_exp_request:
+                    items_lines = []
+                    for ev in evidences[:4]:
+                        e_fuel = ev.key_variables.get("fuel") or fuel_name
+                        e_o2 = f"{float(ev.key_variables.get('oxygen_percentage')):.1f}% O₂" if ev.key_variables.get('oxygen_percentage') is not None else "O₂ ambiental"
+                        e_p = f"{float(ev.key_variables.get('pressure_kpa')):.1f} kPa" if ev.key_variables.get('pressure_kpa') is not None else "101.3 kPa"
+                        e_fl = f" | Flujo: {float(ev.key_variables.get('flow_velocity_cms')):.1f} cm/s" if ev.key_variables.get('flow_velocity_cms') is not None else ""
+                        e_out = str(ev.key_variables.get("outcome") or "observado").lower()
+                        out_tag = "Autoextinguida" if ("extinguish" in e_out or "quench" in e_out or "apagada" in e_out) else ("Combustión Sostenida" if "sustain" in e_out else "Inestable")
+                        items_lines.append(f"* **{ev.experiment_name}** ({e_fuel} | {e_o2} | {e_p}{e_fl}): **{out_tag}**.")
+
+                    items_str = "\n".join(items_lines)
+                    plain = (
+                        f"¡Claro! Aquí tienes los {len(evidences[:4])} experimentos clave que corresponden a la investigación **{inv_title}{inv_sub}**: {exp_citations_bold}.{chart_mention_es}\n\n"
+                        f"En estos ensayos bajo condiciones de {grav_name} con {fuel_name}, los datos cuantitativos demuestran que {tendency_text}:\n\n"
+                        f"{items_str}\n\n"
+                        f"¿Deseas que profundicemos en la física detallada de alguno de estos ensayos o prefieres probarlos en el Simulador 3D?"
+                    )
+                    voice = f"¡Claro! Aquí tienes los {len(evidences[:4])} experimentos de {inv_title}: {', '.join([e.experiment_name for e in evidences[:4]])}. He preparado además una gráfica comparativa interactiva con sus condiciones y desenlaces."
+                else:
+                    plain = (
+                        f"{ped_summary}\n\n"
+                        f"En nuestro catálogo de la NASA disponemos de **{len(evidences)} ensayos analizados** de esta investigación "
+                        f"({exp_citations}). En estos experimentos bajo condiciones de {grav_name} con {fuel_name}, "
+                        f"los datos cuantitativos demuestran que {tendency_text}."
+                    )
+                    voice = (
+                        f"{ped_voice} Disponemos de {len(evidences)} ensayos analizados de esta investigación en el catálogo de la NASA, "
+                        f"donde se confirmó que {tendency_text}."
+                    )
             else:
-                plain = (
-                    f"{ped_summary}\n\n"
-                    f"In our NASA database we have **{len(evidences)} analyzed trials** for this investigation "
-                    f"({exp_citations}). Under {grav_name} with {fuel_name}, quantitative measurements show that {tendency_text}."
-                )
-                voice = (
-                    f"{ped_voice} We have {len(evidences)} analyzed NASA flight trials confirming that {tendency_text}."
-                )
+                if is_show_exp_request:
+                    items_lines = []
+                    for ev in evidences[:4]:
+                        e_fuel = ev.key_variables.get("fuel") or fuel_name
+                        e_o2 = f"{float(ev.key_variables.get('oxygen_percentage')):.1f}% O₂" if ev.key_variables.get('oxygen_percentage') is not None else "ambient O₂"
+                        e_p = f"{float(ev.key_variables.get('pressure_kpa')):.1f} kPa" if ev.key_variables.get('pressure_kpa') is not None else "101.3 kPa"
+                        e_fl = f" | Flow: {float(ev.key_variables.get('flow_velocity_cms')):.1f} cm/s" if ev.key_variables.get('flow_velocity_cms') is not None else ""
+                        e_out = str(ev.key_variables.get("outcome") or "observed").lower()
+                        out_tag = "Extinguished" if ("extinguish" in e_out or "quench" in e_out) else ("Sustained" if "sustain" in e_out else "Unstable")
+                        items_lines.append(f"* **{ev.experiment_name}** ({e_fuel} | {e_o2} | {e_p}{e_fl}): **{out_tag}**.")
+
+                    items_str = "\n".join(items_lines)
+                    plain = (
+                        f"Sure! Here are the {len(evidences[:4])} key flight experiments corresponding to investigation **{inv_title}{inv_sub}**: {exp_citations_bold}.{chart_mention_en}\n\n"
+                        f"In these trials under {grav_name} with {fuel_name}, quantitative measurements show that {tendency_text}:\n\n"
+                        f"{items_str}\n\n"
+                        f"Would you like us to dive deeper into the physical mechanics of any trial or explore them in the 3D Flame Simulator?"
+                    )
+                    voice = f"Sure! Here are the {len(evidences[:4])} experiments from {inv_title}: {', '.join([e.experiment_name for e in evidences[:4]])}. I have also generated an interactive comparison chart."
+                else:
+                    plain = (
+                        f"{ped_summary}\n\n"
+                        f"In our NASA database we have **{len(evidences)} analyzed trials** for this investigation "
+                        f"({exp_citations}). Under {grav_name} with {fuel_name}, quantitative measurements show that {tendency_text}."
+                    )
+                    voice = (
+                        f"{ped_voice} We have {len(evidences)} analyzed NASA flight trials confirming that {tendency_text}."
+                    )
             tech = f"{ped_tech} [Correlación cuantitativa con {len(evidences)} ensayos de vuelo: {exp_citations}]."
         else:
             outcome = "insufficient_data"
@@ -1284,6 +1334,16 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
      * Cierra preguntando cordialmente al usuario si desea que le expliques a detalle el comportamiento físico/químico de alguno de ellos o si tiene alguna duda.
      * PROHIBIDO comenzar con un muro de teoría o discursos científicos extensos no solicitados ("Cuando elevamos la concentración de oxígeno..."). El usuario decidirá si quiere que le expliques la física.
 
+0.1 REGLA MANDATORIA CUANDO EL USUARIO PIDE MOSTRAR O LISTAR EXPERIMENTOS (ej: "Muéstrame 3 de esos experimentos", "cuáles son esos ensayos", "muéstrame los experimentos de esa investigación"):
+   - CONEXIÓN DIRECTA Y SIN REDUNDANCIAS:
+     * Inicia tu respuesta OBLIGATORIAMENTE de forma cálida, directa y afirmativa:
+       "¡Claro! Aquí tienes los experimentos clave que corresponden a la investigación solicitada: [nombres de los experimentos]."
+     * Si hay una gráfica comparativa interactiva generada (o hay 2 o más ensayos analizados), menciónala de inmediato conectando con la acción en la UI:
+       "También te he preparado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de [oxígeno, presión, flujo] y su desenlace de propagación."
+     * PROHIBIDO VOLVER A EXPLICAR LA INVESTIGACIÓN DESDE CERO: Ya le explicaste la investigación en el turno anterior. NO repitas discursos introductorios generales ("Para comprender la magnitud de los incendios en el espacio, la serie X ha sido fundamental..."). Conecta directamente con los ensayos pedidos y la pregunta.
+     * Describe brevemente la física diferencial de cada experimento mostrado (ej. el tamaño de muestra, el flujo, si la llama fue sostenida o autoextinguida) y su importancia práctica.
+     * Cierra invitando cordialmente a simularlos en 3D o profundizar en la física de alguno de ellos.
+
 1. NUNCA USES FÓRMULAS ROBÓTICAS NI ESTADÍSTICAS REPETITIVAS AL INICIO:
    - PROHIBIDO comenzar con frases como "El proyecto X, respaldado por N ensayos con un Z% de coincidencia en el catálogo...".
    - PROHIBIDO comenzar saludando repetitivamente ("Hola, soy Margaret...") si la conversación ya está en curso.
@@ -1312,18 +1372,28 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
 7. Devuelve ÚNICAMENTE un objeto JSON válido con el esquema indicado.
 """
 
-    is_var_search = bool(
+    is_show_exp_req = bool(
+        re.search(r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|cu[aá]les\s+son|ensé[ñn]ame)\b.*?\b(?:experimento\w*|ensayo\w*|prueba\w*)\b", question.lower()) or
+        (re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?)\b", question.lower()) and len(evidences) > 0)
+    )
+
+    is_var_search = not is_show_exp_req and bool(
         conditions.oxygen_percentage or
         conditions.pressure_kpa or
         (conditions.fuel and any(w in question.lower() for w in ["busc", "search", "experimento", "ensayo"])) or
-        any(w in question.lower() for w in ["busc", "search", "experimento con", "variables", "filtr", "list"])
+        any(w in question.lower() for w in ["busc", "search", "experimento con", "variables", "filtr"])
     )
+
+    has_chart_action = bool(ui_action and getattr(ui_action, "action_type", None) == "SHOW_CHART")
+    chart_info_prompt = f"SÍ (Título: '{ui_action.title}'). Menciónala explícitamente de forma natural: 'También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de [oxígeno, presión, flujo] y su desenlace...'" if has_chart_action else "NO"
 
     user_prompt = f"""
 {history_context}Consulta actual del usuario: "{question}"
 Idioma: {language}
 Área / Disciplina del usuario: {user_area or 'No especificada'}
 ¿El usuario solicitó conexión con su carrera / campo o ideas de investigación?: {'SÍ' if is_career_link else 'NO'}
+¿El usuario pidió mostrar/listar experimentos de la investigación?: {'SÍ (REGLA OBLIGATORIA: Conecta DIRECTO con la pregunta usando una fórmula natural como: "¡Claro! Aquí tienes los experimentos clave que corresponden a la investigación X...". PROHIBIDO volver a explicar la investigación desde cero; describe brevemente la física diferencial de cada experimento mostrado y concluye con una pregunta de profundización o invitación al simulador 3D)' if is_show_exp_req else 'NO'}
+¿Hay gráfica comparativa interactiva en pantalla?: {chart_info_prompt}
 ¿Es búsqueda / consulta de experimentos por variables?: {'SÍ (Usa la fórmula obligatoria: "Según los parámetros que ingresaste..., encontré estos experimentos en el catálogo de la NASA:" y NO des teoría no solicitada)' if is_var_search else 'NO'}
 
 Condiciones y parámetros detectados:

@@ -2359,28 +2359,38 @@ def ask_fireguard_assistant(
         max_count=request.max_evidence_count
     )
 
-    # Si el usuario pidió explícitamente una gráfica y no se armó una por condiciones
-    if intents["is_chart_request"] and not ui_action and evidences:
+    # Si el usuario pidió explícitamente experimentos, comparativa o gráfica y hay 2 o más ensayos
+    has_exp_request = bool(re.search(
+        r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|busc\w*|filtr\w*|cu[aá]les\s+son|ensé[ñn]ame|experimento\w*|ensayo\w*|prueba\w*|corrida\w*|cat[aá]logo|grafic\w*|simul\w*)\b",
+        request.question.lower()
+    ))
+    if (intents.get("is_chart_request") or (has_exp_request and len(evidences) >= 2)) and not ui_action and evidences:
         from app.schemas.assistant import ChartDataPoint
-        data_points = [
-            ChartDataPoint(
-                label=e.experiment_name,
-                value=float(e.key_variables.get("oxygen_percentage") or 21.0),
-                secondary_value=float(e.key_variables.get("pressure_kpa") or 101.3),
-                category=str(e.key_variables.get("outcome") or "observado"),
-                experiment_id=getattr(e, "evidence_id", getattr(e, "id", None))
+        data_points = []
+        for e in evidences:
+            o2_val = e.key_variables.get("oxygen_percentage")
+            p_val = e.key_variables.get("pressure_kpa")
+            fl_val = e.key_variables.get("flow_velocity_cms")
+            data_points.append(
+                ChartDataPoint(
+                    label=e.experiment_name,
+                    value=float(o2_val) if o2_val is not None else 21.0,
+                    secondary_value=float(p_val) if p_val is not None else 101.3,
+                    category=str(e.key_variables.get("outcome") or "observado"),
+                    experiment_id=getattr(e, "evidence_id", getattr(e, "id", None)),
+                    notes=f"Flujo: {fl_val} cm/s | Combustible: {e.key_variables.get('fuel')}" if fl_val is not None else f"Combustible: {e.key_variables.get('fuel')}"
+                )
             )
-            for e in evidences
-        ]
+        chart_title = f"Comparativa de Ensayos: {conditions.investigation}" if conditions.investigation else "Comparativa de Ensayos Relevantes de la NASA"
         ui_action = UIAction(
             action_type="SHOW_CHART",
             chart_type="BAR_COMPARISON",
-            title="Comparativa de Ensayos Relevantes de la NASA",
-            description="Nivel de oxígeno y desenlace observado en los experimentos seleccionados.",
+            title=chart_title,
+            description="Nivel de oxígeno, presión y desenlace observado en los experimentos seleccionados.",
             x_label="Experimento",
             y_label="Oxígeno (% O2)",
             data_points=data_points,
-            applied_filters={"fuel": conditions.fuel, "gravity_level": conditions.gravity_level}
+            applied_filters={"fuel": conditions.fuel, "gravity_level": conditions.gravity_level, "investigation": conditions.investigation}
         )
     elif intents.get("is_simulation_request") and evidences:
         primary_ev = evidences[0]

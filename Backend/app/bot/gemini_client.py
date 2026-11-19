@@ -432,6 +432,20 @@ def generate_heuristic_response(
 
     is_comp = any(w in question.lower() for w in ["compara", "comparar", "comparacion", "comparación", "diferencia", "diferencias", "versus", "vs", "compare"])
 
+    has_params_specified = bool(
+        conditions.oxygen_percentage is not None or
+        conditions.pressure_kpa is not None or
+        conditions.fuel is not None or
+        conditions.flow_velocity is not None or
+        re.search(r"\b\d+\s*%", question) or
+        re.search(r"\b\d+\s*kpa\b", question.lower()) or
+        re.search(r"\b\d+\s*cm/s\b", question.lower())
+    )
+    is_exp_param_heuristic = not is_comp and (
+        (has_params_specified and bool(re.search(r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|busc\w*|filtr\w*|encontr\w*|cu[aá]les\s+son|ensé[ñn]ame)\b", question.lower()))) or
+        any(w in question.lower() for w in ["experimento con", "experimentos con", "ensayo con", "ensayos con", "prueba con", "pruebas con"])
+    )
+
     # 1. ¿Es una solicitud de comparación explícita entre ensayos o investigaciones?
     if is_comp and evidences:
         inv_set = {getattr(ev, "investigation", None) for ev in evidences if getattr(ev, "investigation", None)}
@@ -508,6 +522,32 @@ def generate_heuristic_response(
         claims.append(
             Claim(
                 statement=f"Comparativa paramétrica ejecutada sobre {len(evidences[:4])} ensayos.",
+                epistemic_status="OBSERVED",
+                evidence_citations=[e.experiment_name for e in evidences[:4]]
+            )
+        )
+
+    # 1.5. ¿Es búsqueda / filtro de experimentos por parámetros o variables en pantalla?
+    elif is_exp_param_heuristic and evidences:
+        if language == "es":
+            plain = (
+                "¡Claro! He actualizado la pantalla para que veas los experimentos que coinciden con lo que solicitaste. "
+                "¿Deseas abordar alguno de ellos o prefieres simularlo en 3D?"
+            )
+            voice = "He actualizado la pantalla con los experimentos coincidentes con los parámetros solicitados. ¿Deseas abordar alguno de ellos?"
+        else:
+            plain = (
+                "Sure! I have updated the screen to display the experiments matching the requested parameters. "
+                "Would you like to explore any of them or simulate one in 3D?"
+            )
+            voice = "I have updated the screen with the matching experiments. Would you like to explore any of them?"
+
+        tech = f"Filtro paramétrico cuantitativo en catálogo NASA PSI ({len(evidences)} ensayos coincidentes actualizados en pantalla)."
+        outcome = "sustained" if any("sustain" in str(e.key_variables.get("outcome", "")).lower() for e in evidences) else "extinguished"
+
+        claims.append(
+            Claim(
+                statement=f"Catálogo actualizado en pantalla con {len(evidences)} experimentos coincidentes.",
                 epistemic_status="OBSERVED",
                 evidence_citations=[e.experiment_name for e in evidences[:4]]
             )
@@ -1478,17 +1518,39 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
 7. Devuelve ÚNICAMENTE un objeto JSON válido con el esquema indicado.
 """
 
+    is_explicit_comp_query = bool(
+        (" vs " in str(conditions.investigation or "")) or
+        any(w in question.lower() for w in [
+            "diferencia", "diferencias", "compara", "comparar", "comparacion", "comparación",
+            "versus", " vs ", "contrasta", "contrastar", "cuál es la diferencia", "cual es la diferencia"
+        ])
+    )
+
     is_analysis_inquiry = bool(
         re.search(r"\b(analicemos|analizar|expl[ií]came|cu[eé]ntame|h[aá]blame|qu[eé]\s+es|informaci[oó]n|fenomenolog[ií]a|mecanismo\s+de\s+extinci[oó]n|relevancia)\b", question.lower()) or
         re.search(r"\b(?:el\s+experimento|el\s+ensayo)\s+[A-Za-z0-9_-]+\b", question.lower())
     )
 
-    is_show_exp_req = bool(
+    has_params_specified = bool(
+        conditions.oxygen_percentage is not None or
+        conditions.pressure_kpa is not None or
+        conditions.fuel is not None or
+        conditions.flow_velocity is not None or
+        re.search(r"\b\d+\s*%", question) or
+        re.search(r"\b\d+\s*kpa\b", question.lower()) or
+        re.search(r"\b\d+\s*cm/s\b", question.lower())
+    )
+    is_exp_param_query = not is_analysis_inquiry and not is_explicit_comp_query and (
+        (has_params_specified and bool(re.search(r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|busc\w*|filtr\w*|encontr\w*|cu[aá]les\s+son|ensé[ñn]ame)\b", question.lower()))) or
+        any(w in question.lower() for w in ["experimento con", "experimentos con", "ensayo con", "ensayos con", "prueba con", "pruebas con"])
+    )
+
+    is_show_exp_req = not is_exp_param_query and bool(
         re.search(r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|cu[aá]les\s+son|ensé[ñn]ame)\b.*?\b(?:experimento\w*|ensayo\w*|prueba\w*)\b", question.lower()) or
         (re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?)\b", question.lower()) and len(evidences) > 0 and not is_analysis_inquiry)
     )
 
-    is_var_search = not is_show_exp_req and not is_analysis_inquiry and bool(
+    is_var_search = not is_exp_param_query and not is_show_exp_req and not is_analysis_inquiry and bool(
         any(w in question.lower() for w in ["busc", "search", "experimento con", "ensayos con", "filtr", "encontrar"]) or
         ((conditions.oxygen_percentage or conditions.pressure_kpa) and not any(w in question.lower() for w in ["analicemos", "expl", "cuéntame", "háblame", "qué es"]))
     )
@@ -1497,7 +1559,7 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
     chart_info_prompt = f"SÍ (Título: '{ui_action.title}'). Menciónala explícitamente de forma natural: 'También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de [oxígeno, presión, flujo] y su desenlace...'" if has_chart_action else "NO"
 
     inv_set_prompt = {getattr(e, "investigation", None) for e in evidences if getattr(e, "investigation", None)}
-    has_multi_inv_prompt = len(inv_set_prompt) >= 2 or (" vs " in str(conditions.investigation))
+    has_multi_inv_prompt = is_explicit_comp_query and (len(inv_set_prompt) >= 2 or (" vs " in str(conditions.investigation)))
     inter_comp_directive = f"SÍ ({' vs '.join(sorted(list(inv_set_prompt))[:4])}). REGLA OBLIGATORIA: Contrasta directamente las investigaciones que se comparan en escala, geometría, materiales y mecanismos de extinción en microgravedad. Menciona de forma natural la gráfica comparativa interactiva generada aquí arriba y cita experimentos de AMBAS investigaciones." if has_multi_inv_prompt else "NO"
 
     user_prompt = f"""
@@ -1507,6 +1569,7 @@ Idioma: {language}
 ¿El usuario solicitó conexión con su carrera / campo o ideas de investigación?: {'SÍ' if is_career_link else 'NO'}
 ¿Es comparativa entre diferentes investigaciones?: {inter_comp_directive}
 ¿Es consulta o análisis científico de un ensayo o investigación específico?: {'SÍ (REGLA MANDATORIA: Responde DIRECTAMENTE como Margaret Hamilton analizando la física, química, transporte difusivo, mecanismo de extinción y relevancia para seguridad espacial de este caso concreto. PROHIBIDO terminantemente decir "Según los parámetros que ingresaste" y PROHIBIDO presentarlo como una lista de búsqueda o decir que encontraste ensayos en el catálogo)' if is_analysis_inquiry else 'NO'}
+¿Es búsqueda o filtro de experimentos por parámetros en pantalla?: {'SÍ (REGLA MANDATORIA DE CONCISIÓN: El usuario únicamente pidió ver en pantalla los experimentos que coinciden con los parámetros. Da una respuesta cálida, directa y breve de 1 o 2 oraciones, por ejemplo: "¡Claro! He actualizado la pantalla para que veas los experimentos que coinciden con los parámetros que solicitaste. ¿Deseas que profundicemos en alguno de ellos o te gustaría simularlo en 3D?". PROHIBIDO terminantemente explicar o contrastar investigaciones, PROHIBIDO listar nombres de investigaciones o dar discursos científicos no solicitados. No muestres más de lo que el usuario pide.)' if is_exp_param_query else 'NO'}
 ¿El usuario pidió mostrar/listar experimentos de la investigación?: {'SÍ (REGLA OBLIGATORIA: Conecta DIRECTO con la pregunta usando una fórmula natural como: "¡Claro! Aquí tienes los experimentos clave que corresponden a la investigación X...". PROHIBIDO volver a explicar la investigación desde cero; describe brevemente la física diferencial de cada experimento mostrado y concluye con una pregunta de profundización o invitación al simulador 3D)' if is_show_exp_req else 'NO'}
 ¿Hay gráfica comparativa interactiva en pantalla?: {chart_info_prompt}
 ¿Es búsqueda / consulta de experimentos por variables?: {'SÍ (Usa la fórmula obligatoria: "Según los parámetros que ingresaste..., encontré estos experimentos en el catálogo de la NASA:" y NO des teoría no solicitada)' if is_var_search else 'NO'}

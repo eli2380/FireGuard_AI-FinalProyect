@@ -79,7 +79,9 @@ export default function InvestigationsView() {
       if (!filterObj) return;
       const nextExp = {};
 
-      const hasMatchedExperiments = !filterObj.is_investigations_request && (
+      const hasMatchedExperiments = (
+        !filterObj.is_investigations_request || filterObj.target_type === 'investigations_with_experiments'
+      ) && (
         (Array.isArray(filterObj.experiments) && filterObj.experiments.length > 0) ||
         (Array.isArray(filterObj.experimentIds) && filterObj.experimentIds.length > 0)
       );

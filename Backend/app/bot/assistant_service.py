@@ -1356,9 +1356,10 @@ def ask_fireguard_assistant(
     )
     is_tier_query = bool(intents.get("tier_investigations_request"))
     is_each_inv_query = bool(intents.get("is_each_investigation_experiment_request"))
+    is_inter_inv_comp = bool(intents.get("is_inter_investigation_comparison"))
 
     is_anaphora_inv = False
-    if not is_pillar_query and not is_tier_query and not is_each_inv_query:
+    if not is_pillar_query and not is_tier_query and not is_each_inv_query and not is_inter_inv_comp:
         is_anaphora_inv = bool(
             re.search(r"\b(?:de\s+)?(?:la\s+|esa\s+|esta\s+|dicha\s+)?investigaci[oó]n\s+(?:que\s+me\s+)?(?:mencionaste|hablaste|dijiste|explicaste|presentaste|describiste)\b", q_low) or
             re.search(r"\b(?:de\s+)?(?:esa|esta|dicha)\s+(?:investigaci[oó]n|misi[oó]n|prueba|serie|campa[ñn]a)\b", q_low) or
@@ -1460,6 +1461,163 @@ def ask_fireguard_assistant(
             "applied_persona": resp.applied_persona
         })
         return resp
+
+    # Manejo A.-1: Comparativa entre Diferentes Investigaciones de NASA PSI (Inter-Investigation Comparison)
+    # (ej. "Haz una gráfica comparativa entre esta investigación y una diferente", "¿Cuál es la diferencia entre esta investigación y las otras?", "Compara BASS-II y BRE")
+    if is_inter_inv_comp:
+        comp_mode = intents.get("inter_comparison_mode", "CONTRAST_DIFFERENT")
+        detected_comp_invs = intents.get("inter_comparison_invs", [])
+
+        CONTRAST_PAIRS = {
+            "BASS-II": "BRE",
+            "BASS": "BRE",
+            "BRE": "BASS-II",
+            "CFI-G": "BRE",
+            "CFI": "BRE",
+            "FLEX": "BASS-II",
+            "FLEX-2": "BASS-II",
+            "SAFFIRE-I": "BASS-II",
+            "SAFFIRE-II": "BASS-II",
+            "SAFFIRE-III": "BASS-II",
+            "SAME": "BASS-II",
+            "SAME-R": "BASS-II",
+            "E-FIELD": "BRE",
+            "SLICE": "BASS-II",
+            "SPICE": "BRE",
+            "Flame Design": "BRE",
+            "s-Flame": "BRE",
+        }
+
+        # Resolver cuáles investigaciones se van a contrastar
+        if comp_mode == "EXPLICIT_MULTIPLE" and len(detected_comp_invs) >= 2:
+            compared_invs = detected_comp_invs[:3]
+        elif comp_mode == "CONTRAST_ALL":
+            primary_inv = conditions.investigation or session.get("last_investigation") or (detected_comp_invs[0] if detected_comp_invs else "BASS-II")
+            pool = ["BRE", "BASS-II", "CFI-G", "FLEX", "SAFFIRE-I"]
+            contrasts = [x for x in pool if x.upper() != str(primary_inv).upper()][:3]
+            compared_invs = [primary_inv] + contrasts
+        else:  # CONTRAST_DIFFERENT
+            primary_inv = conditions.investigation or session.get("last_investigation") or (detected_comp_invs[0] if detected_comp_invs else "BASS-II")
+            second_inv = CONTRAST_PAIRS.get(primary_inv, "BRE" if str(primary_inv).upper() != "BRE" else "BASS-II")
+            compared_invs = [primary_inv, second_inv]
+
+        master_evs = get_fallback_master_evidences()
+        evidences: list[EvidenceSummaryItem] = []
+        data_points: list[ChartDataPoint] = []
+        seen_exp_names = set()
+
+        count_per_inv = 2 if len(compared_invs) == 2 else 1
+
+        for inv_code in compared_invs:
+            inv_u = str(inv_code).upper()
+            matching_evs = []
+            for raw_e in master_evs:
+                raw_inv = str(raw_e.investigation).upper()
+                if raw_inv == inv_u or (inv_u in raw_inv):
+                    matching_evs.append(raw_e)
+
+            # Priorizar aquellos con O2 válido y outcomes variados
+            valid_o2_evs = [e for e in matching_evs if e.oxygen_percentage is not None]
+            chosen_raws = valid_o2_evs[:count_per_inv] if len(valid_o2_evs) >= count_per_inv else matching_evs[:count_per_inv]
+
+            for raw_e in chosen_raws:
+                if raw_e.experiment_name in seen_exp_names:
+                    continue
+                seen_exp_names.add(raw_e.experiment_name)
+
+                raw_vars = getattr(raw_e, "raw_data", {}) or {}
+                fuel_name = getattr(raw_e, "fuel", None) or raw_vars.get("fuel", "material de prueba")
+                o2_val = getattr(raw_e, "oxygen_percentage", None) if getattr(raw_e, "oxygen_percentage", None) is not None else raw_vars.get("o2", 21.0)
+                p_val = getattr(raw_e, "pressure_kpa", None) if getattr(raw_e, "pressure_kpa", None) is not None else raw_vars.get("pressure_kpa", 101.35)
+                fl_val = getattr(raw_e, "flow_velocity_cms", None) if getattr(raw_e, "flow_velocity_cms", None) is not None else raw_vars.get("flow_cm_s")
+                out_val = str(getattr(raw_e, "outcome", None) or raw_vars.get("outcome", "observado"))
+
+                summary_item = EvidenceSummaryItem(
+                    evidence_id=int(getattr(raw_e, "evidence_id", getattr(raw_e, "id", 1)) or 1),
+                    experiment_name=raw_e.experiment_name or f"EXP-{getattr(raw_e, 'id', 1)}",
+                    investigation=raw_e.investigation,
+                    relevance_score=100.0,
+                    match_percentage=100,
+                    key_variables={
+                        "fuel": fuel_name,
+                        "oxygen_percentage": o2_val,
+                        "pressure_kpa": p_val,
+                        "flow_velocity_cms": fl_val,
+                        "outcome": out_val,
+                        "gravity_level": "Microgravity"
+                    },
+                    source_file="nasa_psi_master.csv",
+                    source_row=int(getattr(raw_e, "source_row_index", 0) or 0),
+                    raw_data=raw_vars
+                )
+                evidences.append(summary_item)
+
+                data_points.append(
+                    ChartDataPoint(
+                        label=f"{raw_e.experiment_name} ({raw_e.investigation})",
+                        value=float(o2_val) if o2_val is not None else 21.0,
+                        secondary_value=float(p_val) if p_val is not None else 101.35,
+                        category=out_val,
+                        experiment_id=getattr(raw_e, "evidence_id", getattr(raw_e, "id", None)),
+                        notes=f"Investigación: {raw_e.investigation} | Combustible: {fuel_name}" + (f" | Flujo: {fl_val} cm/s" if fl_val is not None else "")
+                    )
+                )
+
+        if len(compared_invs) == 2:
+            chart_title = f"Comparativa: {compared_invs[0]} vs {compared_invs[1]}"
+            chart_desc = f"Contraste de % O₂ y desenlace de llama entre {compared_invs[0]} y {compared_invs[1]}."
+        else:
+            chart_title = f"Comparativa: {compared_invs[0]} vs Otras"
+            chart_desc = f"Contraste experimental entre {', '.join(compared_invs)} en microgravedad."
+
+        chart_action = UIAction(
+            action_type="SHOW_CHART",
+            chart_type="BAR_COMPARISON",
+            title=chart_title,
+            description=chart_desc,
+            x_label="Experimento (Investigación)",
+            y_label="Oxígeno (% O₂)",
+            data_points=data_points,
+            applied_filters={
+                "investigations": compared_invs,
+                "is_comparison": True,
+                "exact_count_mode": True
+            }
+        )
+
+        conditions.investigation = " vs ".join(compared_invs)
+
+        response = synthesize_with_gemini_fallback(
+            question=request.question,
+            conditions=conditions,
+            evidences=evidences,
+            document_citations=[],
+            sufficiency="SUFFICIENT",
+            confidence="HIGH",
+            knowledge_gaps=[],
+            overall_match_percentage=100,
+            ui_action=chart_action,
+            user_area=user_area,
+            user_role=user_role,
+            language=language,
+            session_id=session_id,
+            is_career_link=is_career_active,
+            history=session.get("history")
+        )
+
+        session["applied_persona"] = response.applied_persona
+        session["last_response"] = response
+        session["last_investigation"] = compared_invs[0]
+        session["last_compared_investigations"] = compared_invs
+        session["history"].append({
+            "sender": "bot",
+            "text": response.plain_language_answer,
+            "voice_text": response.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": response.applied_persona
+        })
+
+        return response
 
     # Manejo A.-2: Solicitud de Experimentos de Cada Investigación Previa / Mostrada
     # (ej. "Muéstrame un experimento de cada una", "un ensayo de cada investigación", "1 de cada una")
@@ -3471,28 +3629,38 @@ def ask_fireguard_assistant(
         request.question.lower()
     ))
     if (has_explicit_chart or (has_exp_request and len(evidences) >= 2)) and not ui_action and evidences:
+        inv_set = {getattr(e, "investigation", None) for e in evidences if getattr(e, "investigation", None)}
+        has_multi = len(inv_set) >= 2 or (" vs " in str(conditions.investigation))
         data_points = []
         for e in evidences:
             o2_val = e.key_variables.get("oxygen_percentage")
             p_val = e.key_variables.get("pressure_kpa")
             fl_val = e.key_variables.get("flow_velocity_cms")
+            inv_code = getattr(e, "investigation", "") or ""
+            label_text = f"{e.experiment_name} ({inv_code})" if has_multi and inv_code and not str(e.experiment_name).endswith(f"({inv_code})") else e.experiment_name
             data_points.append(
                 ChartDataPoint(
-                    label=e.experiment_name,
+                    label=label_text,
                     value=float(o2_val) if o2_val is not None else 21.0,
                     secondary_value=float(p_val) if p_val is not None else 101.3,
                     category=str(e.key_variables.get("outcome") or "observado"),
                     experiment_id=getattr(e, "evidence_id", getattr(e, "id", None)),
-                    notes=f"Flujo: {fl_val} cm/s | Combustible: {e.key_variables.get('fuel')}" if fl_val is not None else f"Combustible: {e.key_variables.get('fuel')}"
+                    notes=f"Inv: {inv_code} | " + (f"Flujo: {fl_val} cm/s | " if fl_val is not None else "") + f"Combustible: {e.key_variables.get('fuel')}"
                 )
             )
-        chart_title = f"Comparativa de Ensayos: {conditions.investigation}" if conditions.investigation else "Comparativa de Ensayos Relevantes de la NASA"
+        if has_multi:
+            chart_title = f"Comparativa: {' vs '.join(sorted(list(inv_set))[:3])}" if inv_set else f"Comparativa: {conditions.investigation}"
+            chart_desc = f"Contraste entre investigaciones ({', '.join(sorted(list(inv_set))[:3]) if inv_set else conditions.investigation}) en microgravedad."
+        else:
+            chart_title = f"Comparativa de Ensayos: {conditions.investigation}" if conditions.investigation else "Comparativa de Ensayos Relevantes de la NASA"
+            chart_desc = "Nivel de oxígeno, presión y desenlace observado en los experimentos seleccionados."
+
         ui_action = UIAction(
             action_type="SHOW_CHART",
             chart_type="BAR_COMPARISON",
             title=chart_title,
-            description="Nivel de oxígeno, presión y desenlace observado en los experimentos seleccionados.",
-            x_label="Experimento",
+            description=chart_desc,
+            x_label="Experimento / Investigación",
             y_label="Oxígeno (% O2)",
             data_points=data_points,
             applied_filters={"fuel": conditions.fuel, "gravity_level": conditions.gravity_level, "investigation": conditions.investigation}

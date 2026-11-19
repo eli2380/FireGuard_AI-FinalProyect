@@ -432,43 +432,71 @@ def generate_heuristic_response(
 
     is_comp = any(w in question.lower() for w in ["compara", "comparar", "comparacion", "comparación", "diferencia", "diferencias", "versus", "vs", "compare"])
 
-    # 1. ¿Es una solicitud de comparación explícita entre ensayos?
+    # 1. ¿Es una solicitud de comparación explícita entre ensayos o investigaciones?
     if is_comp and evidences:
+        inv_set = {getattr(ev, "investigation", None) for ev in evidences if getattr(ev, "investigation", None)}
+        has_multi_inv = len(inv_set) >= 2 or (" vs " in str(conditions.investigation))
+
         table_rows = []
-        for ev in evidences[:4]:
+        for ev in evidences[:6 if has_multi_inv else 4]:
+            e_inv = getattr(ev, "investigation", "") or "NASA PSI"
             e_fuel = ev.key_variables.get("fuel") or conditions.fuel or "Combustible"
             e_o2 = f"{ev.key_variables.get('oxygen_percentage')}%" if ev.key_variables.get("oxygen_percentage") is not None else "N/A"
             e_p = f"{ev.key_variables.get('pressure_kpa')} kPa" if ev.key_variables.get("pressure_kpa") is not None else "101.3 kPa"
             e_out = "Autoextinguida" if "extinguish" in str(ev.key_variables.get("outcome", "")).lower() else ("Sostenida" if "sustain" in str(ev.key_variables.get("outcome", "")).lower() else "Inestable")
-            table_rows.append(f"| **{ev.experiment_name}** | {e_fuel} | {e_o2} | {e_p} | {e_out} |")
+            if has_multi_inv:
+                table_rows.append(f"| **{ev.experiment_name}** | {e_inv} | {e_fuel} | {e_o2} | {e_p} | {e_out} |")
+            else:
+                table_rows.append(f"| **{ev.experiment_name}** | {e_fuel} | {e_o2} | {e_p} | {e_out} |")
         table_str = "\n".join(table_rows)
 
-        diff_summary = (
-            "A concentraciones de oxígeno mayores (≥26.5%) la llama logra mantenerse en combustión sostenida, "
-            "mientras que a niveles de 21% de O2 sin ventilación forzada se autoextingue por asfixia radiativa."
-            if any("extinguish" in str(e.key_variables.get("outcome", "")).lower() for e in evidences)
-            else "Los ensayos muestran regímenes estables dominados por la difusión molecular de oxidante hacia la flama esférica."
-        )
-
-        if language == "es":
-            plain = (
-                f"### ⚖️ Comparativa de Ensayos ({len(evidences[:4])} analizados)\n\n"
-                f"| Experimento | Combustible | Oxígeno | Presión | Desenlace |\n"
-                f"| :--- | :--- | :--- | :--- | :--- |\n"
-                f"{table_str}\n\n"
-                f"**Diferencia clave:** {diff_summary}"
+        if has_multi_inv:
+            inv_names_list = sorted(list(inv_set))
+            diff_summary = (
+                f"Mientras que investigaciones como {inv_names_list[0]} analizan regímenes específicos de combustión en microgravedad, "
+                f"proyectos como {inv_names_list[1] if len(inv_names_list) > 1 else 'otras misiones'} permiten contrastar la respuesta ante diferentes velocidades de flujo, "
+                f"concentraciones de comburente y geometrías de combustible (sólido vs gaseoso) para la seguridad en cabinas espaciales."
             )
-            voice = f"Comparando los ensayos: {diff_summary}"
+            diff_summary_en = (
+                f"While investigations such as {inv_names_list[0]} examine specific microgravity combustion regimes, "
+                f"projects like {inv_names_list[1] if len(inv_names_list) > 1 else 'other missions'} provide contrasting insights across varying flow velocities, "
+                f"oxidizer concentrations, and fuel geometries for spacecraft habitat fire safety."
+            )
+            header_es = "| Experimento | Investigación | Combustible | Oxígeno | Presión | Desenlace |\n| :--- | :--- | :--- | :--- | :--- | :--- |"
+            header_en = "| Experiment | Investigation | Fuel | Oxygen | Pressure | Outcome |\n| :--- | :--- | :--- | :--- | :--- | :--- |"
+            chart_mention_es = "También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de oxígeno, presión y flujo, y su desenlace de propagación.\n\n"
+            chart_mention_en = "I have also generated an interactive comparison chart above where you can contrast their oxygen, pressure, and flow conditions, along with flame outcomes.\n\n"
         else:
+            diff_summary = (
+                "A concentraciones de oxígeno mayores (≥26.5%) la llama logra mantenerse en combustión sostenida, "
+                "mientras que a niveles de 21% de O2 sin ventilación forzada se autoextingue por asfixia radiativa."
+                if any("extinguish" in str(e.key_variables.get("outcome", "")).lower() for e in evidences)
+                else "Los ensayos muestran regímenes estables dominados por la difusión molecular de oxidante hacia la flama esférica."
+            )
             diff_summary_en = (
                 "Higher oxygen concentrations (≥26.5%) sustain stable spherical combustion, whereas 21% O2 without airflow self-extinguishes via radiative cooling."
                 if any("extinguish" in str(e.key_variables.get("outcome", "")).lower() for e in evidences)
                 else "Trials show stable molecular diffusion regimes in microgravity."
             )
+            header_es = "| Experimento | Combustible | Oxígeno | Presión | Desenlace |\n| :--- | :--- | :--- | :--- | :--- |"
+            header_en = "| Experiment | Fuel | Oxygen | Pressure | Outcome |\n| :--- | :--- | :--- | :--- | :--- |"
+            chart_mention_es = ""
+            chart_mention_en = ""
+
+        if language == "es":
             plain = (
-                f"### ⚖️ Direct Trial Comparison ({len(evidences[:4])} analyzed)\n\n"
-                f"| Experiment | Fuel | Oxygen | Pressure | Outcome |\n"
-                f"| :--- | :--- | :--- | :--- | :--- |\n"
+                f"### ⚖️ Comparativa de Ensayos ({len(evidences[:6 if has_multi_inv else 4])} analizados)\n\n"
+                f"{chart_mention_es}"
+                f"{header_es}\n"
+                f"{table_str}\n\n"
+                f"**Diferencia clave:** {diff_summary}"
+            )
+            voice = f"Comparando los ensayos seleccionados: {diff_summary}"
+        else:
+            plain = (
+                f"### ⚖️ Direct Trial Comparison ({len(evidences[:6 if has_multi_inv else 4])} analyzed)\n\n"
+                f"{chart_mention_en}"
+                f"{header_en}\n"
                 f"{table_str}\n\n"
                 f"**Key difference:** {diff_summary_en}"
             )
@@ -859,32 +887,51 @@ def generate_heuristic_response(
             is_inv_q = bool(conditions.investigation or conditions.investigation_psi_id)
 
             if is_comp_q:
-                # Respuesta directa y concisa para comparación
+                # Determinar si es comparativa entre diferentes investigaciones
+                inv_set = {getattr(ev, "investigation", None) for ev in evidences if getattr(ev, "investigation", None)}
+                has_multi_inv = len(inv_set) >= 2 or (" vs " in str(conditions.investigation))
+
                 table_rows = []
-                for ev in evidences[:4]:
+                for ev in evidences[:6 if has_multi_inv else 4]:
+                    e_inv = getattr(ev, "investigation", "") or "NASA PSI"
                     e_fuel = ev.key_variables.get("fuel") or fuel_name
                     e_o2 = f"{ev.key_variables.get('oxygen_percentage')}%" if ev.key_variables.get("oxygen_percentage") is not None else "N/A"
                     e_p = f"{ev.key_variables.get('pressure_kpa')} kPa" if ev.key_variables.get("pressure_kpa") is not None else "101.3 kPa"
                     e_out = "Autoextinguida" if "extinguish" in str(ev.key_variables.get("outcome", "")).lower() else ("Sostenida" if "sustain" in str(ev.key_variables.get("outcome", "")).lower() else "Inestable")
-                    table_rows.append(f"| **{ev.experiment_name}** | {e_fuel} | {e_o2} | {e_p} | {e_out} |")
+                    if has_multi_inv:
+                        table_rows.append(f"| **{ev.experiment_name}** | {e_inv} | {e_fuel} | {e_o2} | {e_p} | {e_out} |")
+                    else:
+                        table_rows.append(f"| **{ev.experiment_name}** | {e_fuel} | {e_o2} | {e_p} | {e_out} |")
                 table_str = "\n".join(table_rows)
 
-                diff_summary = (
-                    "A concentraciones de oxígeno más altas (≥26.5%) la llama logra sostenerse de manera estable en microgravedad, "
-                    "mientras que a niveles cercanos al aire estándar (21%) sin flujo de ventilación tiende a autoextinguirse por asfixia radiativa."
-                    if any("extinguish" in str(e.key_variables.get("outcome", "")).lower() for e in evidences)
-                    else "Los ensayos muestran regímenes estables dominados por la difusión molecular de oxidante hacia la flama esférica."
-                )
+                if has_multi_inv:
+                    inv_names_list = sorted(list(inv_set))
+                    diff_summary = (
+                        f"Mientras que investigaciones como {inv_names_list[0]} abordan regímenes específicos de combustión en microgravedad, "
+                        f"proyectos como {inv_names_list[1] if len(inv_names_list) > 1 else 'otras misiones'} permiten contrastar la respuesta ante diferentes velocidades de flujo, "
+                        f"concentraciones de comburente y geometrías de combustible sólido o gaseoso para la seguridad en cabina espacial."
+                    )
+                    header_line = "| Experimento | Investigación | Combustible | Oxígeno | Presión | Desenlace |\n| :--- | :--- | :--- | :--- | :--- | :--- |"
+                    chart_mention = "También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de oxígeno, presión y flujo, y su desenlace de propagación.\n\n"
+                else:
+                    diff_summary = (
+                        "A concentraciones de oxígeno más altas (≥26.5%) la llama logra sostenerse de manera estable en microgravedad, "
+                        "mientras que a niveles cercanos al aire estándar (21%) sin flujo de ventilación tiende a autoextinguirse por asfixia radiativa."
+                        if any("extinguish" in str(e.key_variables.get("outcome", "")).lower() for e in evidences)
+                        else "Los ensayos muestran regímenes estables dominados por la difusión molecular de oxidante hacia la flama esférica."
+                    )
+                    header_line = "| Experimento | Combustible | Oxígeno | Presión | Desenlace |\n| :--- | :--- | :--- | :--- | :--- |"
+                    chart_mention = ""
 
                 plain = (
-                    f"### ⚖️ Comparativa de Ensayos ({len(evidences[:4])} analizados)\n\n"
-                    f"| Experimento | Combustible | Oxígeno | Presión | Desenlace |\n"
-                    f"| :--- | :--- | :--- | :--- | :--- |\n"
+                    f"### ⚖️ Comparativa de Ensayos ({len(evidences[:6 if has_multi_inv else 4])} analizados)\n\n"
+                    f"{chart_mention}"
+                    f"{header_line}\n"
                     f"{table_str}\n\n"
                     f"**Diferencia clave:** {diff_summary}"
                 )
                 voice = f"Comparando los ensayos seleccionados: {diff_summary}"
-                tech = f"Comparativa paramétrica directa de {len(evidences[:4])} ensayos de NASA PSI."
+                tech = f"Comparativa paramétrica directa de {len(evidences[:6 if has_multi_inv else 4])} ensayos de NASA PSI."
 
             elif is_inv_q and inv_info:
                 # Respuesta centrada exclusivamente en la investigación solicitada
@@ -1061,30 +1108,49 @@ def generate_heuristic_response(
             is_inv_q = bool(conditions.investigation or conditions.investigation_psi_id)
 
             if is_comp_q:
+                inv_set = {getattr(ev, "investigation", None) for ev in evidences if getattr(ev, "investigation", None)}
+                has_multi_inv = len(inv_set) >= 2 or (" vs " in str(conditions.investigation))
+
                 table_rows = []
-                for ev in evidences[:4]:
+                for ev in evidences[:6 if has_multi_inv else 4]:
+                    e_inv = getattr(ev, "investigation", "") or "NASA PSI"
                     e_fuel = ev.key_variables.get("fuel") or fuel_name
                     e_o2 = f"{ev.key_variables.get('oxygen_percentage')}%" if ev.key_variables.get("oxygen_percentage") is not None else "N/A"
                     e_p = f"{ev.key_variables.get('pressure_kpa')} kPa" if ev.key_variables.get("pressure_kpa") is not None else "101.3 kPa"
                     e_out = "Extinguished" if "extinguish" in str(ev.key_variables.get("outcome", "")).lower() else ("Sustained" if "sustain" in str(ev.key_variables.get("outcome", "")).lower() else "Unstable")
-                    table_rows.append(f"| **{ev.experiment_name}** | {e_fuel} | {e_o2} | {e_p} | {e_out} |")
+                    if has_multi_inv:
+                        table_rows.append(f"| **{ev.experiment_name}** | {e_inv} | {e_fuel} | {e_o2} | {e_p} | {e_out} |")
+                    else:
+                        table_rows.append(f"| **{ev.experiment_name}** | {e_fuel} | {e_o2} | {e_p} | {e_out} |")
                 table_str = "\n".join(table_rows)
 
-                diff_summary = (
-                    "Higher oxygen concentrations (≥26.5%) sustain stable spherical combustion, whereas quiescent ambient air (~21%) self-extinguishes via radiative cooling."
-                    if any("extinguish" in str(e.key_variables.get("outcome", "")).lower() for e in evidences)
-                    else "Trials exhibit steady molecular diffusion-dominated regimes in microgravity."
-                )
+                if has_multi_inv:
+                    inv_names_list = sorted(list(inv_set))
+                    diff_summary = (
+                        f"While investigations like {inv_names_list[0]} examine specific combustion phenomena in microgravity, "
+                        f"projects such as {inv_names_list[1] if len(inv_names_list) > 1 else 'other missions'} provide contrasting insights across varying flow velocities, "
+                        f"oxidizer concentrations, and solid vs gaseous fuel geometries for spacecraft habitat safety."
+                    )
+                    header_line = "| Experiment | Investigation | Fuel | Oxygen | Pressure | Outcome |\n| :--- | :--- | :--- | :--- | :--- | :--- |"
+                    chart_mention = "I have also generated an interactive comparison chart above where you can contrast their oxygen, pressure, flow conditions, and flame outcomes.\n\n"
+                else:
+                    diff_summary = (
+                        "Higher oxygen concentrations (≥26.5%) sustain stable spherical combustion, whereas quiescent ambient air (~21%) self-extinguishes via radiative cooling."
+                        if any("extinguish" in str(e.key_variables.get("outcome", "")).lower() for e in evidences)
+                        else "Trials exhibit steady molecular diffusion-dominated regimes in microgravity."
+                    )
+                    header_line = "| Experiment | Fuel | Oxygen | Pressure | Outcome |\n| :--- | :--- | :--- | :--- | :--- |"
+                    chart_mention = ""
 
                 plain = (
-                    f"### ⚖️ Side-by-Side Comparison ({len(evidences[:4])} trials)\n\n"
-                    f"| Experiment | Fuel | Oxygen | Pressure | Outcome |\n"
-                    f"| :--- | :--- | :--- | :--- | :--- |\n"
+                    f"### ⚖️ Side-by-Side Comparison ({len(evidences[:6 if has_multi_inv else 4])} trials)\n\n"
+                    f"{chart_mention}"
+                    f"{header_line}\n"
                     f"{table_str}\n\n"
                     f"**Key takeaway:** {diff_summary}"
                 )
                 voice = f"Comparing selected trials: {diff_summary}"
-                tech = f"Direct parametric comparison of {len(evidences[:4])} NASA PSI flight trials."
+                tech = f"Direct parametric comparison of {len(evidences[:6 if has_multi_inv else 4])} NASA PSI flight trials."
 
             elif is_inv_q and inv_info:
                 title = inv_info.get("title", conditions.investigation or "NASA PSI Investigation")
@@ -1377,6 +1443,13 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
      * Describe brevemente la física diferencial de cada experimento mostrado (ej. el tamaño de muestra, el flujo, si la llama fue sostenida o autoextinguida) y su importancia práctica.
      * Cierra invitando cordialmente a simularlos en 3D o profundizar en la física de alguno de ellos.
 
+0.2 REGLA MANDATORIA PARA COMPARATIVAS ENTRE DIFERENTES INVESTIGACIONES (ej: "compara esta investigación con una diferente", "¿cuál es la diferencia entre esta investigación y las otras?", "compara BASS-II y BRE"):
+   - CONTRASTE CONCEPTUAL Y FÍSICO DIRECTO:
+     * Inicia tu respuesta contrastando los pilares, escala física (ensayos a pequeña escala en MSG vs grandes muestras en Cygnus / SAFFIRE o quemadores porosos en BRE), geometrías de combustible (gas inyectado vs polímeros sólidos vs gotas suspendidas) y mecanismos de extinción en microgravedad (asfixia por radiación vs disipación difusiva).
+     * Si hay una gráfica comparativa interactiva generada arriba, menciónala naturalmente conectando con los datos en pantalla: "También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de [oxígeno, presión, flujo] y su desenlace...".
+     * En los datos o ejemplos citados, incluye ensayos de AMBAS o TODAS las investigaciones que se comparan, indicando claramente la investigación a la que pertenece cada uno.
+     * PROHIBIDO terminantemente comparar únicamente experimentos de la misma investigación cuando la consulta pide comparar con una diferente, con las otras o entre proyectos distintos.
+
 1. NUNCA USES FÓRMULAS ROBÓTICAS NI ESTADÍSTICAS REPETITIVAS AL INICIO:
    - PROHIBIDO comenzar con frases como "El proyecto X, respaldado por N ensayos con un Z% de coincidencia en el catálogo...".
    - PROHIBIDO comenzar saludando repetitivamente ("Hola, soy Margaret...") si la conversación ya está en curso.
@@ -1423,11 +1496,16 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
     has_chart_action = bool(ui_action and getattr(ui_action, "action_type", None) == "SHOW_CHART")
     chart_info_prompt = f"SÍ (Título: '{ui_action.title}'). Menciónala explícitamente de forma natural: 'También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de [oxígeno, presión, flujo] y su desenlace...'" if has_chart_action else "NO"
 
+    inv_set_prompt = {getattr(e, "investigation", None) for e in evidences if getattr(e, "investigation", None)}
+    has_multi_inv_prompt = len(inv_set_prompt) >= 2 or (" vs " in str(conditions.investigation))
+    inter_comp_directive = f"SÍ ({' vs '.join(sorted(list(inv_set_prompt))[:4])}). REGLA OBLIGATORIA: Contrasta directamente las investigaciones que se comparan en escala, geometría, materiales y mecanismos de extinción en microgravedad. Menciona de forma natural la gráfica comparativa interactiva generada aquí arriba y cita experimentos de AMBAS investigaciones." if has_multi_inv_prompt else "NO"
+
     user_prompt = f"""
 {history_context}Consulta actual del usuario: "{question}"
 Idioma: {language}
 Área / Disciplina del usuario: {user_area or 'No especificada'}
 ¿El usuario solicitó conexión con su carrera / campo o ideas de investigación?: {'SÍ' if is_career_link else 'NO'}
+¿Es comparativa entre diferentes investigaciones?: {inter_comp_directive}
 ¿Es consulta o análisis científico de un ensayo o investigación específico?: {'SÍ (REGLA MANDATORIA: Responde DIRECTAMENTE como Margaret Hamilton analizando la física, química, transporte difusivo, mecanismo de extinción y relevancia para seguridad espacial de este caso concreto. PROHIBIDO terminantemente decir "Según los parámetros que ingresaste" y PROHIBIDO presentarlo como una lista de búsqueda o decir que encontraste ensayos en el catálogo)' if is_analysis_inquiry else 'NO'}
 ¿El usuario pidió mostrar/listar experimentos de la investigación?: {'SÍ (REGLA OBLIGATORIA: Conecta DIRECTO con la pregunta usando una fórmula natural como: "¡Claro! Aquí tienes los experimentos clave que corresponden a la investigación X...". PROHIBIDO volver a explicar la investigación desde cero; describe brevemente la física diferencial de cada experimento mostrado y concluye con una pregunta de profundización o invitación al simulador 3D)' if is_show_exp_req else 'NO'}
 ¿Hay gráfica comparativa interactiva en pantalla?: {chart_info_prompt}

@@ -910,11 +910,105 @@ def detect_pedagogical_or_ordinal_clarification(text: str) -> Optional[dict[str,
     return None
 
 
+def extract_all_investigations_from_text(text: str) -> list[tuple[str, str]]:
+    """
+    Extrae todas las investigaciones de la NASA mencionadas en el texto de forma desambiguada.
+    Retorna una lista de tuplas (investigation_name, psi_code).
+    """
+    if not text:
+        return []
+    normalized_text = normalize_speech_query(text).lower()
+    sorted_projects = sorted(
+        [(k, v) for k, v in NASA_PSI_PROJECTS.items() if not k.isdigit()],
+        key=lambda x: len(x[0]),
+        reverse=True
+    )
+    detected: list[tuple[str, str]] = []
+    seen_names = set()
+    for kw, (inv_name, psi_code, inv_desc) in sorted_projects:
+        if re.search(r"\b" + re.escape(kw) + r"\b", normalized_text):
+            if inv_name not in seen_names:
+                seen_names.add(inv_name)
+                detected.append((inv_name, psi_code))
+
+    # Filtrar sub-alias (ej. BASS si BASS-II está presente; CFI si CFI-G está presente; etc.)
+    final_detected = []
+    for inv_name, psi_code in detected:
+        if inv_name == "BASS" and "BASS-II" in seen_names:
+            continue
+        if inv_name == "CFI" and "CFI-G" in seen_names:
+            continue
+        if inv_name == "FLEX" and "FLEX-2" in seen_names:
+            continue
+        if inv_name == "SAFFIRE" and any(s.startswith("SAFFIRE-") for s in seen_names):
+            continue
+        if inv_name == "SAME" and "SAME-R" in seen_names:
+            continue
+        final_detected.append((inv_name, psi_code))
+
+    return final_detected
+
+
+def detect_inter_investigation_comparison(text: str) -> tuple[bool, list[str], str]:
+    """
+    Determina si la consulta pide una comparación entre diferentes investigaciones.
+    Retorna (is_inter_comparison, detected_inv_names, comparison_mode)
+    donde comparison_mode puede ser:
+    - 'EXPLICIT_MULTIPLE': Cuando se nombran 2 o más investigaciones explícitamente (ej. BASS-II vs BRE).
+    - 'CONTRAST_DIFFERENT': Cuando se pide comparar la investigación actual con una diferente / otra / distinta.
+    - 'CONTRAST_ALL': Cuando se pide comparar la investigación actual con las demás / otras / el resto.
+    - 'NONE': No es comparativa entre diferentes investigaciones.
+    """
+    if not text:
+        return False, [], "NONE"
+
+    q_lower = normalize_speech_query(text).lower()
+
+    # 1. ¿Menciona explícitamente dos o más investigaciones distintas?
+    all_invs = extract_all_investigations_from_text(q_lower)
+    inv_names = [name for name, _ in all_invs]
+    has_comparison_keywords = bool(re.search(
+        r"\b(compara|comparar|comparacion|comparación|comparativa|diferencia|diferencias|versus|vs|frente\s+a|contraste|contrastar)\b",
+        q_lower
+    ))
+    has_join_keywords = bool(re.search(r"\b(?:y|e|con|contra)\b", q_lower))
+
+    if len(inv_names) >= 2 and (has_comparison_keywords or has_join_keywords):
+        return True, inv_names, "EXPLICIT_MULTIPLE"
+
+    # 2. ¿Pide comparar con 'las otras' / 'las demás' / 'el resto'?
+    is_compare_all = bool(
+        re.search(r"\b(?:diferencia|diferencias|compar\w*|versus|vs|frente\s+a|contraste)\b.*?\b(?:entre\s+esta\s+investigaci[oó]n\s+y\s+las\s+otras|con\s+las\s+otras|con\s+las\s+dem[aá]s|con\s+el\s+resto|de\s+las\s+otras|de\s+las\s+dem[aá]s)\b", q_lower) or
+        re.search(r"\bcu[aá]l\s+es\s+la\s+diferencia\s+entre\s+esta\s+investigaci[oó]n\s+y\s+las\s+otras\b", q_lower) or
+        re.search(r"\b(?:esta\s+investigaci[oó]n|esta)\s+(?:y|con|frente\s+a|vs)\s+(?:las\s+otras|las\s+dem[aá]s|el\s+resto)\b", q_lower) or
+        re.search(r"\bcomparar?\s+(?:esta\s+investigaci[oó]n\s+)?con\s+las\s+dem[aá]s\b", q_lower)
+    )
+    if is_compare_all:
+        return True, inv_names, "CONTRAST_ALL"
+
+    # 3. ¿Pide comparar con 'una diferente' / 'otra investigación' / 'una distinta'?
+    is_compare_diff = bool(
+        re.search(r"\b(?:entre\s+esta\s+investigaci[oó]n\s+y|esta\s+investigaci[oó]n\s+(?:y|con|frente\s+a|vs)|esta\s+(?:y|con))\s+(?:una\s+diferente|una\s+distinta|otra\s+diferente|otra\s+distinta|otra\s+investigaci[oó]n|otra\s+misi[oó]n|otra)\b", q_lower) or
+        re.search(r"\b(?:gr[aá]fica\s+comparativa|comparativa|compara|comparar)\s+(?:entre\s+esta\s+investigaci[oó]n\s+y\s+una\s+diferente|con\s+otra\s+investigaci[oó]n|con\s+una\s+diferente|con\s+otra\s+distinta|con\s+otra)\b", q_lower) or
+        re.search(r"\b(?:y|con|frente\s+a|vs)\s+(?:una\s+diferente|una\s+distinta|otra\s+investigaci[oó]n)\b", q_lower) or
+        re.search(r"\bcompara\s+(?:esta\s+investigaci[oó]n\s+)?con\s+otra\b", q_lower) or
+        re.search(r"\b(?:diferencia|diferencias)\s+con\s+otra\s+investigaci[oó]n\b", q_lower)
+    )
+    if is_compare_diff:
+        return True, inv_names, "CONTRAST_DIFFERENT"
+
+    return False, inv_names, "NONE"
+
+
 def extract_user_intents(question: str) -> dict[str, Any]:
     """Extrae las intenciones interactivas del usuario."""
     q_norm = normalize_speech_query(question)
     q_lower = q_norm.lower()
+    is_inter_comp, comp_invs, comp_mode = detect_inter_investigation_comparison(question)
     return {
+        "is_inter_investigation_comparison": is_inter_comp,
+        "inter_comparison_invs": comp_invs,
+        "inter_comparison_mode": comp_mode,
         "is_each_investigation_experiment_request": is_each_investigation_experiment_request(question),
         "pillar_experiments_request": detect_pillar_experiments_request(question),
         "pillar_investigations_request": is_pillar_investigations_request(question),

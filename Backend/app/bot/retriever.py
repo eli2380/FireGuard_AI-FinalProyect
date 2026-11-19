@@ -147,27 +147,40 @@ def build_chart_payload(
 
     # 1. Gráfica de comparación de Oxígeno
     if "oxigeno" in q_lower or "oxígeno" in q_lower or "o2" in q_lower or is_chart_requested:
+        inv_set = {ev.investigation for ev in evidences if getattr(ev, "investigation", None)}
+        has_multi_inv = len(inv_set) >= 2 or (" vs " in str(conditions.investigation))
         data_points = []
         for ev in evidences:
             o2_val = ev.key_variables.get("oxygen_percentage")
             if o2_val is not None:
+                inv_tag = f" ({ev.investigation})" if has_multi_inv and ev.investigation and not str(ev.experiment_name).endswith(f"({ev.investigation})") else ""
                 data_points.append(
                     ChartDataPoint(
-                        label=ev.experiment_name,
+                        label=f"{ev.experiment_name}{inv_tag}",
                         value=float(o2_val),
                         secondary_value=ev.key_variables.get("pressure_kpa"),
                         category=str(ev.key_variables.get("outcome") or "desconocido"),
                         experiment_id=getattr(ev, "evidence_id", getattr(ev, "id", None)),
-                        notes=f"Combustible: {ev.key_variables.get('fuel')}, Gravedad: {ev.key_variables.get('gravity_level')}"
+                        notes=f"Inv: {ev.investigation or 'NASA PSI'} | Combustible: {ev.key_variables.get('fuel')}, Gravedad: {ev.key_variables.get('gravity_level')}"
                     )
                 )
         if data_points:
+            if has_multi_inv:
+                chart_title = f"Comparativa: {' vs '.join(sorted(list(inv_set))[:3])}" if inv_set else f"Comparativa: {conditions.investigation}"
+                chart_desc = f"Contraste entre investigaciones ({', '.join(sorted(list(inv_set))[:3]) if inv_set else conditions.investigation}) en microgravedad."
+            elif conditions.investigation:
+                chart_title = f"Comparativa de Ensayos: {conditions.investigation}"
+                chart_desc = "Muestra los niveles de oxígeno probados y el desenlace de la llama en cada experimento análogo."
+            else:
+                chart_title = "Comparación de Concentración de Oxígeno (% O2)"
+                chart_desc = "Muestra los niveles de oxígeno probados y el desenlace de la llama en cada experimento análogo."
+
             return UIAction(
                 action_type="SHOW_CHART",
                 chart_type="BAR_COMPARISON",
-                title="Comparación de Concentración de Oxígeno (% O2) en Ensayos",
-                description="Muestra los niveles de oxígeno probados y el desenlace de la llama en cada experimento análogo.",
-                x_label="Experimento NASA",
+                title=chart_title,
+                description=chart_desc,
+                x_label="Experimento / Investigación",
                 y_label="Concentración de Oxígeno (% O2)",
                 data_points=data_points,
                 applied_filters={
@@ -211,27 +224,39 @@ def build_chart_payload(
 
     # 3. Gráfica comparativa automática cuando se recuperan 2 o más experimentos
     if len(evidences) >= 2:
+        inv_set = {ev.investigation for ev in evidences if getattr(ev, "investigation", None)}
+        has_multi_inv = len(inv_set) >= 2 or (" vs " in str(conditions.investigation))
         data_points = []
         for ev in evidences:
             o2_val = ev.key_variables.get("oxygen_percentage")
             p_val = ev.key_variables.get("pressure_kpa")
+            inv_tag = f" ({ev.investigation})" if has_multi_inv and ev.investigation and not str(ev.experiment_name).endswith(f"({ev.investigation})") else ""
             data_points.append(
                 ChartDataPoint(
-                    label=ev.experiment_name,
+                    label=f"{ev.experiment_name}{inv_tag}",
                     value=float(o2_val) if o2_val is not None else 21.0,
                     secondary_value=float(p_val) if p_val is not None else 101.35,
                     category=str(ev.key_variables.get("outcome") or "observado"),
                     experiment_id=getattr(ev, "evidence_id", getattr(ev, "id", None)),
-                    notes=f"Combustible: {ev.key_variables.get('fuel')}, Gravedad: {ev.key_variables.get('gravity_level')}"
+                    notes=f"Inv: {ev.investigation or 'NASA PSI'} | Combustible: {ev.key_variables.get('fuel')}, Gravedad: {ev.key_variables.get('gravity_level')}"
                 )
             )
-        chart_title = f"Comparativa de Ensayos: {conditions.investigation}" if conditions.investigation else "Comparativa de Ensayos Relevantes de la NASA"
+        if has_multi_inv:
+            chart_title = f"Comparativa: {' vs '.join(sorted(list(inv_set))[:3])}" if inv_set else f"Comparativa: {conditions.investigation}"
+            chart_desc = f"Contraste entre investigaciones ({', '.join(sorted(list(inv_set))[:3]) if inv_set else conditions.investigation}) en microgravedad."
+        elif conditions.investigation:
+            chart_title = f"Comparativa de Ensayos: {conditions.investigation}"
+            chart_desc = "Muestra los niveles de oxígeno (% O2), presión de cámara (kPa) y desenlace de llama observados."
+        else:
+            chart_title = "Comparativa de Ensayos Relevantes de la NASA"
+            chart_desc = "Muestra los niveles de oxígeno (% O2), presión de cámara (kPa) y desenlace de llama observados."
+
         return UIAction(
             action_type="SHOW_CHART",
             chart_type="BAR_COMPARISON",
             title=chart_title,
-            description="Muestra los niveles de oxígeno (% O2), presión de cámara (kPa) y desenlace de llama observados.",
-            x_label="Experimento NASA",
+            description=chart_desc,
+            x_label="Experimento / Investigación",
             y_label="Oxígeno (% O2)",
             data_points=data_points,
             applied_filters={

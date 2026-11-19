@@ -1087,7 +1087,35 @@ def detect_inter_investigation_comparison(text: str) -> tuple[bool, list[str], s
 
     return False, inv_names, "NONE"
 
-    return False, inv_names, "NONE"
+
+def is_anaphoric_experiment_chart_request(text: str) -> bool:
+    """
+    Detecta si el usuario pide una gráfica comparativa o visualización
+    específicamente de los experimentos o ensayos actualmente mostrados en pantalla / contexto previo.
+    Ejemplos:
+      - "Una gráfica comparativa de los experimentos."
+      - "Haz una gráfica comparativa de los experimentos"
+      - "Gráfica comparativa de los ensayos."
+      - "Gráfica de estos experimentos."
+      - "Compara estos experimentos en una gráfica."
+      - "Muéstrame una gráfica de ellos."
+    """
+    if not text:
+        return False
+    t = normalize_speech_query(text).lower()
+    has_chart_or_comp = bool(re.search(r"\b(grafica|gráfica|grafico|gráfico|chart|plot|diagrama|visualiza|curva|comparativa|comparar)\b", t))
+    if not has_chart_or_comp:
+        return False
+
+    # Excluir si pide comparar entre investigaciones completas (ej. 'entre esta investigación y otra')
+    if re.search(r"\b(?:entre\s+(?:esta|dos)\s+investigaci|con\s+otra\s+investigaci|frente\s+a\s+otra\s+investigaci|otra\s+investigaci[oó]n|investigaciones)\b", t):
+        return False
+
+    return bool(
+        re.search(r"\b(?:de|entre)\s+(?:los|estos|dichos|esos)?\s*(?:experimentos|ensayos|pruebas|corridas|datos)\b", t) or
+        re.search(r"\b(?:de\s+)?(?:ellos|ellas|estos|los\s+mismos|los\s+anteriores)\b", t) or
+        re.search(r"\b(?:gr[aá]fica\s+comparativa|comparativa\s+en\s+gr[aá]fica)\s+de\s+(?:los|estos|dichos)?\s*(?:experimentos|ensayos|pruebas)\b", t)
+    )
 
 
 def extract_user_intents(question: str) -> dict[str, Any]:
@@ -1099,6 +1127,7 @@ def extract_user_intents(question: str) -> dict[str, Any]:
         "is_inter_investigation_comparison": is_inter_comp,
         "inter_comparison_invs": comp_invs,
         "inter_comparison_mode": comp_mode,
+        "is_anaphoric_experiment_chart_request": is_anaphoric_experiment_chart_request(question),
         "investigation_classification_inquiry": is_investigation_classification_inquiry(question),
         "is_each_investigation_experiment_request": is_each_investigation_experiment_request(question),
         "pillar_experiments_request": detect_pillar_experiments_request(question),

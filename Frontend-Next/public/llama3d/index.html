@@ -17,6 +17,7 @@ button.on{background:var(--ac);color:#1a0d02;border-color:var(--ac);font-weight:
 #prev{position:fixed;z-index:90;top:16px;right:16px;width:190px;height:142px;border:2px solid #00f0ff;border-radius:12px;overflow:hidden;display:none;background:#050b18;box-shadow:0 8px 32px rgba(0,0,0,0.7),0 0 16px rgba(0,240,255,0.35);transform:translateZ(0);will-change:transform}
 #prev.ar{inset:0;width:100%;height:100%;border:0;border-radius:0;z-index:0;box-shadow:none}
 #prev video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1) translateZ(0);will-change:transform}
+#hand-cv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:scaleX(-1);z-index:2}
 #prev .p-badge{position:absolute;top:6px;left:8px;font-size:10px;font-weight:700;color:#00f0ff;background:rgba(0,0,0,0.7);padding:2px 7px;border-radius:5px;letter-spacing:0.5px;pointer-events:none}
 #hint{position:fixed;z-index:3;left:12px;bottom:70px;font-size:12px;opacity:.7;max-width:200px}
 </style></head><body>
@@ -24,7 +25,9 @@ button.on{background:var(--ac);color:#1a0d02;border-color:var(--ac);font-weight:
 <div class="bar" id="top"></div>
 <div class="bar" id="bot"></div>
 <div id="hint">Arrastra para girar · rueda para acercar</div>
-<div id="prev"><div class="p-badge">📹 TU CÁMARA</div><video id="vid" playsinline muted></video></div>
+<div id="prev"><div class="p-badge">📹 TU CÁMARA</div><video id="vid" playsinline muted></video><canvas id="hand-cv"></canvas></div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 <script src="three.min.js"></script>
 <script>
 const cv=document.getElementById('c');
@@ -281,8 +284,10 @@ cv.addEventListener('pointerup',()=>drag=false);
 cv.addEventListener('pointermove',e=>{if(!drag||ar)return;V.tt-=(e.clientX-lx)*.006;V.tp=Math.min(1.62,Math.max(.08,V.tp-(e.clientY-ly)*.005));lx=e.clientX;ly=e.clientY;document.querySelectorAll('#bot button[data-v]').forEach(b=>b.classList.remove('on'))});
 cv.addEventListener('wheel',e=>{e.preventDefault();if(ar)return;V.tr=Math.min(24,Math.max(3.2,V.tr*(1+e.deltaY*.001)))},{passive:false});
 
-/* ===== Seguimiento de mano ultrarreactivo a 60 FPS (cero retardo y máxima fidelidad) ===== */
+/* ===== Seguimiento de mano por Matriz de Landmarks (MediaPipe Hands 21 Puntos) ===== */
 const vid=document.getElementById('vid'),prev=document.getElementById('prev');
+const handCv=document.getElementById('hand-cv');
+const hctx=handCv?handCv.getContext('2d'):null;
 const TW=64,TH=48,TN=TW*TH;
 const tc=document.createElement('canvas');tc.width=TW;tc.height=TH;
 const tcx=tc.getContext('2d',{willReadFrequently:true});
@@ -290,6 +295,121 @@ const prevLum=new Uint8Array(TN);
 let ar=false,hand=false,stream=null,visionBusy=false,fr=0;
 const HS={have:false,x:32,y:24,ref:1,roll:0,troll:0,sz:1,tsz:1,cool:0};
 const HT={lost:0,o:.5};
+
+const HAND_CONNECTIONS=[
+ [0,1],[1,2],[2,3],[3,4],
+ [0,5],[5,6],[6,7],[7,8],
+ [5,9],[9,10],[10,11],[11,12],
+ [9,13],[13,14],[14,15],[15,16],
+ [13,17],[17,18],[18,19],[19,20],
+ [0,17]
+];
+
+let mpHands=null;
+function initMediaPipe(){
+ if(typeof Hands==='undefined')return;
+ if(!mpHands){
+  try{
+   mpHands=new Hands({
+    locateFile:(file)=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+   });
+   mpHands.setOptions({
+    maxNumHands:1,
+    modelComplexity:0,
+    minDetectionConfidence:0.45,
+    minTrackingConfidence:0.45
+   });
+   mpHands.onResults(onHandResults);
+  }catch(err){
+   console.warn('MediaPipe fallback activo:',err);
+  }
+ }
+}
+
+function onHandResults(results){
+ if(!hand)return;
+ const w=handCv.width=vid.videoWidth||640;
+ const h=handCv.height=vid.videoHeight||480;
+ if(hctx)hctx.clearRect(0,0,w,h);
+
+ if(!results.multiHandLandmarks||results.multiHandLandmarks.length===0){
+  if(++HT.lost>14)HS.have=false;
+  return;
+ }
+
+ const lm=results.multiHandLandmarks[0];
+ HS.have=true;HT.lost=0;
+
+ // Dibuja la matriz del esqueleto en la cámara (líneas verdes y articulaciones rojas)
+ if(hctx){
+  hctx.strokeStyle='#00ff44';
+  hctx.lineWidth=2.5;
+  for(let c of HAND_CONNECTIONS){
+   const p1=lm[c[0]],p2=lm[c[1]];
+   hctx.beginPath();
+   hctx.moveTo(p1.x*w,p1.y*h);
+   hctx.lineTo(p2.x*w,p2.y*h);
+   hctx.stroke();
+  }
+  for(let i=0;i<21;i++){
+   const p=lm[i];
+   hctx.fillStyle='#ff1a1a';
+   hctx.beginPath();
+   hctx.arc(p.x*w,p.y*h,3.8,0,Math.PI*2);
+   hctx.fill();
+   hctx.strokeStyle='#ffffff';
+   hctx.lineWidth=1;
+   hctx.stroke();
+  }
+ }
+
+ // Centro de la palma: promedio entre muñeca (0) y base de dedo medio (9)
+ const palmX=(lm[0].x+lm[9].x)*.5;
+ const palmY=(lm[0].y+lm[9].y)*.5;
+ const nx=1-palmX;
+ if(ar){
+  const va=(vid.videoWidth||4)/(vid.videoHeight||3),sa=innerWidth/innerHeight;
+  let X=nx,Y=palmY;
+  if(sa>va)Y=.5+(Y-.5)*sa/va;else X=.5+(X-.5)*va/sa;
+  const hh=11*Math.tan(.4363),hw=hh*cam.aspect,hy=2+(.5-Y)*2*hh;
+  P.tx=(X-.5)*2*hw;P.ty=hy-(cfg.sph>.9?cfg.H*S*.5:.5)-(cfg.lift||0);
+ }else{
+  P.tx=(nx-.5)*6.5;P.ty=Math.max(-0.35,(0.5-palmY)*5.5);
+ }
+
+ // Giro angular de muñeca (muñeca 0 a nudillo 9)
+ const dx=lm[9].x-lm[0].x;
+ const dy=lm[9].y-lm[0].y;
+ HS.troll=Math.atan2(dx,-dy);
+
+ // Medición de apertura de la mano mediante extensión de las puntas
+ const palmRef=Math.max(.04,Math.hypot(dx,dy));
+ const tips=[4,8,12,16,20];
+ let tipDistSum=0;
+ for(let tipIdx of tips){
+  const dTip=Math.hypot(lm[tipIdx].x-lm[0].x,lm[tipIdx].y-lm[0].y);
+  tipDistSum+=(dTip/palmRef);
+ }
+ const avgRatio=tipDistSum/5;
+
+ // Puño cerrado: puntas replegadas cerca de la muñeca (avgRatio < 1.15)
+ // Mano extendida: puntas alejadas (avgRatio > 1.75 hasta 2.3)
+ const openMetric=(avgRatio-1.15)/.65;
+ const openPct=Math.min(1.0,Math.max(0.0,openMetric));
+ HT.o=openPct;
+
+ let targetScale=1.0;
+ if(HT.o<0.20){
+  targetScale=0.001; // Puño cerrado -> extingue completamente
+ }else if(HT.o<0.45){
+  targetScale=0.05+((HT.o-0.20)/0.25)*0.55; // Se va apagando
+ }else if(HT.o>0.58){
+  targetScale=1.25+Math.min(1.4,((HT.o-0.58)/0.35)*1.4); // Mano extendida -> súper llama
+ }else{
+  targetScale=0.60+((HT.o-0.45)/0.13)*0.65;
+ }
+ HS.tsz=targetScale;
+}
 
 function isSkinRGB(r,g,b){
  if(r<42||g<26||b<16||r<=g||r<=b||(r-g)<9)return false;
@@ -366,21 +486,18 @@ function runFastVision(){
     const density=hCount/(Math.PI*Math.max(4.0,maxDistSq));
     const reachRatio=maxR/Math.max(1.0,meanR);
 
-    // Métrica invariante a la distancia del puño/mano:
-    // Puño cerrado (disco denso sin dedos salientes): density > 0.60, reachRatio < 1.55 -> openPct < 0.15
-    // Mano abierta/extendida (dedos salientes con huecos): density < 0.40, reachRatio > 1.85 -> openPct > 0.85
     const mDensity=Math.min(1.0,Math.max(0.0,(0.60-density)/0.28));
     const mReach=Math.min(1.0,Math.max(0.0,(reachRatio-1.48)/0.48));
     const openPct=Math.min(1.0,Math.max(0.0,0.55*mReach+0.45*mDensity));
     HT.o=openPct;
 
     let targetScale=1.0;
-    if(HT.o<0.22){
-     targetScale=0.001; // Puño cerrado -> fuego apagado / sofocado
+    if(HT.o<0.20){
+     targetScale=0.001;
     }else if(HT.o<0.45){
-     targetScale=0.05+((HT.o-0.22)/0.23)*0.55; // Se va extinguiendo
+     targetScale=0.05+((HT.o-0.20)/0.25)*0.55;
     }else if(HT.o>0.58){
-     targetScale=1.25+Math.min(1.35,((HT.o-0.58)/0.35)*1.35); // Mano abierta -> súper llama
+     targetScale=1.25+Math.min(1.35,((HT.o-0.58)/0.35)*1.35);
     }else{
      targetScale=0.60+((HT.o-0.45)/0.13)*0.65;
     }
@@ -396,8 +513,6 @@ function runFastVision(){
     }else{
      P.tx=(nx-.5)*6.5;P.ty=Math.max(-0.35,(0.5-Y0)*5.5);
     }
-
-    try{parent.postMessage({fgSim:'handInfo',detected:true,openPct:Math.round(HT.o*100)},'*')}catch(e){}
    }else{
     if(++HT.lost>14){HS.have=false;}
    }
@@ -412,6 +527,7 @@ hb.onclick=async()=>{
  if(hand){
   hand=false;
   stream&&stream.getTracks().forEach(t=>t.stop());prev.style.display='none';
+  if(hctx)hctx.clearRect(0,0,handCv.width||640,handCv.height||480);
   HS.have=false;HS.ref=1;HS.tsz=1;HS.troll=0;P.tx=0;P.ty=0;
   arb.style.display='none';HT.lost=0;
   hb.textContent='Controlar con la mano';hb.classList.remove('on');
@@ -423,6 +539,7 @@ hb.onclick=async()=>{
   vid.srcObject=stream;await vid.play();
   prev.style.display='block';hand=true;
   arb.style.display='';hb.textContent='Detener mano';hb.classList.add('on');
+  initMediaPipe();
   try{parent.postMessage({fgSim:'handActive',active:true},'*')}catch(e){}
  }catch(e){
   alert('No se pudo acceder a la cámara: '+(e.message||e));
@@ -442,7 +559,16 @@ function loop(now){requestAnimationFrame(loop);
  if(window.__paused){last=now;return}
  const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
  if(window.__orbitActive&&!drag&&!ar)V.tt+=dt*.22;
- if(hand&&(fr++%2===0)&&vid.readyState>=2)runFastVision();
+ if(hand&&(fr++%2===0)&&vid.readyState>=2){
+  if(mpHands){
+   if(!visionBusy){
+    visionBusy=true;
+    mpHands.send({image:vid}).catch(()=>{}).finally(()=>{visionBusy=false;});
+   }
+  }else{
+   runFastVision();
+  }
+ }
  const ox=P.x,oy=P.y;
  P.x+=(P.tx-P.x)*.52;P.y+=(P.ty-P.y)*.52;
  P.vx+=(((P.x-ox)/Math.max(dt,.001))-P.vx)*.38;P.vy+=(((P.y-oy)/Math.max(dt,.001))-P.vy)*.38;

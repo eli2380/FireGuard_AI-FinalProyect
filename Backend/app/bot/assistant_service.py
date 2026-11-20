@@ -1973,7 +1973,16 @@ def ask_fireguard_assistant(
             }
         )
 
-        conditions.investigation = " vs ".join(compared_invs)
+        if is_general_catalog_contrast:
+            conditions.investigation = primary_inv
+        else:
+            conditions.investigation = " vs ".join(compared_invs)
+
+        contrast_ctx = {
+            "is_general_catalog_contrast": is_general_catalog_contrast,
+            "primary_inv": compared_invs[0],
+            "contrast_inv": compared_invs[1]
+        }
 
         response = synthesize_with_gemini_fallback(
             question=request.question,
@@ -1990,7 +1999,8 @@ def ask_fireguard_assistant(
             language=language,
             session_id=session_id,
             is_career_link=is_career_active,
-            history=session.get("history")
+            history=session.get("history"),
+            contrast_context=contrast_ctx
         )
 
         session["applied_persona"] = response.applied_persona

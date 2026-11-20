@@ -2,9 +2,9 @@ import os
 from pathlib import Path
 
 # Cargar variables de entorno desde .env
-env_path = Path(__file__).resolve().parent / ".env"
 try:
     from dotenv import load_dotenv
+    env_path = Path(__file__).resolve().parent / ".env"
     load_dotenv(env_path)
 except ImportError:
     if env_path.is_file():

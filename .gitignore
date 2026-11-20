@@ -105,7 +105,6 @@ npm-debug.log*
 
 # Frontend build
 coverage/
-!Frontend-Next/lib/
 
 # Documentation
 docs/_build/

@@ -1,0 +1,355 @@
+================================================================================
+FIREGUARD AI - BITÁCORA Y JUSTIFICACIÓN TÉCNICA DE MÓDULOS DE BACKEND
+Rama: backend | NASA Space Apps Challenge 2026 - Flame in Freefall
+================================================================================
+
+Este documento registra de forma detallada, justificada y técnica cada módulo del
+backend desarrollado, probado y subido a Git en la rama backend, conforme a la
+propuesta unificada de FIREGUARD AI y a los acuerdos del equipo.
+
+--------------------------------------------------------------------------------
+MÓDULO 1: Robustecimiento, Pruebas y Validación de Endpoints de Datasets
+--------------------------------------------------------------------------------
+Fecha: 2026-11-12
+Estado: COMPLETADO Y VERIFICADO CON PRUEBAS AUTOMATIZADAS (8/8 tests pass)
+
+1. OBJETIVO DEL MÓDULO:
+   Garantizar que la ingesta, almacenamiento, validación, consulta, previsualización,
+   búsqueda por columnas y eliminación de archivos tabulares (CSV/XLSX) opere con
+   alta resiliencia, tolerando fallos de entrada sin comprometer el servidor (código 500)
+   y asegurando respuestas estructuradas para el frontend.
+
+2. ARCHIVOS MODIFICADOS Y CREADOS:
+   - Modificado: `Backend/app/data_import/processor.py`
+     * Implementación de captura granular de excepciones al parsear archivos:
+       `EmptyDataError` (genera DataFrame vacío que luego es validado y reportado),
+       `ParserError` (devuelve error 400 descriptivo en lugar de 500 incontrolado),
+       `UnicodeDecodeError` (fallback a codificación latin1 y reporte claro).
+   - Modificado: `Backend/app/routers/upload.py`
+     * Manejo estricto del ciclo de vida del archivo: si ocurre un error en validación,
+       análisis o base de datos, el archivo temporal en disco (`data/raw`) se elimina
+       inmediatamente para evitar fugas de almacenamiento (disk bloat).
+     * Búsqueda por columna robusta en `/api/files/{dataset_id}/search`:
+       Soporte para coincidencia exacta e insensible a mayúsculas/minúsculas y espacios,
+       con mensaje 400 informativo que lista las columnas disponibles del dataset si se
+       solicita una columna inexistente.
+     * Incorporación del endpoint `DELETE /api/files/{dataset_id}`:
+       Permite la eliminación limpia del registro en PostgreSQL y el archivo físico en disco.
+   - Creado: `Backend/pytest.ini`
+     * Configuración del entorno de pruebas unitarias y de integración para FastAPI.
+   - Creado: `Backend/tests/conftest.py`
+     * Fixtures de base de datos en memoria SQLite aislada por test con rollback de transacciones,
+       y redirección de `RAW_DIR` a un directorio temporal (`tmp_path`).
+   - Creado: `Backend/tests/test_upload_and_datasets.py`
+     * Suite automatizada con 8 pruebas que cubren: subida válida, rechazo de extensiones inválidas,
+       listado, consulta de detalle, previsualización paginada, búsqueda general y por columna,
+       códigos 404 controlados y eliminación.
+
+3. JUSTIFICACIÓN TÉCNICA Y CIENTÍFICA (Relación con el proyecto y el PDF):
+   En el evento de NASA, los datasets preliminares o de prueba pueden contener caracteres
+   extraños, archivos vacíos, cabeceras inconsistentes o formatos con nombres de columna
+   en mayúsculas/minúsculas mezcladas. Al contar con un mecanismo de importación protegido
+   y una búsqueda tolerante, el backend previene caídas y provee una experiencia fiable
+   tanto para la interfaz de Graciela como para la ingesta de los datos de Jonathan.
+
+--------------------------------------------------------------------------------
+MÓDULO 2: Estructura de Evidencia Científica y Trazabilidad de Origen
+--------------------------------------------------------------------------------
+Fecha: 2026-11-12
+Estado: COMPLETADO Y VERIFICADO (Migración Alembic aplicada en PostgreSQL)
+
+1. OBJETIVO DEL MÓDULO:
+   Modelar la entidad nuclear de evidencia científica (`Evidence`), estableciendo la
+   relación directa de uno-a-muchos con su dataset fuente (`DatasetFile`), registrando
+   la posición original exacta (`source_row_index`) y conservando íntegramente los datos
+   brutos en formato JSON (`raw_data`) y metadatos de calidad (`metadata_info`).
+
+2. ARCHIVOS MODIFICADOS Y CREADOS:
+   - Creado: `Backend/app/models/evidence.py`
+     * Modelo SQLAlchemy `Evidence` con campos:
+       `dataset_file_id` (FK a `dataset_files.id` con `ondelete="CASCADE"`),
+       `source_row_index` (entero indexado para referenciar la fila del CSV/XLSX),
+       `experiment_name` (ej. BRE-01, FLEX-11), `investigation` (BRE, FLEX, BASS, ACME),
+       `epistemic_status` (CheckConstraint: 'OBSERVED', 'INFERRED', 'PREDICTED', 'UNKNOWN'),
+       `fuel`, `oxygen_percentage`, `pressure_kpa`, `flow_velocity_cms`, `gravity_level`, `outcome`,
+       `raw_data` (JSON con toda la fila original intacta),
+       `metadata_info` (JSON con auditoría de valores no reportados vs ceros, fuentes),
+       `created_at`, `updated_at`.
+   - Modificado: `Backend/app/models/dataset_file.py`
+     * Declaración de relación `evidences` con `cascade="all, delete-orphan"`.
+   - Creado: `Backend/app/models/__init__.py`
+     * Exportación unificada de modelos.
+   - Creado: `Backend/app/schemas/evidence.py`
+     * Esquemas Pydantic `EvidenceBase`, `EvidenceCreate`, `EvidenceUpdate`, `EvidenceRead`,
+       `EvidenceDetail` y `EvidenceIngestReport`.
+   - Creado: `Backend/app/services/evidence_service.py`
+     * Servicio de ingesta y normalización: mapeo inteligente de cabeceras, serialización
+       segura de tipos NumPy/Pandas, y distinción estricta entre valor no reportado (None/null)
+       y cero numérico (0.0).
+   - Creada y Aplicada: Migración Alembic `f6694d9eda30_create_evidences_table.py`
+     * Creación de la tabla `evidences` con 11 índices y constraints en PostgreSQL.
+
+3. JUSTIFICACIÓN TÉCNICA Y CIENTÍFICA (Relación con el proyecto y el PDF):
+   El documento del reto NASA Space Apps ("Flame in Freefall") y el acuerdo de equipo exigen
+   "honestidad epistémica" y "trazabilidad al dato original". Ninguna afirmación debe
+   quedar sin sustento en un ensayo verificable. Al almacenar la referencia de fila original
+   y la copia exacta en `raw_data`, cualquier dato presentado en la interfaz o consultado
+   por el futuro asistente puede auditarse de vuelta hasta la celda exacta del experimento.
+
+--------------------------------------------------------------------------------
+MÓDULO 3: Motor de Consultas Genéricas, Filtros y Comparación Experimental
+--------------------------------------------------------------------------------
+Fecha: 2026-11-12
+Estado: COMPLETADO Y VERIFICADO CON PRUEBAS AUTOMATIZADAS (9/9 tests pass)
+
+1. OBJETIVO DEL MÓDULO:
+   Permitir la recuperación, filtrado y exploración de evidencias sin depender de columnas
+   específicas de NASA, habilitar el resumen dinámico de variables para auditoría de calidad,
+   y permitir la comparación lado a lado de 2 a 5 experimentos simultáneos.
+
+2. ARCHIVOS MODIFICADOS Y CREADOS:
+   - Creado: `Backend/app/routers/evidence.py`
+     * `GET /api/evidence`: Filtro multidimensional con parámetros científicos:
+       - Rangos numéricos (`min_oxygen`, `max_oxygen`, `min_pressure`, `max_pressure`, `min_flow`, `max_flow`).
+       - Parámetros categóricos (`fuel`, `gravity_level`, `outcome`, `epistemic_status`, `investigation`).
+       - **Filtro dinámico universal (`raw_filter_key` y `raw_filter_value`):** Permite filtrar
+         por cualquier columna arbitraria que traigan los datos del evento sin requerir cambios de código.
+       - Búsqueda en texto libre (`q`) sobre textos y contenido JSON de la fila original.
+       - Paginación estructurada (`total`, `limit`, `offset`, `items`).
+     * `GET /api/evidence/{evidence_id}`: Detalle completo de evidencia con datos del dataset fuente.
+     * `GET /api/evidence/variables/summary`: **Inspección de variables y auditoría de calidad:**
+       Calcula estadísticas para variables físicas (min, max, promedio) e inspecciona todas las
+       columnas genéricas presentes en `raw_data`, contabilizando valores ausentes/no reportados
+       frente a ceros reales (Capa A del PDF).
+     * `POST /api/evidence/compare`: **Comparativa lado a lado (Capa C del PDF y Boceto UI):**
+       Recibe entre 2 y 5 IDs de evidencia y genera una matriz unificada de variables físicas y
+       variables crudas compartidas, contrastando sus valores para su visualización en columnas.
+     * `POST /api/evidence/ingest/{dataset_id}`: Permite re-procesar un dataset con mapeos manuales opcionales.
+
+3. JUSTIFICACIÓN TÉCNICA Y CIENTÍFICA (Relación con el proyecto y el PDF):
+   Dado que los experimentos definitivos se entregarán el día del evento, la arquitectura
+   no podía asumir nombres de columnas inmutables. El motor genérico permite que si la NASA
+   provee un archivo con columnas como "Burn_Velocity", "Flame_Width" o "Sample_Ref", el backend
+   pueda filtrarlas, resumirlas y contrastarlas inmediatamente sin tocar una sola línea de código.
+
+--------------------------------------------------------------------------------
+MÓDULO 4: Integración del Backend, Configuración CORS y Contratos JSON para Frontend
+--------------------------------------------------------------------------------
+Fecha: 2026-11-12
+Estado: COMPLETADO Y VERIFICADO
+
+1. OBJETIVO DEL MÓDULO:
+   Asegurar la interoperabilidad inmediata entre el frontend desarrollado por Graciela y el
+   backend desarrollado por Elizabeth, evitando bloqueos de origen cruzado (CORS) y entregando
+   especificaciones exactas de contratos JSON, payloads y códigos de respuesta.
+
+2. ARCHIVOS MODIFICADOS Y CREADOS:
+   - Modificado: `Backend/app/core/config.py`
+     * Definición de `CORS_ORIGINS` con orígenes locales estándar (`localhost:3000`, `3001`, `5173`)
+       y comodín configurable para desarrollo ágil.
+   - Modificado: `Backend/app/main.py`
+     * Integración de `CORSMiddleware` (métodos `*`, cabeceras `*`, credenciales habilitadas).
+     * Registro de routers `/api/files` y `/api/evidence`.
+     * Configuración de metadatos de OpenAPI para Swagger UI (`/docs`) y ReDoc (`/redoc`).
+     * Manejador centralizado de errores de validación (HTTP 422) con contrato uniforme:
+       `{"success": false, "error_code": "VALIDATION_ERROR", "message": "...", "details": [...]}`.
+   - Creado: `Backend/CONTRATOS_API_FRONTEND.md`
+     * Documento exhaustivo dirigido a Graciela con ejemplos de peticiones, respuestas JSON reales,
+       tipos de datos, parámetros de paginación y manejo de errores para cada pantalla de la UI
+       (Catálogo/Explore, Ask, Compare, Scenario & Gaps, Data Audit).
+
+3. JUSTIFICACIÓN TÉCNICA Y CIENTÍFICA (Relación con el proyecto y el PDF):
+   El acuerdo de trabajo establece que Graciela no debe estar bloqueada por el backend. Al disponer
+   de contratos JSON estables, preflight CORS verificado y documentación interactiva, el frontend
+   puede conectar sus componentes o simular datos respetando con exactitud la estructura real.
+
+--------------------------------------------------------------------------------
+MÓDULO 5: Estabilidad, Dependencias, Despliegue y Suite de Pruebas Automatizadas
+--------------------------------------------------------------------------------
+Fecha: 2026-11-12
+Estado: COMPLETADO Y VERIFICADO (17/17 tests pass en 0.58s)
+
+1. OBJETIVO DEL MÓDULO:
+   Garantizar la estabilidad operativa del servidor, prevenir regresiones mediante pruebas
+   automatizadas exhaustivas, fijar dependencias y preparar los scripts y documentación de despliegue
+   para Render + Neon según el acuerdo del equipo.
+
+2. ARCHIVOS MODIFICADOS Y CREADOS:
+   - Creado: `Backend/tests/test_evidence_and_queries.py`
+     * 9 pruebas unitarias y de integración que validan:
+       - Ingesta automática de evidencia al subir dataset.
+       - Filtros por variables físicas (O2, combustible, gravedad, resultado).
+       - Filtro genérico sobre columnas arbitrarias en `raw_data`.
+       - Búsqueda en texto libre.
+       - Trazabilidad y detalle de evidencia con referencia a su dataset.
+       - Resumen y auditoría de variables (distinción cero vs no reportado).
+       - Comparación de experimentos e invariantes de cantidad de IDs.
+       - Cabeceras de preflight CORS.
+   - Modificado: `Backend/requirements.txt`
+     * Incorporación de dependencias de prueba (`pytest`, `httpx`).
+   - Creado: `Backend/README.md`
+     * Guía integral con arquitectura, instalación local, ejecución de migraciones,
+       comandos de prueba y configuración para despliegue en Render y Neon.
+   - Creado: `Backend/Procfile`
+     * Comando de inicio para servidores WSGI/ASGI en plataformas cloud (`uvicorn app.main:app --host 0.0.0.0 --port $PORT`).
+
+3. JUSTIFICACIÓN TÉCNICA Y CIENTÍFICA:
+   La estabilidad del backend es crítica para el día de la competencia: una falla 500 durante
+   la demostración o ingesta de datos invalida el proyecto. Contar con una suite de 17 pruebas
+   que se ejecutan en menos de un segundo proporciona certeza de que los experimentos responden
+   conforme a las especificaciones y toleran entradas atípicas.
+
+--------------------------------------------------------------------------------
+MÓDULO 6: Bot RAG de Asistente Científico con Fallback Multi-Modelo Gemini
+--------------------------------------------------------------------------------
+Fecha: 2026-11-12
+Estado: COMPLETADO Y VERIFICADO CON PRUEBAS AUTOMATIZADAS (22/22 tests pass)
+
+1. OBJETIVO DEL MÓDULO:
+   Implementar el núcleo del Asistente RAG de FIREGUARD AI (Capa B del documento de NASA
+   y sección 1.2 del acuerdo de desarrollo), dotándolo de:
+   - Extracción inteligente de condiciones a partir de lenguaje natural libre.
+   - Recuperador y evaluador de suficiencia científica conectado a PostgreSQL.
+   - Síntesis fundada en fragmentos recuperados con citas exactas a experimentos.
+   - Rotación y fallback secuencial entre modelos de Gemini (`gemini-3.8-flash`,
+     `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-4-argon`) para maximizar
+     la disponibilidad de tokens y prevenir bloqueos por límite de cuota (HTTP 429).
+   - Motor heurístico determinista de respaldo cuando no se cuenta con API key o ante
+     agotamiento general de cuota.
+   - Honestidad epistémica visible con etiquetas `OBSERVED`, `INFERRED`, `PREDICTED`, `UNKNOWN`.
+   - Bloqueo de respuestas sin evidencia ("regla de no hay datos") y prohibición de
+     recomendaciones operativas directas a tripulaciones espaciales.
+
+2. ARCHIVOS MODIFICADOS Y CREADOS:
+   - Creado: `Backend/app/schemas/assistant.py`
+     * Esquemas `AssistantAskRequest`, `AssistantAskResponse`, `DetectedConditions`,
+       `ConditionItem`, `Claim` y `EvidenceSummaryItem`.
+   - Creado: `Backend/app/bot/condition_extractor.py`
+     * Extractor regex/heurístico para combustible (metano, heptano, cera, PMMA, etc.),
+       concentración de O2 (%), niveles de gravedad (microgravedad, 1/6 g lunar, 0.38 g marte, 1 g tierra),
+       flujo de aire (estancado/quiescente, bajo, alto) y presión ambiental.
+     * Clasifica condiciones según su procedencia: explícita por el usuario (`user`) o
+       deducida por el entorno (`inferred`).
+     * Soporte de sobreescritura manual (`overrides`) para el botón "+ Add info" de la interfaz.
+   - Creado: `Backend/app/bot/retriever.py`
+     * Motor de búsqueda y scoring de experimentos científicos en PostgreSQL.
+     * Calcula suficiencia (`SUFFICIENT`, `INSUFFICIENT`, `NO_DATA`) y confianza (`HIGH`, `MEDIUM`, `LOW`, `NO_DATA`).
+     * Identifica automáticamente vacíos de conocimiento (Knowledge Gaps), especialmente
+       la falta de datos en gravedad parcial lunar (1/6 g) con poco flujo.
+   - Creado: `Backend/app/bot/gemini_client.py`
+     * Integración con el SDK oficial `google-genai`.
+     * Implementación del patrón de **Fallback Multi-Modelo**: intenta `gemini-3.8-flash`;
+       si se agota la cuota o falla la llamada, conmuta automáticamente a `gemini-3.5-flash-lite`,
+       `gemini-3.1-flash-lite` y `gemini-4-argon`.
+     * Respaldo heurístico determinista si no se configura API key o ante caída general,
+       asegurando que el endpoint nunca devuelva error 500.
+   - Creado: `Backend/app/bot/assistant_service.py` y `Backend/app/bot/__init__.py`
+     * Orquestador desacoplado del pipeline RAG.
+   - Creado: `Backend/app/routers/assistant.py`
+     * `POST /api/assistant/ask`: Inferencia principal del bot con evidencia citada.
+     * `GET /api/assistant/models`: Información de modelos y estado de fallback.
+   - Modificado: `Backend/app/main.py`
+     * Registro de `assistant_router` en la API y OpenAPI tags.
+   - Modificado: `Backend/app/core/config.py` y `Backend/.env.example`
+     * Variables `GEMINI_API_KEY`, `GEMINI_API_KEYS` y `GEMINI_MODELS`.
+   - Modificado: `Backend/requirements.txt`
+     * Agregado `google-genai>=3.3.0`.
+   - Modificado: `Backend/CONTRATOS_API_FRONTEND.md`
+     * Contrato JSON completo del endpoint `/api/assistant/ask` para integración con la UI.
+   - Creado: `Backend/tests/test_assistant_bot.py`
+     * 5 pruebas específicas que validan: extracción de texto, overrides, consulta con evidencia
+       suficiente, consulta sin datos (Knowledge Gap) y endpoint de modelos.
+
+3. JUSTIFICACIÓN TÉCNICA Y CIENTÍFICA (Relación con el proyecto y el PDF):
+   El acuerdo de trabajo especifica textualmente: "El chatbot no debe consultar libremente la
+   base de datos ni inventar resultados. El backend recuperará información pertinente y el
+   modelo generará respuestas utilizando ese contexto."
+   Asimismo, la página 1 del PDF establece: "El modelo solo entrega una tendencia entre
+   experimentos comparables, con confianza y etiquetada como PREDICTED; si los datos no alcanzan,
+   la plataforma muestra solo análisis descriptivo o responde 'no hay datos suficientes'. Nunca
+   recomienda acciones operativas a una tripulación."
+   Al integrar la rotación de modelos Gemini (`gemini-3.8-flash` -> `gemini-3.5-flash-lite` ->
+   `gemini-3.1-flash-lite`), el bot resiste límites de tasa o agotamiento de tokens en el hackathon,
+   mientras que el recuperador y el validador de suficiencia aseguran rigor científico y honestidad epistémica.
+
+--------------------------------------------------------------------------------
+ACTUALIZACIÓN MÓDULO 6: Tolerancia a Consultas Vagas / Coloquiales y Respuestas Interactivas
+--------------------------------------------------------------------------------
+Fecha: 2026-11-12
+Estado: COMPLETADO Y VERIFICADO CON PRUEBAS AUTOMATIZADAS (23/23 tests pass)
+
+1. DESCRIPCIÓN DEL REQUERIMIENTO Y MEJORA:
+   Permitir que el usuario realice preguntas utilizando lenguaje natural informal,
+   expresiones coloquiales o términos cualitativos vagos (ejemplo: "Oe decime algunos
+   experimentos que se caractericen con fuego de metano en microgravedad con oxigeno d bajo
+   porcentaje al igual que el flujo").
+   La respuesta del modelo ahora abre de manera interactiva y empática indicando el
+   porcentaje de coincidencia con la descripción del usuario ("¡Claro! Encontré N experimentos
+   que coinciden en un X% con tu descripción...").
+
+2. ARCHIVOS MODIFICADOS:
+   - `Backend/app/schemas/assistant.py`:
+     * Agregados campos `match_percentage: int` en `EvidenceSummaryItem` y
+       `overall_match_percentage: int` en `AssistantAskResponse`.
+     * Incorporados `oxygen_level` y `flow_level` en `DetectedConditions`.
+   - `Backend/app/bot/condition_extractor.py`:
+     * Soporte de expresiones cualitativas ("bajo porcentaje", "poco oxigeno", "d bajo",
+       "al igual que el flujo", "sin flujo", "normal", "enriquecido").
+     * Limpieza de modismos y stop-words sin penalizar la búsqueda.
+   - `Backend/app/bot/retriever.py`:
+     * Algoritmo de scoring ponderado con normalización a porcentaje exacto (0-100%).
+     * Asignación de puntaje por coincidencia cualitativa (O2 <= 21% para bajo oxígeno, etc.).
+   - `Backend/app/bot/gemini_client.py`:
+     * Ajuste de prompt del sistema y sintetizador heurístico para apertura conversacional
+       e interactiva con mención explícita del porcentaje de coincidencia.
+   - `Backend/tests/experimentos_nasa_muestra.csv`:
+     * Dataset de referencia NASA (BRE, FLEX, BASS, ACME) cargado en la base de datos local.
+   - `Backend/tests/test_assistant_bot.py`:
+     * Nueva prueba `test_assistant_colloquial_and_vague_query` validando la consulta exacta.
+
+3. JUSTIFICACIÓN:
+   En un entorno real de investigación o tripulación, las consultas rara vez se formulan
+   como queries SQL rígidas. Brindar tolerancia a entradas coloquiales y devolver un porcentaje
+   explícito de coincidencia junto con una respuesta cálida y estructurada mejora la adopción
+   de la plataforma sin sacrificar la rigurosidad de los datos.
+================================================================================
+
+--------------------------------------------------------------------------------
+MÓDULO 7: Rediseño Arquitectónico del RAG Central — Asistente Multimodal Curie
+(Voz, Adaptación por Disciplina, UI Reactiva, Reporte Ejecutivo PDF e Ingesta NASA)
+--------------------------------------------------------------------------------
+Fecha: 2026-11-14
+Estado: COMPLETADO Y VERIFICADO CON PRUEBAS AUTOMATIZADAS
+
+1. OBJETIVO DEL MÓDULO:
+   Transformar el RAG de un chat pasivo a la columna vertebral interactiva de FIREGUARD AI:
+   a) Sistema multimodal (voz y texto) con saludo inicial auditivo de Curie y selección de idioma.
+   b) Personalización según el perfil del usuario (estudiante, investigador, ingeniero en Computación,
+      Química, Materiales, etc.), generando propuestas de investigación y puentes interdisciplinarios.
+   c) Honestidad científica estricta: responder "no poseo la información necesaria" ante vacíos empíricos.
+   d) Interfaz reactiva: extracción de variables en tiempo real para generar filtros y gráficas
+      comparativas enviadas en el payload JSON ('ui_action').
+   e) Finalización de chat y generación de reporte ejecutivo limpio en PDF (no chat transcrito).
+   f) Ingesta masiva automatizada de los datasets procesados y PDFs de Jonathan (data-science)
+      con asignación de ID por experimento y vinculación de reportes técnicos por página.
+
+2. ARCHIVOS MODIFICADOS Y CREADOS:
+   - `Backend/app/schemas/assistant.py`: Esquemas para sesiones de Curie, respuestas de voz,
+     acciones reactivas de UI ('SHOW_CHART', 'UPDATE_FILTERS'), ideas de investigación y finalización.
+   - `Backend/app/bot/condition_extractor.py`: Detección de disciplinas científicas, pilares de seguridad
+     (Prevention, Detection, Suppression) e intenciones de gráficas, carrera y finalización.
+   - `Backend/app/bot/retriever.py`: Integración de 'build_chart_payload' para generar datos de gráficas
+     comparativas en tiempo real y alerta de vacío crítico para gravedad lunar (1/6 g).
+   - `Backend/app/bot/gemini_client.py`: Soporte multilingüe ('es' / 'en'), texto sintetizado para voz ('voice_text'),
+     propuestas de investigación específicas para cada carrera y análisis de debilidades de los ensayos.
+   - `Backend/app/bot/assistant_service.py`: Gestión del estado de sesión, saludo auditivo de onboarding,
+     rastreo de historial y orquestación integral del RAG.
+   - `Backend/app/services/pdf_report_service.py`: Generador de informe ejecutivo en PDF (ReportLab)
+     y vista previa HTML imprimible con diseño aeroespacial.
+   - `Backend/app/data_import/ingest_nasadata.py`: Pipeline para ingestar datasets de PSI-20 (BRE),
+     PSI-25 (BASS-II), PSI-159 (CFI-G) asignando 1 Evidence por ensayo y vinculando los PDFs con páginas.
+   - `Backend/app/routers/assistant.py`: Endpoints `/session/start`, `/session/finalize`, `/report-pdf`, `/report-html`.
+   - `Backend/app/routers/upload.py`: Endpoint `/files/ingest-nasadata` para disparo masivo.
+   - `Backend/tests/test_assistant_bot.py`: Nuevas pruebas automatizadas para todo el ciclo de Curie.
+   - `Backend/CONTRATOS_API_FRONTEND.md`: Especificación técnica completa para el equipo de frontend.
+================================================================================

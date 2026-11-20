@@ -1,9 +1,127 @@
+
+# IDEs
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Python build / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Python testing and coverage
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py.cover
+*.lcov
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Python environments
+.env
+.envrc
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+conda-meta/
+
+# Environment variables
+.env.*
+!.env.example
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Flask
+instance/
+.webassets-cache
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Python tools
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pytest_cache/
+.ruff_cache/
+.pytype/
+.pyre/
+.pybuilder/
+.spyderproject
+.spyproject
+.ropeproject
+.pdm-python
+.pdm-build/
+.pixi/
+__pypackages__/
+cython_debug/
+
+# Node.js / Frontend
 node_modules/
 .next/
 out/
 dist/
-.env
-.env.*
-!.env.example
 *.tsbuildinfo
 npm-debug.log*
+
+# Frontend build
+coverage/
+
+# Documentation
+docs/_build/
+site/
+
+# Local project data
+rag_docs/
+
+# Temporary files
+tempCodeRunnerFile.py
+
+# Abstra
+.abstra/
+
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# Other
+.scrapy/
+target/

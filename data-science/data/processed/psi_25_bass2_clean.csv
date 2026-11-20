@@ -1,0 +1,130 @@
+test_id,investigation,fuel,oxygen_percentage,pressure_kpa,flow_velocity_cms,gravity_level,outcome,principal_investigator,sample_geometry,material_category,test_date,initial_co2_pct,initial_co_ppm
+BASS2-BHA-B1,BASS-II,"PMMA Film (100 micron pmma film, 2 cm wide)",22.2,101.35,5.0,Microgravity,sustained,Bhattacharjee,Solid polymer film,PMMA,2014-02-19,0.44,0.0
+BASS2-BHA-B2,BASS-II,"PMMA Film (200 micron pmma film, 2 cm wide)",22.2,101.35,5.0,Microgravity,extinguished,Bhattacharjee,Solid polymer film,PMMA,2014-02-19,0.44,6.0
+BASS2-BHA-B3,BASS-II,"100 micron film, 2 cm wide",22.2,101.35,2.0,Microgravity,sustained,Bhattacharjee,Solid fuel,Other,2014-02-19,0.43,12.0
+BASS2-BHA-B4,BASS-II,"PMMA Film (300 micron pmma film, 2 cm wide)",22.2,101.35,5.0,Microgravity,sustained,Bhattacharjee,Solid polymer film,PMMA,2014-02-19,0.44,-1.0
+BASS2-BHA-B5,BASS-II,200 micron  2 cm wide,22.2,101.35,5.0,Microgravity,sustained,Bhattacharjee,Solid fuel,Other,2014-02-19,0.43,0.0
+BASS2-BHA-B6,BASS-II,PMMA Film (2 cm 0.1 mm pmma film),21.0,101.35,3.0,Microgravity,sustained,Bhattacharjee,Solid polymer film,PMMA,2014-07-07,0.33,0.0
+BASS2-BHA-B7,BASS-II,"400 micron film, 2 cm wide",22.2,101.35,2.0,Microgravity,sustained,Bhattacharjee,Solid fuel,Other,2014-02-19,0.45,1.0
+BASS2-BHA-B8,BASS-II,"PMMA Film (2 cm, 0.2 mm pmma film)",21.0,101.35,10.0,Microgravity,sustained,Bhattacharjee,Solid polymer film,PMMA,2014-07-07,0.33,0.0
+BASS2-BHA-B9,BASS-II,"PMMA Film (2 cm, 0.1 mm pmma film)",21.0,101.35,2.0,Microgravity,sustained,Bhattacharjee,Solid polymer film,PMMA,2014-07-07,0.33,0.0
+BASS2-BHA-B10,BASS-II,"PMMA Film (1 cm, 0.2 mm pmma film)",21.0,101.35,5.0,Microgravity,sustained,Bhattacharjee,Solid polymer film,PMMA,2014-07-07,0.33,0.0
+BASS2-BHA-B11,BASS-II,"PMMA Film (2 cm, 0.2 mm pmma film)",21.0,101.35,5.0,Microgravity,sustained,Bhattacharjee,Solid polymer film,PMMA,2014-07-07,0.33,0.0
+BASS2-BHA-B12,BASS-II,"300 micron film, 2 cm wide",22.2,101.35,2.0,Microgravity,sustained,Bhattacharjee,Solid fuel,Other,2014-02-19,0.51,17.0
+BASS2-BHA-B13,BASS-II,"2 cm, 0.4 mm thick film",21.0,101.35,10.0,Microgravity,sustained,Bhattacharjee,Solid fuel,Other,2014-07-07,0.33,0.0
+BASS2-BHA-B14,BASS-II,PMMA Slab (1 cm wide 200 micron thick pmma),15.0,101.35,5.0,Microgravity,extinguished,Bhattacharjee,Solid polymer slab,PMMA,2014-07-02,0.0,0.2
+BASS2-BHA-B15,BASS-II,"PMMA Film (2 cm, 0.1 mm pmma film)",21.0,101.35,10.0,Microgravity,sustained,Bhattacharjee,Solid polymer film,PMMA,2014-07-07,0.33,0.0
+BASS2-BHA-B16,BASS-II,PMMA Slab (2 cm 100 micron thick pmma),17.3,101.35,3.0,Microgravity,sustained,Bhattacharjee,Solid polymer slab,PMMA,2014-07-02,0.47,103.0
+BASS2-BHA-B17,BASS-II,PMMA Slab (1 cm wide 200 micron thick pmma),17.5,101.35,5.0,Microgravity,sustained,Bhattacharjee,Solid polymer slab,PMMA,2014-07-02,0.2,0.0
+BASS2-BHA-B18,BASS-II,PMMA Slab (1 cm wide 200 micron thick pmma),17.4,101.35,10.0,Microgravity,extinguished,Bhattacharjee,Solid polymer slab,PMMA,2014-07-02,0.34,47.0
+BASS2-BHA-B19,BASS-II,PMMA Slab (2 cm 100 micron thick pmma),17.3,101.35,10.0,Microgravity,extinguished,Bhattacharjee,Solid polymer slab,PMMA,2014-07-02,0.51,119.0
+BASS2-BHA-B20,BASS-II,PMMA Slab (2 cm 100 micron thick pmma),17.4,101.35,5.0,Microgravity,sustained,Bhattacharjee,Solid polymer slab,PMMA,2014-07-02,0.42,78.0
+BASS2-BHA-B21,BASS-II,PMMA Slab (1 cm wide 200 micron thick pmma),20.8,101.35,5.0,Microgravity,extinguished,Bhattacharjee,Solid polymer slab,PMMA,2014-08-04,0.36,-1.0
+BASS2-BHA-B22,BASS-II,PMMA Slab (1 cm wide 200 micron thick pmma),20.7,101.35,5.0,Microgravity,sustained,Bhattacharjee,Solid polymer slab,PMMA,2014-08-04,0.41,-1.0
+BASS2-FER-F1,BASS-II,Nomex III Fabric,22.2,101.35,9.5,Microgravity,sustained,Ferkul,Flame-resistant aramid fabric,Aramid,2014-02-19,0.46,0.0
+BASS2-FER-F2,BASS-II,Nomex III Fabric,21.0,101.35,15.0,Microgravity,sustained,Ferkul,Flame-resistant aramid fabric,Aramid,2014-07-28,0.37,105.0
+BASS2-FER-F3,BASS-II,Nomex III Fabric,21.7,101.35,8.0,Microgravity,sustained,Ferkul,Flame-resistant aramid fabric,Aramid,2014-08-01,0.36,2.0
+BASS2-FER-F4,BASS-II,Japan Wax Candle,17.4,101.35,3.0,Microgravity,sustained,Ferkul,Hydrocarbon wax cylinder,Wax,2014-06-24,0.38,22.0
+BASS2-MIL-M1,BASS-II,"PMMA Slab (1 mm thick pmma, 1 sided, 2 cm)",22.2,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-02-20,0.45,0.0
+BASS2-MIL-M2,BASS-II,"PMMA Slab (3 mm thick pmma 1 sided , 2 cm wide)",22.2,101.35,20.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-02-20,0.46,12.0
+BASS2-MIL-M3,BASS-II,"PMMA Slab (2 cm wide, 5 mm thick 1 sided pmma)",20.8,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-11,0.33,11.0
+BASS2-MIL-M4,BASS-II,"PMMA Slab (5 mm thick pmma, 2 cm wide)",21.8,101.35,5.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-31,0.42,2.0
+BASS2-MIL-M5,BASS-II,"PMMA Slab (3 mm thick pmma, 2 sided, 2 cm thick)",22.2,101.35,20.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-02-20,0.44,9.0
+BASS2-MIL-M6,BASS-II,"PMMA Slab (1 mm thick pmma, 2 cm wide)",21.8,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-31,0.38,1.0
+BASS2-MIL-M7,BASS-II,PMMA Slab (1 cm wide pmma 1 mm thick),18.9,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-11,1.42,398.0
+BASS2-MIL-M8,BASS-II,PMMA Slab (1 cm wide pmma 2 mm thick),19.1,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-11,0.44,52.0
+BASS2-MIL-M9,BASS-II,PMMA Slab (1 cm wide pmma 3 mm thick),18.0,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-11,0.26,0.0
+BASS2-MIL-M10,BASS-II,"PMMA Slab (4 mm thick, 1 cm wide pmma slab)",20.1,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-23,0.36,-1.0
+BASS2-MIL-M11,BASS-II,PMMA Slab (1 cm wide pmma 5 mm thick),20.0,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-11,0.58,46.0
+BASS2-MIL-M12,BASS-II,"PMMA Slab (2 mm thick pmma, 2 cm wide)",21.7,101.35,1.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-31,0.42,15.0
+BASS2-MIL-M13,BASS-II,"PMMA Slab (4 mm thick pmma, 2 cm wide)",20.8,101.35,6.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-31,0.36,0.0
+BASS2-MIL-M14,BASS-II,"PMMA Slab (2mm thick pmma, 1 sided, 2 cm wide)",22.2,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-02-20,0.45,0.0
+BASS2-MIL-M15,BASS-II,"PMMA Slab (2 cm, 4 mm 1 sided pmma slab)",21.0,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-07,0.37,1.0
+BASS2-MIL-M16,BASS-II,"PMMA Slab (1 mm thick pmma, 2 cm wide)",19.2,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-23,0.95,118.0
+BASS2-MIL-M17,BASS-II,PMMA Slab (2 cm wide pmma 2 mm thick),18.8,101.35,10.0,Microgravity,extinguished,Miller,Solid polymer slab,PMMA,2014-07-15,0.35,4.0
+BASS2-MIL-M18,BASS-II,PMMA Slab (2 cm wide pmma 3 mm thick),17.9,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-15,0.32,0.0
+BASS2-MIL-M19,BASS-II,"PMMA Slab (4 mm thick, 2 cm 2ide pmma slab)",19.0,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-07-23,0.35,3.0
+BASS2-MIL-M20,BASS-II,"PMMA Slab (5 mm thick pmma, 2 cm wide)",18.0,101.35,10.0,Microgravity,sustained,Miller,Solid polymer slab,PMMA,2014-08-01,0.3,0.0
+BASS2-OLS-O1,BASS-II,"1/4"" clear rod",22.2,101.35,20.0,Microgravity,sustained,Olson,Solid fuel,Other,2014-02-18,0.44,-1.0
+BASS2-OLS-O2,BASS-II,"1/4"" clear rod",22.2,101.35,0.0,Microgravity,sustained,Olson,Solid fuel,Other,2014-02-18,0.44,-1.0
+BASS2-OLS-O3a,BASS-II,"1/4"" clear rod",18.0,101.35,5.0,Microgravity,sustained,Olson,Solid fuel,Other,2014-06-13,0.25,16.0
+BASS2-OLS-O3b,BASS-II,"1/4"" clear rod",18.0,101.35,5.0,Microgravity,sustained,Olson,Solid fuel,Other,2014-06-13,0.28,22.0
+BASS2-OLS-O4,BASS-II,"3/8""clear rod",14.8,101.35,5.0,Microgravity,extinguished,Olson,Solid fuel,Other,2014-07-08,0.72,290.0
+BASS2-OLS-O5a,BASS-II,"PMMA Cylindrical Rod (1/2"" clear pmma rod)",15.1,101.35,5.0,Microgravity,sustained,Olson,Solid polymer cylinder,PMMA,2014-07-21,0.25,-2.0
+BASS2-OLS-O5b,BASS-II,"PMMA Cylindrical Rod (1/2"" clear pmma rod)",14.2,101.35,49.0,Microgravity,extinguished,Olson,Solid polymer cylinder,PMMA,2014-07-21,1.05,496.0
+BASS2-OLS-O6,BASS-II,"1/4"" clear rod",16.7,101.35,,Microgravity,sustained,Olson,Solid fuel,Other,2014-06-26,0.32,1.0
+BASS2-OLS-O7,BASS-II,"1/4"" clear rod",16.0,101.35,,Microgravity,sustained,Olson,Solid fuel,Other,2014-06-26,0.74,232.0
+BASS2-OLS-O8a,BASS-II,"1/4"" clear rod",15.7,101.35,,Microgravity,sustained,Olson,Solid fuel,Other,2014-06-26,1.23,436.0
+BASS2-OLS-O8b,BASS-II,"1/4"" clear rod",15.5,101.35,,Microgravity,sustained,Olson,Solid fuel,Other,2014-06-26,1.44,536.0
+BASS2-OLS-O9,BASS-II,"1/4"" clear rod",15.0,101.35,,Microgravity,sustained,Olson,Solid fuel,Other,2014-06-26,1.74,660.0
+BASS2-OLS-O10,BASS-II,"1/4"" clear rod",16.7,101.35,5.0,Microgravity,sustained,Olson,Solid fuel,Other,2014-07-22,1.61,94.0
+BASS2-OLS-O11,BASS-II,"1/4"" black rod",15.4,101.35,5.0,Microgravity,extinguished,Olson,Solid fuel,Other,2014-07-08,0.27,2.0
+BASS2-OLS-O12,BASS-II,"3/8"" clear rod",13.6,101.35,,Microgravity,extinguished,Olson,Solid fuel,Other,2014-07-08,1.72,
+BASS2-OLS-O13a,BASS-II,"PMMA Cylindrical Rod (1/2"" clear pmma rod)",15.9,101.35,49.0,Microgravity,sustained,Olson,Solid polymer cylinder,PMMA,2014-07-21,0.91,389.0
+BASS2-OLS-O13b,BASS-II,"PMMA Cylindrical Rod (1/2"" clear pmma rod)",14.6,101.35,7.0,Microgravity,unstable,Olson,Solid polymer cylinder,PMMA,2014-07-21,1.85,950.0
+BASS2-OLS-O14,BASS-II,"1/4"" black rod",16.3,101.35,5.0,Microgravity,extinguished,Olson,Solid fuel,Other,2014-08-01,0.29,4.0
+BASS2-OLS-O15a,BASS-II,"3/8"" clear rod",17.1,101.35,5.0,Microgravity,sustained,Olson,Solid fuel,Other,2014-07-28,0.27,0.0
+BASS2-OLS-O15b,BASS-II,"3/8"" clear rod",16.7,101.35,5.0,Microgravity,sustained,Olson,Solid fuel,Other,2014-07-28,0.62,176.0
+BASS2-OLS-O16,BASS-II,"3/8""clear rod",14.5,101.35,5.0,Microgravity,extinguished,Olson,Solid fuel,Other,2014-07-29,0.27,2.0
+BASS2-OLS-O17,BASS-II,"1/4"" clear rod",15.1,101.35,3.0,Microgravity,sustained,Olson,Solid fuel,Other,2014-07-22,0.31,2.0
+BASS2-OLS-O18,BASS-II,"1/4"" clear rod",15.2,101.35,5.0,Microgravity,sustained,Olson,Solid fuel,Other,2014-07-28,1.45,523.0
+BASS2-OLS-O19,BASS-II,"1/4"" clear rod",15.3,101.35,5.0,Microgravity,extinguished,Olson,Solid fuel,Other,2014-08-01,0.86,352.0
+BASS2-OLS-O20,BASS-II,"1/4"" clear rod",16.5,101.35,5.0,Microgravity,sustained,Olson,Solid fuel,Other,2016-02-26,0.2,-3.0
+BASS2-OLS-O21,BASS-II,"3/8"" clear rod",15.9,101.35,28.0,Microgravity,sustained,Olson,Solid fuel,Other,2016-02-26,0.53,52.0
+BASS2-OLS-O22,BASS-II,"1/2"" clear rod",15.4,101.35,4.0,Microgravity,sustained,Olson,Solid fuel,Other,2016-02-26,0.92,185.0
+BASS2-FER-P1,BASS-II,"1/4"" black rod",17.7,101.35,5.0,Microgravity,extinguished,Fernandez-Pello,Solid fuel,Other,2014-06-16,0.27,1.0
+BASS2-FER-P2,BASS-II,"1/4"" black rod",17.4,101.35,5.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-06-16,0.44,14.0
+BASS2-FER-P3a,BASS-II,"1/4"" clear rod",17.7,101.35,5.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-06-16,0.27,2.0
+BASS2-FER-P3b,BASS-II,1/4 clear rod,17.4,101.35,5.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-06-16,0.51,33.0
+BASS2-FER-P4,BASS-II,"3/8"" black rod",18.5,101.35,5.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-07-03,0.62,64.0
+BASS2-FER-P5,BASS-II,"0.5"" black rod",19.3,101.35,5.0,Microgravity,extinguished,Fernandez-Pello,Solid fuel,Other,2014-07-14,0.32,0.0
+BASS2-FER-P6,BASS-II,"1/4"" black rod",18.9,101.35,5.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-07-03,0.3,0.0
+BASS2-FER-P8,BASS-II,"3/8"" black rod",16.4,101.35,5.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-07-03,0.72,44.0
+BASS2-FER-P9,BASS-II,"0.5"" black rod",17.6,101.35,5.0,Microgravity,extinguished,Fernandez-Pello,Solid fuel,Other,2014-07-14,1.67,525.0
+BASS2-FER-P10,BASS-II,"1/4"" black rod",17.0,101.35,5.0,Microgravity,extinguished,Fernandez-Pello,Solid fuel,Other,2014-07-03,0.29,2.0
+BASS2-FER-P12,BASS-II,"3/8"" black rod",17.5,101.35,5.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-07-29,0.29,2.0
+BASS2-FER-P13a,BASS-II,"0.5"" black rod",20.7,101.35,5.0,Microgravity,extinguished,Fernandez-Pello,Solid fuel,Other,2014-07-14,0.36,38.0
+BASS2-FER-P13b,BASS-II,"0.5"" black rod",20.6,101.35,5.0,Microgravity,extinguished,Fernandez-Pello,Solid fuel,Other,2014-07-14,0.41,5.0
+BASS2-FER-P14,BASS-II,1/4 blac rod,18.4,101.35,5.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-06-23,0.34,3.0
+BASS2-FER-P15,BASS-II,1/4 black rod,18.0,101.35,5.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-06-23,0.62,90.0
+BASS2-FER-P16,BASS-II,"1/4"" black rod",18.2,101.35,5.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-07-22,0.3,0.0
+BASS2-FER-P17,BASS-II,"1/4""  black rod",16.8,101.35,5.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-07-29,0.95,57.0
+BASS2-FER-P18,BASS-II,"1/4"" black rod",20.0,101.35,2.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-07-30,0.34,1.0
+BASS2-FER-P19,BASS-II,"1/4"" black rod",17.5,101.35,5.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-07-22,0.9,54.0
+BASS2-FER-P20,BASS-II,"1/4"" black rod",19.0,101.35,2.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-07-30,0.34,2.0
+BASS2-FER-P21a,BASS-II,1/4 black rod,16.3,101.35,5.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-06-23,0.96,86.0
+BASS2-FER-P21b,BASS-II,"1/4"" black rod",16.3,101.35,5.0,Microgravity,unstable,Fernandez-Pello,Solid fuel,Other,2014-06-23,1.0,94.0
+BASS2-FER-P22a,BASS-II,"3/8"" black rod",20.8,101.35,5.0,Microgravity,extinguished,Fernandez-Pello,Solid fuel,Other,2014-07-08,0.32,4.0
+BASS2-FER-P22b,BASS-II,"3/8"" black rod",20.0,101.35,5.0,Microgravity,extinguished,Fernandez-Pello,Solid fuel,Other,2014-07-08,,
+BASS2-FER-P23,BASS-II,"3/8"" black rod",18.2,101.35,2.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-07-30,1.05,78.0
+BASS2-FER-P24,BASS-II,"3/8"" black rod",19.0,101.35,2.0,Microgravity,sustained,Fernandez-Pello,Solid fuel,Other,2014-07-30,1.2,26.0
+BASS2-FER-P25,BASS-II,"3/8"" clear rod",20.9,101.35,5.0,Microgravity,extinguished,Fernandez-Pello,Solid fuel,Other,2014-07-08,0.38,43.0
+BASS2-T'I-T1,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),18.5,101.35,10.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-02-14,0.35,0.0
+BASS2-T'I-T2,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),18.5,101.35,9.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-02-14,0.41,40.0
+BASS2-T'I-T3,BASS-II,4 cm spherical section,17.2,101.35,10.0,Microgravity,sustained,T'ien,Solid fuel,Other,2014-06-27,0.42,45.0
+BASS2-T'I-T4,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),18.7,101.35,9.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-02-14,0.44,59.0
+BASS2-T'I-T5,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),18.8,101.35,10.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-04-10,0.2,2.0
+BASS2-T'I-T6,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),18.8,101.35,5.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-04-10,0.24,39.0
+BASS2-T'I-T7,BASS-II,4 cm spherical section,17.3,101.35,10.0,Microgravity,sustained,T'ien,Solid fuel,Other,2014-07-09,0.32,49.0
+BASS2-T'I-T9,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),16.4,101.35,10.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2018-06-24,0.3,0.0
+BASS2-T'I-T10,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),16.4,101.35,5.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-06-24,0.31,9.0
+BASS2-T'I-T11,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),17.1,101.35,5.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-06-27,0.35,1.0
+BASS2-T'I-T12,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),16.8,101.35,5.0,Microgravity,unstable,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-06-27,0.7,113.0
+BASS2-T'I-T13,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),17.5,101.35,5.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-04-10,0.19,2.0
+BASS2-T'I-T14,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),16.9,101.35,5.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-06-27,0.7,117.0
+BASS2-T'I-T15,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),18.7,101.35,9.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-02-14,0.45,72.0
+BASS2-T'I-T16,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),17.6,101.35,5.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-04-10,0.21,17.0
+BASS2-T'I-T17,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),16.9,101.35,6.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-06-27,0.72,152.0
+BASS2-T'I-T18,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),17.4,101.35,5.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2018-06-24,0.36,2.0
+BASS2-T'I-T19,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),17.2,101.35,11.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-07-09,0.29,1.0
+BASS2-T'I-T20,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),17.2,101.35,11.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-07-09,0.31,20.0
+BASS2-T'I-T21,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),17.2,101.35,11.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-07-09,0.31,34.0
+BASS2-T'I-T22,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),17.1,101.35,10.0,Microgravity,unstable,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-07-09,0.59,140.0
+BASS2-T'I-T23,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),17.2,101.35,10.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-07-09,0.32,45.0
+BASS2-T'I-T24,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),18.2,101.35,10.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-07-09,0.51,85.0
+BASS2-T'I-T25,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),20.8,101.35,5.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-08-04,0.36,-1.0
+BASS2-T'I-T26,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),20.8,101.35,5.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-08-04,0.36,-1.0
+BASS2-T'I-T27,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),20.7,101.35,5.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-08-04,0.41,-1.0
+BASS2-T'I-T28a,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),20.7,101.35,5.0,Microgravity,unstable,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-08-04,0.41,-1.0
+BASS2-T'I-T28b,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),20.7,101.35,5.0,Microgravity,unstable,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-08-04,,
+BASS2-T'I-T29,BASS-II,SIBAL Fabric (75% Cotton / 25% Fiberglass),20.7,101.35,5.0,Microgravity,sustained,T'ien,Composite fabric sheet,Cellulose / Cotton,2014-08-04,0.41,-1.0

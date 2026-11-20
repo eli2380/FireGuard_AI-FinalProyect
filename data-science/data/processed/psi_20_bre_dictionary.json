@@ -1,0 +1,72 @@
+{
+  "dataset_name": "NASA PSI-20 ACME Burning Rate Emulator (BRE)",
+  "source": "NASA Physical Sciences Informatics (PSI) & Glenn Research Center",
+  "description": "Standardized experimental flammability and steady burning dataset for microgravity fire safety analysis.",
+  "variables": {
+    "test_id": {
+      "type": "string",
+      "description": "Unique identifier for test condition (BRE-YYDDD-NN)",
+      "required": true
+    },
+    "session_id": {
+      "type": "string",
+      "description": "Experimental session ID (BRE-S01 to S18)",
+      "required": true
+    },
+    "investigation": {
+      "type": "string",
+      "description": "Campaign / project code (BRE)",
+      "required": true
+    },
+    "fuel": {
+      "type": "string",
+      "description": "Standardized gaseous fuel and concentration",
+      "required": true
+    },
+    "oxygen_percentage": {
+      "type": "float",
+      "unit": "% volume",
+      "description": "Chamber oxygen concentration in N2 diluent",
+      "required": true
+    },
+    "pressure_kpa": {
+      "type": "float",
+      "unit": "kPa",
+      "description": "Chamber pressure (null if unrecorded/variable; 101.35 for 21% O2, 70.33 for 26.5% O2, 56.54 for 34% O2)",
+      "required": false
+    },
+    "flow_velocity_cms": {
+      "type": "float",
+      "unit": "cm/s",
+      "description": "Forced oxidizer flow velocity (strictly 0.0 for quiescent microgravity tests)",
+      "required": true
+    },
+    "gravity_level": {
+      "type": "string",
+      "description": "Gravity condition ('Microgravity')",
+      "required": true
+    },
+    "outcome": {
+      "type": "string",
+      "description": "Observed flame outcome ('sustained', 'unstable', 'extinguished')",
+      "required": true
+    },
+    "burner_size_mm": {
+      "type": "integer",
+      "unit": "mm",
+      "description": "Diameter of perforated circular burner outlet (25 or 50 mm)",
+      "required": true
+    },
+    "emulated_material": {
+      "type": "string",
+      "description": "Real-world solid polymer emulated by the gas mixture and heat flux",
+      "required": false
+    },
+    "test_date": {
+      "type": "date",
+      "unit": "YYYY-MM-DD",
+      "description": "Test execution date aboard ISS",
+      "required": false
+    }
+  }
+}

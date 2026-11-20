@@ -1,0 +1,334 @@
+test_id,investigation,fuel,oxygen_percentage,pressure_kpa,flow_velocity_cms,gravity_level,outcome,flame_configuration,cool_flame_observed,reactant_mass_flow_mgs,burn_time_s,extinction_mode,peak_burner_temp_c,notes
+CFIG-NORM-21088A1,CFI-G,Ethane (C2H6),39.39,94.44,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,50.0,Self-extinguished,290.617198,
+CFIG-NORM-21088-B1,CFI-G,Ethane (C2H6),38.98,94.44,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,43.0,Self-extinguished,276.009368,
+CFIG-NORM-21088-C1,CFI-G,Ethane (C2H6),38.63,94.44,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,42.0,Self-extinguished,266.374008,hit burner T limit
+CFIG-NORM-21088-D1,CFI-G,Ethane (C2H6),38.29,94.44,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,1.0,61.0,Flow terminated (operator cut off),459.195642,FC=flow cut
+CFIG-NORM-21088-F1,CFI-G,Ethane (C2H6),38.04,94.44,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.5,28.0,Flow terminated (operator cut off),532.162657,Lowest flow rate for ignition
+CFIG-NORM-21088-G1,CFI-G,Ethane (C2H6),37.99,94.44,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,42.0,Self-extinguished,226.739332,
+CFIG-NORM-21088-H1,CFI-G,Ethane (C2H6),37.61,94.44,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,1.0,62.0,Flow terminated (operator cut off),416.786789,
+CFIG-NORM-21088-J1,CFI-G,Ethane (C2H6),37.34,94.44,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,37.0,Self-extinguished,164.051351,
+CFIG-NORM-21088-K1,CFI-G,Ethane (C2H6),36.96,94.44,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,1.0,98.0,Flow terminated (operator cut off),340.169199,
+CFIG-NORM-21088-H2,CFI-G,Ethane (C2H6),36.45,94.44,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,1.0,127.0,Flow terminated (operator cut off),421.915051,
+CFIG-NORM-21088-M4,CFI-G,Ethane (C2H6),21.01,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,13.0,Self-extinguished,125.225207,
+CFIG-NORM-21088-L1,CFI-G,Ethane (C2H6),20.96,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,9.0,Self-extinguished,80.8277263,
+CFIG-NORM-21088-N1,CFI-G,Ethane (C2H6),18.02,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,7.0,Self-extinguished,53.3353079,
+CFIG-NORM-21088-P1,CFI-G,Ethane (C2H6),17.97,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,8.0,Self-extinguished,74.1763366,
+CFIG-NORM-21102A1,CFI-G,n-Butane (C4H10),39.57,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.6,40.0,Self-extinguished,231.0,Manually stopped the flow. No cool flame detected.
+CFIG-NORM-21102-C1,CFI-G,n-Butane (C4H10),39.3,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.6,41.0,Self-extinguished,269.0,Extinction detected. Fuel flow stopped in 6 sec after PMT dropped to 0.
+CFIG-NORM-21102-B1,CFI-G,n-Butane (C4H10),39.05,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.3,38.0,Self-extinguished,196.0,
+CFIG-NORM-21102-C2,CFI-G,n-Butane (C4H10),38.81,101.33,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.8,63.0,Flow terminated (operator cut off),505.0,
+CFIG-NORM-21102-C3,CFI-G,n-Butane (C4H10),38.62,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.2,82.0,Self-extinguished,388.0,
+CFIG-NORM-21102-C4,CFI-G,n-Butane (C4H10),38.25,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,0.0,No ignition / immediate quench,,Igniter voltage: 2V and 2.5V for 10 sec each. No ignition.Retracted too early.
+CFIG-NORM-21102-C5,CFI-G,n-Butane (C4H10),38.25,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,43.0,No ignition / immediate quench,449.0,Igniter voltage: 2.25V and 2.75V for 10 sec each. No ignition.
+CFIG-NORM-21102-C6,CFI-G,n-Butane (C4H10),38.12,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,0.0,No ignition / immediate quench,,Igniter voltage: 2V and 2.5V for 10 sec each. No ignition. PMT2 gain 0.04V.
+CFIG-NORM-21102-C7,CFI-G,n-Butane (C4H10),38.12,101.33,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.8,18.0,Flow terminated (operator cut off),298.0,Igniter voltage: 2.1V and 2.6V for 10 sec each. Hot flame.
+CFIG-NORM-21102-C8,CFI-G,n-Butane (C4H10),38.07,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,0.0,No ignition / immediate quench,,Igniter voltage: 2V and 2.5V for 10 sec and 20 sec respectively.
+CFIG-NORM-21102-M1,CFI-G,n-Butane (C4H10),23.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.6,8.0,Self-extinguished,75.0,
+CFIG-NORM-21102-M2,CFI-G,n-Butane (C4H10),23.36,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,14.0,Self-extinguished,139.0,may have intensified images
+CFIG-NORM-21102-M3,CFI-G,n-Butane (C4H10),23.33,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,0.0,No ignition / immediate quench,,Igniter voltage: 2V and 2.5V for 10 sec and 20 sec respectively.
+CFIG-NORM-21102-M4,CFI-G,n-Butane (C4H10),23.33,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,0.0,No ignition / immediate quench,,Igniter voltage: 2.1V and 2.6V for 10 sec and 20 sec respectively.
+CFIG-NORM-21102-M5,CFI-G,n-Butane (C4H10),23.33,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,0.0,No ignition / immediate quench,,Igniter voltage: 2.2V and 2.7V for 10 sec and 20 sec respectively.
+CFIG-NORM-21102-M6,CFI-G,n-Butane (C4H10),23.33,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,0.0,No ignition / immediate quench,,Igniter voltage: 2.4V and 2.9V for 10 sec and 20 sec respectively.
+CFIG-NORM-21106A4,CFI-G,n-Butane (C4H10),39.26,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.6,60.0,Self-extinguished,283.0,hot ig
+CFIG-NORM-21106-B1,CFI-G,n-Butane (C4H10),38.46,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.6,62.0,Self-extinguished,316.0,
+CFIG-NORM-21106-C1,CFI-G,n-Butane (C4H10),37.72,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.3,63.0,Self-extinguished,242.0,
+CFIG-NORM-21106-D1,CFI-G,n-Butane (C4H10),36.93,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.2,120.0,Self-extinguished,404.0,
+CFIG-NORM-21106-F1,CFI-G,n-Butane (C4H10),35.85,50.67,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.8,72.0,Flow terminated (operator cut off),505.0,hit T limit
+CFIG-NORM-21106-F2,CFI-G,n-Butane (C4H10),35.42,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,,No ignition / immediate quench,,direct cool - no hot ignition
+CFIG-NORM-21106-F3,CFI-G,n-Butane (C4H10),35.42,50.67,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.5,13.0,Flow terminated (operator cut off),313.0,hot flame
+CFIG-NORM-21106-F4,CFI-G,n-Butane (C4H10),35.38,50.67,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.5,22.0,Flow terminated (operator cut off),402.0,hot flame
+CFIG-NORM-21106-F5,CFI-G,n-Butane (C4H10),35.29,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,,No ignition / immediate quench,,direct cool - no hot ignition
+CFIG-NORM-21106-G6,CFI-G,n-Butane (C4H10),20.97,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,20.0,Self-extinguished,195.0,"hot flame, the igniter stayed in the flame longer than others."
+CFIG-NORM-21106-G7,CFI-G,n-Butane (C4H10),20.86,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,20.0,Self-extinguished,204.0,"hot flame, the igniter stayed in the flame longer than others."
+CFIG-NORM-21106-G9,CFI-G,n-Butane (C4H10),20.75,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,14.0,Self-extinguished,129.0,hot flame
+CFIG-NORM-21106-H1,CFI-G,n-Butane (C4H10),20.67,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,,No ignition / immediate quench,,
+CFIG-NORM-21106-H2,CFI-G,n-Butane (C4H10),20.67,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,,No ignition / immediate quench,,
+CFIG-NORM-21112A1,CFI-G,Propane (C3H8),39.54,94.44,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.8,43.0,Flow terminated (operator cut off),513.074689,1 bottle 100% propane
+CFIG-NORM-21112-A2,CFI-G,Propane (C3H8),39.4,94.44,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.6,44.0,Self-extinguished,306.401465,
+CFIG-NORM-21112-A3,CFI-G,Propane (C3H8),39.13,94.44,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.2,95.0,Self-extinguished,423.011622,
+CFIG-NORM-21112-A4,CFI-G,Propane (C3H8),38.68,94.44,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,1.0,185.0,Flow terminated (operator cut off),472.323053,
+CFIG-NORM-21112-A5,CFI-G,Propane (C3H8),37.95,94.44,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,24.0,Self-extinguished,201.343312,
+CFIG-NORM-21112-C1,CFI-G,Propane (C3H8),37.77,94.44,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.5,29.0,Flow terminated (operator cut off),529.294181,
+CFIG-NORM-21112-C2,CFI-G,Propane (C3H8),37.71,94.44,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.5,29.0,Flow terminated (operator cut off),529.870579,
+CFIG-NORM-21112-A6,CFI-G,Propane (C3H8),37.65,94.44,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,259.0,Self-extinguished,460.517765,
+CFIG-NORM-21112-C3,CFI-G,Propane (C3H8),36.64,94.44,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21112-C4,CFI-G,Propane (C3H8),36.64,94.44,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21112-C5,CFI-G,Propane (C3H8),36.64,94.44,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21112-C6,CFI-G,Propane (C3H8),36.64,94.44,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21112-F1,CFI-G,Propane (C3H8),21.25,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,0.0,No ignition / immediate quench,,
+CFIG-NORM-21112-F2,CFI-G,Propane (C3H8),21.25,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,8.0,Self-extinguished,95.0990032,
+CFIG-NORM-21112-F3,CFI-G,Propane (C3H8),21.22,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.8,8.0,Self-extinguished,105.264091,
+CFIG-NORM-21112-F4,CFI-G,Propane (C3H8),21.2,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.6,10.0,Self-extinguished,136.737387,
+CFIG-NORM-21112-F5,CFI-G,Propane (C3H8),21.18,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.4,0.0,No ignition / immediate quench,,
+CFIG-NORM-21112-H1,CFI-G,Propane (C3H8),21.18,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,12.0,Self-extinguished,154.162132,
+CFIG-NORM-21112-H2,CFI-G,Propane (C3H8),21.16,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,11.0,Self-extinguished,155.395419,
+CFIG-NORM-21112-H3,CFI-G,Propane (C3H8),21.14,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125A1,CFI-G,n-Butane (C4H10),39.45,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,"1 bottle 1 day, 30% butane, 1 timer reset"
+CFIG-NORM-21125-A2,CFI-G,n-Butane (C4H10),39.45,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,8.0,Self-extinguished,60.0,
+CFIG-NORM-21125-A3,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-A4,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.0,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-A5,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-A6,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.75,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-A7,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.25,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-A8,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-A9,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.36,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-H1,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-H2,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-H3,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.0,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-H4,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-J1,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-H5,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.1,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-K1,CFI-G,n-Butane (C4H10),39.41,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,35.0,Self-extinguished,227.0,
+CFIG-NORM-21125-K2,CFI-G,n-Butane (C4H10),38.92,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,3.0,17.0,Self-extinguished,116.0,
+CFIG-NORM-21125-K3,CFI-G,n-Butane (C4H10),38.44,101.33,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.75,125.0,Flow terminated (operator cut off),481.0,
+CFIG-NORM-21125-D1,CFI-G,n-Butane (C4H10),21.11,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,1.0,Self-extinguished,34.0,
+CFIG-NORM-21125-D2,CFI-G,n-Butane (C4H10),21.11,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,1.0,Self-extinguished,32.0,
+CFIG-NORM-21125-D3,CFI-G,n-Butane (C4H10),21.1,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-D4,CFI-G,n-Butane (C4H10),21.1,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-D5,CFI-G,n-Butane (C4H10),21.1,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,0.0,No ignition / immediate quench,,
+CFIG-NORM-21125-D6,CFI-G,n-Butane (C4H10),21.1,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.25,0.0,No ignition / immediate quench,,
+CFIG-NORM-21130A1,CFI-G,Propane (C3H8),21.07,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,1.0,Self-extinguished,39.4668576,"1 bottle 2 days, 30% propane, no timer resets through day 10"
+CFIG-NORM-21130-A2,CFI-G,Propane (C3H8),21.07,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,1.0,Self-extinguished,34.3184151,
+CFIG-NORM-21130-A3,CFI-G,Propane (C3H8),21.07,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,0.0,No ignition / immediate quench,,
+CFIG-NORM-21130-A4,CFI-G,Propane (C3H8),21.07,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,0.0,No ignition / immediate quench,,
+CFIG-NORM-21130-A5,CFI-G,Propane (C3H8),21.07,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,1.0,Self-extinguished,34.0834658,
+CFIG-NORM-21130-A6,CFI-G,Propane (C3H8),21.06,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,0.0,No ignition / immediate quench,,
+CFIG-NORM-21130-A7,CFI-G,Propane (C3H8),21.06,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21130-A8,CFI-G,Propane (C3H8),21.06,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.89,0.0,No ignition / immediate quench,,
+CFIG-NORM-21130-A9,CFI-G,Propane (C3H8),21.06,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.25,1.0,Self-extinguished,137.818721,
+CFIG-NORM-21130-M1,CFI-G,Propane (C3H8),21.06,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,6.0,Self-extinguished,65.14664623,
+CFIG-NORM-21130-M2,CFI-G,Propane (C3H8),21.05,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,7.0,Self-extinguished,56.64455108,
+CFIG-NORM-21130-M3,CFI-G,Propane (C3H8),21.02,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,5.0,Self-extinguished,69.44720456,
+CFIG-NORM-21130-G1,CFI-G,Propane (C3H8),21.67,303.99,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21130-G2,CFI-G,Propane (C3H8),21.67,303.99,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,1.0,Self-extinguished,35.7849125,
+CFIG-NORM-21130-G3,CFI-G,Propane (C3H8),21.67,303.99,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,1.0,Self-extinguished,33.34455353,
+CFIG-NORM-21130-G4,CFI-G,Propane (C3H8),21.67,303.99,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,0.0,No ignition / immediate quench,,
+CFIG-NORM-21130-G5,CFI-G,Propane (C3H8),21.67,303.99,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.89,0.0,No ignition / immediate quench,,
+CFIG-NORM-21130-G6,CFI-G,Propane (C3H8),21.67,303.99,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.25,1.0,Self-extinguished,34.03266412,
+CFIG-NORM-21130-G7,CFI-G,Propane (C3H8),21.67,303.99,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.125,1.0,Self-extinguished,36.92329563,
+CFIG-NORM-21130-N1,CFI-G,Propane (C3H8),21.67,303.99,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,6.0,Self-extinguished,72.69266247,
+CFIG-NORM-21130-N2,CFI-G,Propane (C3H8),21.66,303.99,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,6.0,Self-extinguished,56.83256973,
+CFIG-NORM-21130-N3,CFI-G,Propane (C3H8),21.64,303.99,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,5.0,Self-extinguished,89.44847822,
+CFIG-NORM-21130-N4,CFI-G,Propane (C3H8),21.64,303.99,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,5.0,Self-extinguished,89.90328927,
+CFIG-NORM-21130-N5,CFI-G,Propane (C3H8),21.64,303.99,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.25,0.0,No ignition / immediate quench,,
+CFIG-NORM-21137A1,CFI-G,Propane (C3H8),39.96,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.89,19.0,Self-extinguished,132.6178451,same bottle
+CFIG-NORM-21137-A2,CFI-G,Propane (C3H8),39.73,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,39.0,Self-extinguished,234.5749126,
+CFIG-NORM-21137-A3,CFI-G,Propane (C3H8),39.48,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,124.0,Self-extinguished,397.8240746,
+CFIG-NORM-21137-B1,CFI-G,Propane (C3H8),38.95,101.33,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,2.89,127.0,Flow terminated (operator cut off),179.839068,Irregular Oscillation
+CFIG-NORM-21137-B2,CFI-G,Propane (C3H8),37.12,101.33,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,1.5,147.0,Flow terminated (operator cut off),161.4007689,Irregular Oscillation
+CFIG-NORM-21137-A4,CFI-G,Propane (C3H8),35.75,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.25,35.0,Self-extinguished,234.0686037,
+CFIG-NORM-21137-A5,CFI-G,Propane (C3H8),35.57,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.1,44.0,Self-extinguished,283.2118442,
+CFIG-NORM-21137-A6,CFI-G,Propane (C3H8),35.37,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.4,22.0,Self-extinguished,172.1251976,
+CFIG-NORM-21137-A7,CFI-G,Propane (C3H8),35.24,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.2,33.0,Self-extinguished,229.5978338,
+CFIG-NORM-21137-D1,CFI-G,Propane (C3H8),21.0,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.89,8.0,Self-extinguished,65.19673179,
+CFIG-NORM-21137-D2,CFI-G,Propane (C3H8),20.91,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,11.0,Self-extinguished,134.2412688,
+CFIG-NORM-21137-C1,CFI-G,Propane (C3H8),20.89,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,8.0,Self-extinguished,101.3609727,
+CFIG-NORM-21153A1,CFI-G,Ethane (C2H6),38.87,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.36,59.0,Self-extinguished,198.8830252,"1  bottle, 2 days, 30% C2H6, timer reset"
+CFIG-NORM-21153-A2,CFI-G,Ethane (C2H6),37.59,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,88.0,Self-extinguished,269.8475867,
+CFIG-NORM-21153-A3,CFI-G,Ethane (C2H6),36.39,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,258.0,Self-extinguished,374.0544372,
+CFIG-NORM-21153-F1,CFI-G,Ethane (C2H6),34.08,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,44.0,Self-extinguished,204.9444171,
+CFIG-NORM-21153-A4,CFI-G,Ethane (C2H6),33.49,50.67,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.5,56.0,Flow terminated (operator cut off),508.715304,
+CFIG-NORM-21153-A5,CFI-G,Ethane (C2H6),33.24,50.67,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.75,274.0,Flow terminated (operator cut off),421.2840689,
+CFIG-NORM-21153-C1,CFI-G,Ethane (C2H6),39.85,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.36,34.0,Self-extinguished,172.8039716,
+CFIG-NORM-21153-C2,CFI-G,Ethane (C2H6),39.66,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,51.0,Self-extinguished,238.7934911,
+CFIG-NORM-21153-C3,CFI-G,Ethane (C2H6),39.48,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,123.0,Self-extinguished,357.3984459,
+CFIG-NORM-21153-G1,CFI-G,Ethane (C2H6),39.2,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,131.0,Self-extinguished,359.0328722,
+CFIG-NORM-21153-C4,CFI-G,Ethane (C2H6),38.89,202.66,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.75,276.0,Flow terminated (operator cut off),436.2667166,
+CFIG-NORM-21153-C5,CFI-G,Ethane (C2H6),38.42,202.66,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.5,49.0,Flow terminated (operator cut off),511.7221784,
+CFIG-NORM-21153-C6,CFI-G,Ethane (C2H6),38.36,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,44.0,Self-extinguished,223.2070887,
+CFIG-NORM-21153-C7,CFI-G,Ethane (C2H6),38.21,202.66,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,1.0,61.0,Flow terminated (operator cut off),334.5683537,
+CFIG-NORM-21162A1,CFI-G,Ethane (C2H6),39.97,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.36,43.0,Self-extinguished,182.037161,"same bottle, will get a timer reset"
+CFIG-NORM-21162-A2,CFI-G,Ethane (C2H6),39.5,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,71.0,Self-extinguished,261.6815899,
+CFIG-NORM-21162-A3,CFI-G,Ethane (C2H6),39.0,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,232.0,Self-extinguished,374.9717854,
+CFIG-NORM-21162-B1,CFI-G,Ethane (C2H6),37.93,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,158.0,Self-extinguished,360.8093385,
+CFIG-NORM-21162-A4,CFI-G,Ethane (C2H6),37.21,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.85,304.0,Self-extinguished,405.3290232,
+CFIG-NORM-21162-C1,CFI-G,Ethane (C2H6),21.0,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,19.0,Self-extinguished,162.2075945,
+CFIG-NORM-21162-C2,CFI-G,Ethane (C2H6),20.96,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.75,11.0,Self-extinguished,94.74583001,
+CFIG-NORM-21162-C3,CFI-G,Ethane (C2H6),20.93,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,9.0,Self-extinguished,73.13315747,
+CFIG-NORM-21162-C4,CFI-G,Ethane (C2H6),20.89,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,9.0,Self-extinguished,65.07509445,
+CFIG-NORM-21162-C5,CFI-G,Ethane (C2H6),20.84,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.36,9.0,Self-extinguished,63.16842314,
+CFIG-NORM-21162-D1,CFI-G,Ethane (C2H6),20.75,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.5,16.0,Self-extinguished,143.9003679,
+CFIG-NORM-21162-F1,CFI-G,Ethane (C2H6),20.72,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,0.0,No ignition / immediate quench,,
+CFIG-NORM-21162-F2,CFI-G,Ethane (C2H6),20.72,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,10.0,Self-extinguished,67.10637802,
+CFIG-NORM-21174-A1,CFI-G,n-Butane (C4H10),38.86,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,3.215,21.0,Self-extinguished,132.0,"1 bottle 1 day, 30% butane, 3 hour gap if we want a timer reset?"
+CFIG-NORM-21174-A2,CFI-G,n-Butane (C4H10),38.32,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,29.0,Self-extinguished,175.0,
+CFIG-NORM-21174-A3,CFI-G,n-Butane (C4H10),37.85,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,54.0,Self-extinguished,276.0,
+CFIG-NORM-21174-A4,CFI-G,n-Butane (C4H10),37.21,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,210.0,Self-extinguished,421.0,
+CFIG-NORM-21174-B1,CFI-G,n-Butane (C4H10),35.54,50.67,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,109.0,Self-extinguished,388.0,
+CFIG-NORM-21174-C1,CFI-G,n-Butane (C4H10),39.85,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,3.215,30.0,Self-extinguished,156.0,Irregular Oscillation
+CFIG-NORM-21174-C2,CFI-G,n-Butane (C4H10),39.65,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,2.0,29.0,Self-extinguished,190.0,
+CFIG-NORM-21174-C3,CFI-G,n-Butane (C4H10),39.54,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,35.0,Self-extinguished,246.0,Cool flame!
+CFIG-NORM-21174-C4,CFI-G,n-Butane (C4H10),39.43,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,90.0,Self-extinguished,399.0,Cool flame!
+CFIG-NORM-21174-D1,CFI-G,n-Butane (C4H10),39.25,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,83.0,Self-extinguished,393.0,Cool flame!
+CFIG-NORM-21174-F1,CFI-G,n-Butane (C4H10),39.08,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,40.0,Self-extinguished,258.0,Cool flame!
+CFIG-NORM-21174-C5,CFI-G,n-Butane (C4H10),38.96,202.66,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.5,34.0,Flow terminated (operator cut off),518.0,"Hit the burner temp limit, terminated."
+CFIG-NORM-21174-C6,CFI-G,n-Butane (C4H10),38.93,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,0.75,251.0,Self-extinguished,488.0,Cool flame!
+CFIG-NORM-21174-F2,CFI-G,n-Butane (C4H10),38.55,202.66,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,1.5,24.0,Flow terminated (operator cut off),200.0,
+CFIG-NORM-21174-F3,CFI-G,n-Butane (C4H10),38.48,202.66,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,1.5,23.0,Flow terminated (operator cut off),203.0,
+CFIG-NORM-21174-F4,CFI-G,n-Butane (C4H10),38.41,202.66,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,1.5,35.0,Flow terminated (operator cut off),242.0,
+CFIG-NORM-21291-A1,CFI-G,n-Butane (C4H10),39.93,202.66,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,1.5,167.0,Flow terminated (operator cut off),364.0,bonus day after inverse tests
+CFIG-NORM-21291-C1,CFI-G,n-Butane (C4H10),39.42,202.66,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,1.0,246.0,Flow terminated (operator cut off),435.0,"5 transitions from hot to cool, 6 hot and 5 cool flames"
+CFIG-NORM-21291-C2,CFI-G,n-Butane (C4H10),38.93,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.75,27.0,Self-extinguished,182.0,
+CFIG-NORM-21291-B1,CFI-G,n-Butane (C4H10),38.83,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.75,32.0,Self-extinguished,193.0,
+CFIG-NORM-21291-H1,CFI-G,n-Butane (C4H10),38.72,202.66,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.25,35.0,Self-extinguished,216.0,
+CFIG-NORM-21291-H2,CFI-G,n-Butane (C4H10),38.62,202.66,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.75,158.0,Flow terminated (operator cut off),456.0,Hit the burner temperature limit
+CFIG-NORM-21291-D1,CFI-G,n-Butane (C4H10),39.78,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,47.0,Self-extinguished,258.0,
+CFIG-NORM-21291-G1,CFI-G,n-Butane (C4H10),39.49,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,161.0,Self-extinguished,428.0,
+CFIG-NORM-21291-G2,CFI-G,n-Butane (C4H10),38.85,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.25,60.0,Self-extinguished,311.0,
+CFIG-NORM-21291-J1,CFI-G,n-Butane (C4H10),38.54,101.33,0.0,Microgravity,sustained,Normal (fuel into oxidizer),False,0.75,80.0,Flow terminated (operator cut off),454.0,Hit the burner temperature limit
+CFIG-NORM-21291-J2,CFI-G,n-Butane (C4H10),38.27,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.5,27.0,Self-extinguished,152.0,
+CFIG-NORM-21291-J3,CFI-G,n-Butane (C4H10),38.08,101.33,0.0,Microgravity,extinguished,Normal (fuel into oxidizer),False,1.0,83.0,Self-extinguished,330.0,
+CFIG-INV-21196-A1,CFI-G,Ethane (C2H6),21.0,110.0,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,5.59,0.0,No ignition / immediate quench,27.1,Failed to ignite
+CFIG-INV-21196-A2,CFI-G,Ethane (C2H6),21.0,110.0,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.59,35.0,Flow terminated (operator cut off),162.9,
+CFIG-INV-21196-F1,CFI-G,Ethane (C2H6),15.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.58675424,36.0,Flow terminated (operator cut off),118.5,Not spherical shape
+CFIG-INV-21196-H1,CFI-G,Ethane (C2H6),12.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,5.58675424,0.0,No ignition / immediate quench,26.7,Not ignited
+CFIG-INV-21196-J1,CFI-G,Ethane (C2H6),13.5,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,5.58675424,1.0,Self-extinguished,27.8,Not lasted long
+CFIG-INV-21196-F2,CFI-G,Ethane (C2H6),15.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,2.79337712,66.0,Flow terminated (operator cut off),169.2,
+CFIG-INV-21196-F3,CFI-G,Ethane (C2H6),15.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,1.39668856,1.0,Self-extinguished,39.9,A flash and gone
+CFIG-INV-21196-F4,CFI-G,Ethane (C2H6),15.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,2.09503284,1.0,Self-extinguished,66.1,Not lasted long
+CFIG-INV-21196-F5,CFI-G,Ethane (C2H6),15.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,9.084062394,1.0,Self-extinguished,28.4,Not lasted long
+CFIG-INV-21196-F6,CFI-G,Ethane (C2H6),15.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,2.79337712,66.0,Flow terminated (operator cut off),167.3,Repeat of F2
+CFIG-INV-21196-K1,CFI-G,Ethane (C2H6),15.0,49.54,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,2.79337712,1.0,Self-extinguished,63.5,Not lasted long
+CFIG-INV-21196-L1,CFI-G,Ethane (C2H6),21.0,49.54,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,2.79337712,1.0,Self-extinguished,122.9,Not lasted long
+CFIG-INV-21196-L2,CFI-G,Ethane (C2H6),21.0,49.54,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,2.79337712,63.0,Flow terminated (operator cut off),273.7,
+CFIG-INV-21196-M1,CFI-G,Ethane (C2H6),30.0,49.54,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,2.79337712,1.0,Self-extinguished,136.4,Not lasted long
+CFIG-INV-21196-M2,CFI-G,Ethane (C2H6),30.0,49.54,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,2.79337712,66.0,Flow terminated (operator cut off),515.2,
+CFIG-INV-21196-M2_1,CFI-G,Ethane (C2H6),30.0,49.54,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.58675424,64.0,Flow terminated (operator cut off),515.3,
+CFIG-INV-21202-A1,CFI-G,Ethane (C2H6),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,0.931125707,0.0,No ignition / immediate quench,26.5,No ignition
+CFIG-INV-21202-A2,CFI-G,Ethane (C2H6),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.862251413,2.0,Self-extinguished,62.3,"Ignited, but lasted short."
+CFIG-INV-21202-A3,CFI-G,Ethane (C2H6),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.724502827,3.5,Self-extinguished,50.6,
+CFIG-INV-21202-A4,CFI-G,Ethane (C2H6),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,9.084062394,5.0,Self-extinguished,44.6,
+CFIG-INV-21202-H1,CFI-G,Ethane (C2H6),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.724502827,28.0,Self-extinguished,214.1,
+CFIG-INV-21202-H2,CFI-G,Ethane (C2H6),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,9.084062394,16.0,Self-extinguished,107.6,
+CFIG-INV-21202-H3,CFI-G,Ethane (C2H6),85.0,220.66,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,1.862251413,66.0,Flow terminated (operator cut off),469.1,Flow timed out
+CFIG-INV-21202-H4,CFI-G,Ethane (C2H6),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,2.79337712,41.0,Self-extinguished,301.2,
+CFIG-INV-21202-J1,CFI-G,Ethane (C2H6),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,2.79337712,53.0,Self-extinguished,327.8,
+CFIG-INV-21202-K1,CFI-G,Ethane (C2H6),85.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.724502827,55.0,Self-extinguished,275.7,
+CFIG-INV-21202-K2,CFI-G,Ethane (C2H6),85.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,9.084062394,21.0,Self-extinguished,113.4,
+CFIG-INV-21202-L1,CFI-G,Ethane (C2H6),85.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.724502827,50.0,Self-extinguished,255.6,
+CFIG-INV-21209-A1,CFI-G,Ethane (C2H6),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,3.724502827,26.0,Flow terminated (operator cut off),544.1,"Burner T limit, most images lost"
+CFIG-INV-21209-A2,CFI-G,Ethane (C2H6),85.0,55.16,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,9.069164383,0.0,No ignition / immediate quench,25.7,Aborted
+CFIG-INV-21209-A3,CFI-G,Ethane (C2H6),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,9.069164383,67.0,Flow terminated (operator cut off),300.3,
+CFIG-INV-21209-B1,CFI-G,Ethane (C2H6),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,9.069164383,136.0,Flow terminated (operator cut off),300.0,
+CFIG-INV-21209-A4,CFI-G,Ethane (C2H6),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.58675424,66.0,Flow terminated (operator cut off),419.1,
+CFIG-INV-21209-H1,CFI-G,Ethane (C2H6),50.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.58675424,66.0,Flow terminated (operator cut off),290.2,
+CFIG-INV-21209-J1,CFI-G,Ethane (C2H6),30.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.58675424,66.0,Flow terminated (operator cut off),248.4,
+CFIG-INV-21209-F1,CFI-G,Ethane (C2H6),21.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.58675424,66.0,Flow terminated (operator cut off),201.4,Not round shape
+CFIG-INV-21209-F2,CFI-G,Ethane (C2H6),21.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,3.724502827,66.0,Flow terminated (operator cut off),213.7,
+CFIG-INV-21209-F3,CFI-G,Ethane (C2H6),21.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,1.862251413,66.0,Flow terminated (operator cut off),317.3,
+CFIG-INV-21209-B2,CFI-G,Ethane (C2H6),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,3.724502827,48.0,Flow terminated (operator cut off),514.0,
+CFIG-INV-21209-K1,CFI-G,Ethane (C2H6),18.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,1.862251413,26.0,Flow terminated (operator cut off),128.1,Timed out
+CFIG-INV-21216-A1,CFI-G,Ethane (C2H6),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.724502827,17.0,Self-extinguished,160.2,
+CFIG-INV-21216-A2,CFI-G,Ethane (C2H6),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.58675424,15.0,Self-extinguished,119.0,
+CFIG-INV-21216-A3,CFI-G,Ethane (C2H6),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,9.069164383,15.0,Self-extinguished,100.0,
+CFIG-INV-21216-A4,CFI-G,Ethane (C2H6),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.862251413,36.0,Self-extinguished,330.4,
+CFIG-INV-21216-A5,CFI-G,Ethane (C2H6),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,0.931125707,1.0,Self-extinguished,59.6,
+CFIG-INV-21216-A6,CFI-G,Ethane (C2H6),85.0,330.99,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,1.39668856,66.0,Flow terminated (operator cut off),471.4,
+CFIG-INV-21216-B1,CFI-G,Ethane (C2H6),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.58675424,25.0,Self-extinguished,142.9,
+CFIG-INV-21216-C1,CFI-G,Ethane (C2H6),50.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.58675424,12.0,Self-extinguished,77.6,
+CFIG-INV-21216-F1,CFI-G,Ethane (C2H6),21.0,330.99,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.58675424,68.0,Flow terminated (operator cut off),126.5,
+CFIG-INV-21216-H1,CFI-G,Ethane (C2H6),85.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.58675424,20.0,Self-extinguished,120.5,
+CFIG-INV-21216-H2,CFI-G,Ethane (C2H6),85.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,9.069164383,18.0,Self-extinguished,99.1,
+CFIG-INV-21216-J1,CFI-G,Ethane (C2H6),50.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.724502827,19.0,Self-extinguished,111.3,
+CFIG-INV-21216-K1,CFI-G,Ethane (C2H6),21.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,3.724502827,66.0,Flow terminated (operator cut off),131.4,
+CFIG-INV-21222-A1,CFI-G,Propane (C3H8),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.441972789,10.0,Self-extinguished,102.1,
+CFIG-INV-21222-A2,CFI-G,Propane (C3H8),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.627981859,16.0,Self-extinguished,148.4,
+CFIG-INV-21222-A3,CFI-G,Propane (C3H8),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,9.069954649,18.0,Self-extinguished,100.4,
+CFIG-INV-21222-A4,CFI-G,Propane (C3H8),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.81399093,13.0,Self-extinguished,178.0,
+CFIG-INV-21222-A5,CFI-G,Propane (C3H8),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,1.360493197,3.0,Self-extinguished,92.4,
+CFIG-INV-21222-B1,CFI-G,Propane (C3H8),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.441972789,17.0,Self-extinguished,118.7,
+CFIG-INV-21222-C1,CFI-G,Propane (C3H8),50.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.441972789,6.0,Self-extinguished,54.6,
+CFIG-INV-21222-C2,CFI-G,Propane (C3H8),50.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.627981859,8.0,Self-extinguished,68.3,
+CFIG-INV-21222-F1,CFI-G,Propane (C3H8),21.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,5.441972789,1.0,Self-extinguished,26.2,
+CFIG-INV-21222-F2,CFI-G,Propane (C3H8),21.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,1.81399093,0.0,No ignition / immediate quench,26.7,No ignition
+CFIG-INV-21228-A1,CFI-G,Propane (C3H8),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.441972789,8.0,Self-extinguished,88.8,
+CFIG-INV-21228-A2,CFI-G,Propane (C3H8),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,9.069954649,11.0,Self-extinguished,81.8,
+CFIG-INV-21228-A3,CFI-G,Propane (C3H8),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.627981859,12.0,Self-extinguished,126.5,
+CFIG-INV-21228-A4,CFI-G,Propane (C3H8),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.81399093,12.0,Self-extinguished,170.3,
+CFIG-INV-21228-B1,CFI-G,Propane (C3H8),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.441972789,16.0,Self-extinguished,112.1,
+CFIG-INV-21228-C1,CFI-G,Propane (C3H8),50.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.441972789,8.0,Self-extinguished,62.4,
+CFIG-INV-21228-C2,CFI-G,Propane (C3H8),50.0,220.66,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,9.069954649,66.0,Flow terminated (operator cut off),147.2,
+CFIG-INV-21228-C3,CFI-G,Propane (C3H8),50.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.627981859,7.0,Self-extinguished,62.0,
+CFIG-INV-21228-C4,CFI-G,Propane (C3H8),50.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.81399093,9.0,Self-extinguished,142.3,
+CFIG-INV-21228-F1,CFI-G,Propane (C3H8),21.0,220.66,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.441972789,65.0,Flow terminated (operator cut off),118.3,
+CFIG-INV-21228-H1,CFI-G,Propane (C3H8),85.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.441972789,8.0,Self-extinguished,77.9,
+CFIG-INV-21228-H2,CFI-G,Propane (C3H8),85.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.81399093,15.0,Self-extinguished,182.6,
+CFIG-INV-21228-J1,CFI-G,Propane (C3H8),85.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.81,18.0,Self-extinguished,198.9,
+CFIG-INV-21228-K1,CFI-G,Propane (C3H8),50.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.441972789,9.0,Self-extinguished,66.6,
+CFIG-INV-21228-K2,CFI-G,Propane (C3H8),50.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.81399093,12.0,Self-extinguished,165.6,
+CFIG-INV-21228-L1,CFI-G,Propane (C3H8),21.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.627981859,3.0,Self-extinguished,29.7,
+CFIG-INV-21228-L2,CFI-G,Propane (C3H8),21.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.441972789,16.0,Flow terminated (operator cut off),68.1,
+CFIG-INV-21235-A1,CFI-G,Propane (C3H8),85.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.441972789,66.0,Flow terminated (operator cut off),364.2,
+CFIG-INV-21235-A2,CFI-G,Propane (C3H8),85.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,9.069954649,66.0,Flow terminated (operator cut off),253.3,
+CFIG-INV-21235-C1,CFI-G,Propane (C3H8),50.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,3.627981859,66.0,Flow terminated (operator cut off),381.5,
+CFIG-INV-21235-F1,CFI-G,Propane (C3H8),21.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,1.81399093,66.0,Flow terminated (operator cut off),246.9,
+CFIG-INV-21235-F2,CFI-G,Propane (C3H8),21.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,9.069954649,0.0,No ignition / immediate quench,26.0,
+CFIG-INV-21235-H1,CFI-G,Propane (C3H8),18.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.360493197,4.0,Self-extinguished,55.2,
+CFIG-INV-21235-J1,CFI-G,Propane (C3H8),19.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,1.81399093,66.0,Flow terminated (operator cut off),181.1,
+CFIG-INV-21235-B1,CFI-G,Propane (C3H8),85.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.441972789,152.0,Flow terminated (operator cut off),411.6,
+CFIG-INV-21235-K1,CFI-G,Propane (C3H8),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.441972789,66.0,Flow terminated (operator cut off),400.7,
+CFIG-INV-21235-L1,CFI-G,Propane (C3H8),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,9.069954649,127.0,Flow terminated (operator cut off),291.0,
+CFIG-INV-21242-A1,CFI-G,Propane (C3H8),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.441972789,12.0,Flow terminated (operator cut off),651.5,Terminated by burner temp hit the limit.
+CFIG-INV-21242-P1,CFI-G,Propane (C3H8),30.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.441972789,21.0,Flow terminated (operator cut off),173.8,
+CFIG-INV-21242-F2,CFI-G,Propane (C3H8),21.0,55.16,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,5.441972789,0.0,No ignition / immediate quench,25.6,"F1 was aborted, and F2 did not ignite."
+CFIG-INV-21242-F3,CFI-G,Propane (C3H8),21.0,55.16,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,5.441972789,0.0,No ignition / immediate quench,25.9,
+CFIG-INV-21242-F4,CFI-G,Propane (C3H8),21.0,55.16,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,3.627981859,0.0,No ignition / immediate quench,,
+CFIG-INV-21242-P2,CFI-G,Propane (C3H8),30.0,55.16,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,5.441972789,0.0,No ignition / immediate quench,,Most data lost this day.
+CFIG-INV-21256-A1,CFI-G,n-Butane (C4H10),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.368002409,9.0,Self-extinguished,102.0,
+CFIG-INV-21256-A2,CFI-G,n-Butane (C4H10),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.578668273,11.0,Self-extinguished,130.7,
+CFIG-INV-21256-A3,CFI-G,n-Butane (C4H10),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.789334136,11.0,Self-extinguished,174.6,
+CFIG-INV-21256-A4,CFI-G,n-Butane (C4H10),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.342000602,5.0,Self-extinguished,126.5,
+CFIG-INV-21256-A5,CFI-G,n-Butane (C4H10),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,8.946670681,9.0,Self-extinguished,84.0,
+CFIG-INV-21256-C1,CFI-G,n-Butane (C4H10),50.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.368002409,9.0,Self-extinguished,64.1,
+CFIG-INV-21256-F1,CFI-G,n-Butane (C4H10),21.0,220.66,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.368002409,66.0,Flow terminated (operator cut off),131.5,
+CFIG-INV-21256-B1,CFI-G,n-Butane (C4H10),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.368002409,13.0,Self-extinguished,111.7,
+CFIG-INV-21256-C2,CFI-G,n-Butane (C4H10),50.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.789334136,9.0,Self-extinguished,154.7,No nitrogen flowed. This repeats A3.
+CFIG-INV-21256-H1,CFI-G,n-Butane (C4H10),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.368002409,7.0,Self-extinguished,79.2,
+CFIG-INV-21256-H2,CFI-G,n-Butane (C4H10),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.578668273,7.0,Self-extinguished,88.8,
+CFIG-INV-21256-H3,CFI-G,n-Butane (C4H10),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.789334136,5.0,Self-extinguished,100.6,
+CFIG-INV-21256-H4,CFI-G,n-Butane (C4H10),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.342000602,3.0,Self-extinguished,75.4,
+CFIG-INV-21256-H5,CFI-G,n-Butane (C4H10),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,8.946670681,7.0,Self-extinguished,68.9,
+CFIG-INV-21256-K1,CFI-G,n-Butane (C4H10),50.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.368002409,4.0,Self-extinguished,42.7,
+CFIG-INV-21256-M1,CFI-G,n-Butane (C4H10),21.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.368002409,1.0,Self-extinguished,25.9,Flash
+CFIG-INV-21256-J1,CFI-G,n-Butane (C4H10),85.0,220.66,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.368002409,7.0,Self-extinguished,75.5,
+CFIG-INV-21265-A1,CFI-G,n-Butane (C4H10),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.368002409,6.0,Self-extinguished,75.8,
+CFIG-INV-21265-A2,CFI-G,n-Butane (C4H10),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.578668273,5.0,Self-extinguished,81.7,
+CFIG-INV-21265-A3,CFI-G,n-Butane (C4H10),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,1.789334136,1.0,Self-extinguished,74.2,Flash
+CFIG-INV-21265-A4,CFI-G,n-Butane (C4H10),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,2.684001204,5.0,Self-extinguished,91.3,Flash
+CFIG-INV-21265-A5,CFI-G,n-Butane (C4H10),85.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,8.946670681,8.0,Self-extinguished,69.2,
+CFIG-INV-21265-C1,CFI-G,n-Butane (C4H10),50.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.368002409,3.0,Self-extinguished,38.5,
+CFIG-INV-21265-C2,CFI-G,n-Butane (C4H10),50.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,8.946670681,5.0,Self-extinguished,45.5,
+CFIG-INV-21265-C3,CFI-G,n-Butane (C4H10),50.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,3.578668273,2.0,Self-extinguished,38.4,
+CFIG-INV-21265-F1,CFI-G,n-Butane (C4H10),21.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.37,0.5,Self-extinguished,26.0,
+CFIG-INV-21265-F2,CFI-G,n-Butane (C4H10),21.0,330.99,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,8.95,66.0,Flow terminated (operator cut off),124.7,Not spherical shape flame
+CFIG-INV-21265-F3,CFI-G,n-Butane (C4H10),21.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,3.58,0.0,No ignition / immediate quench,26.0,No ignition
+CFIG-INV-21265-F4,CFI-G,n-Butane (C4H10),21.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,3.58,0.0,No ignition / immediate quench,26.2,No ignition
+CFIG-INV-21265-H1,CFI-G,n-Butane (C4H10),40.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.37,1.0,Self-extinguished,34.1,
+CFIG-INV-21265-H2,CFI-G,n-Butane (C4H10),40.0,330.99,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,8.95,66.0,Flow terminated (operator cut off),135.0,
+CFIG-INV-21265-J1,CFI-G,n-Butane (C4H10),70.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,8.946670681,6.0,Self-extinguished,56.9,
+CFIG-INV-21265-K1,CFI-G,n-Butane (C4H10),45.0,330.99,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,8.946670681,5.0,Self-extinguished,43.7,
+CFIG-INV-21265-H3,CFI-G,n-Butane (C4H10),40.0,330.99,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,8.946670681,107.0,Flow terminated (operator cut off),,
+CFIG-INV-21270-A1,CFI-G,n-Butane (C4H10),85.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.37,60.0,Flow terminated (operator cut off),328.9,
+CFIG-INV-21270-A2,CFI-G,n-Butane (C4H10),85.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,8.95,90.0,Flow terminated (operator cut off),240.9,
+CFIG-INV-21270-A3,CFI-G,n-Butane (C4H10),85.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,2.68,35.0,Flow terminated (operator cut off),460.1,
+CFIG-INV-21270-A4,CFI-G,n-Butane (C4H10),85.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,4.03,90.0,Flow terminated (operator cut off),433.3,
+CFIG-INV-21270-C1,CFI-G,n-Butane (C4H10),50.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.37,70.0,Flow terminated (operator cut off),210.4,
+CFIG-INV-21270-H1,CFI-G,n-Butane (C4H10),85.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,5.37,51.0,Self-extinguished,244.3,
+CFIG-INV-21270-H2,CFI-G,n-Butane (C4H10),85.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,2.68,43.0,Flow terminated (operator cut off),454.6,
+CFIG-INV-21270-H3,CFI-G,n-Butane (C4H10),85.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,4.03,43.0,Flow terminated (operator cut off),352.5,
+CFIG-INV-21270-H4,CFI-G,n-Butane (C4H10),85.0,110.33,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,8.95,83.0,Flow terminated (operator cut off),217.0,
+CFIG-INV-21270-H5,CFI-G,n-Butane (C4H10),85.0,110.33,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),False,4.69,46.0,Self-extinguished,260.4,
+CFIG-INV-21277-A1,CFI-G,n-Butane (C4H10),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.368002409,12.0,Flow terminated (operator cut off),529.3,hit the temperature limit
+CFIG-INV-21277-H1,CFI-G,n-Butane (C4H10),50.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.368002409,17.0,Flow terminated (operator cut off),462.1,hit the temperature limit
+CFIG-INV-21277-J1,CFI-G,n-Butane (C4H10),21.0,55.16,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,5.368002409,0.0,No ignition / immediate quench,25.8,No ignition
+CFIG-INV-21277-K1,CFI-G,n-Butane (C4H10),30.0,55.16,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,5.368002409,0.0,No ignition / immediate quench,25.8,No ignition
+CFIG-INV-21277-K2,CFI-G,n-Butane (C4H10),30.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.368002409,20.0,Flow terminated (operator cut off),160.1,different N2 ig delta.
+CFIG-INV-21277-J2,CFI-G,n-Butane (C4H10),21.0,55.16,0.0,Microgravity,extinguished,Inverse (oxidizer into fuel),True,5.368002409,0.0,No ignition / immediate quench,25.9,No ignition
+CFIG-INV-21277-C1,CFI-G,n-Butane (C4H10),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.368002409,20.0,Flow terminated (operator cut off),405.1,
+CFIG-INV-21277-C2,CFI-G,n-Butane (C4H10),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,8.946670681,36.0,Flow terminated (operator cut off),289.2,
+CFIG-INV-21277-L1,CFI-G,n-Butane (C4H10),50.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.368002409,66.0,Flow terminated (operator cut off),386.5,hit the temperature limit
+CFIG-INV-21277-F1,CFI-G,n-Butane (C4H10),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,5.368002409,66.0,Flow terminated (operator cut off),392.4,
+CFIG-INV-21277-F2,CFI-G,n-Butane (C4H10),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,8.946670681,66.0,Flow terminated (operator cut off),441.5,
+CFIG-INV-21277-M1,CFI-G,n-Butane (C4H10),85.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,8.946670681,66.0,Flow terminated (operator cut off),456.0,hit the temperature limit
+CFIG-INV-21277-N1,CFI-G,n-Butane (C4H10),50.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,2.98222356,55.0,Flow terminated (operator cut off),458.2,hit the temperature limit
+CFIG-INV-21277-P1,CFI-G,n-Butane (C4H10),30.0,55.16,0.0,Microgravity,sustained,Inverse (oxidizer into fuel),False,1.825120819,40.0,Flow terminated (operator cut off),458.3,hit the temperature limit

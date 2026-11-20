@@ -1,0 +1,202 @@
+[
+  {
+    "filename": "PSI-20_ACME CSSCI paper 20220402.pdf",
+    "investigation_id": "PSI-20",
+    "campaign": "ACME_BRE_Burning_Rate_Emulator",
+    "relative_path": "rag_documents/ACME_BRE_Burning_Rate_Emulator/PSI-20_ACME CSSCI paper 20220402.pdf",
+    "format": "PDF",
+    "size_mb": 0.7
+  },
+  {
+    "filename": "PSI-20_ACME-BRE_DoD.docx",
+    "investigation_id": "PSI-20",
+    "campaign": "ACME_BRE_Burning_Rate_Emulator",
+    "relative_path": "rag_documents/ACME_BRE_Burning_Rate_Emulator/PSI-20_ACME-BRE_DoD.docx",
+    "format": "DOCX",
+    "size_mb": 0.13
+  },
+  {
+    "filename": "PSI-20_ACME-BRE_Test_Summary.docx",
+    "investigation_id": "PSI-20",
+    "campaign": "ACME_BRE_Burning_Rate_Emulator",
+    "relative_path": "rag_documents/ACME_BRE_Burning_Rate_Emulator/PSI-20_ACME-BRE_Test_Summary.docx",
+    "format": "DOCX",
+    "size_mb": 0.12
+  },
+  {
+    "filename": "PSI-20_ACME_non-imaging_data_file_description.pdf",
+    "investigation_id": "PSI-20",
+    "campaign": "ACME_BRE_Burning_Rate_Emulator",
+    "relative_path": "rag_documents/ACME_BRE_Burning_Rate_Emulator/PSI-20_ACME_non-imaging_data_file_description.pdf",
+    "format": "PDF",
+    "size_mb": 0.36
+  },
+  {
+    "filename": "PSI-20_BRE_data_interpretation_20220804.pdf",
+    "investigation_id": "PSI-20",
+    "campaign": "ACME_BRE_Burning_Rate_Emulator",
+    "relative_path": "rag_documents/ACME_BRE_Burning_Rate_Emulator/PSI-20_BRE_data_interpretation_20220804.pdf",
+    "format": "PDF",
+    "size_mb": 0.7
+  },
+  {
+    "filename": "PSI-20_BRE_final_report_20220201.pdf",
+    "investigation_id": "PSI-20",
+    "campaign": "ACME_BRE_Burning_Rate_Emulator",
+    "relative_path": "rag_documents/ACME_BRE_Burning_Rate_Emulator/PSI-20_BRE_final_report_20220201.pdf",
+    "format": "PDF",
+    "size_mb": 5.68
+  },
+  {
+    "filename": "PSI-20_ISS_Researchers_Guide_-_Combustion_In_Reduced_Gravity.pdf",
+    "investigation_id": "PSI-20",
+    "campaign": "ACME_BRE_Burning_Rate_Emulator",
+    "relative_path": "rag_documents/ACME_BRE_Burning_Rate_Emulator/PSI-20_ISS_Researchers_Guide_-_Combustion_In_Reduced_Gravity.pdf",
+    "format": "PDF",
+    "size_mb": 1.46
+  },
+  {
+    "filename": "PSI-159_Reports_FinalRpt_ACME.CFI-G.pdf",
+    "investigation_id": "PSI-159",
+    "campaign": "ACME_CFI-G_Coflow_and_Inverse_Flames",
+    "relative_path": "rag_documents/ACME_CFI-G_Coflow_and_Inverse_Flames/PSI-159_Reports_FinalRpt_ACME.CFI-G.pdf",
+    "format": "PDF",
+    "size_mb": 3.71
+  },
+  {
+    "filename": "PSI-22_Chien et al 2018 Electric-Field Effects on Flames in Microgravity.pdf",
+    "investigation_id": "PSI-22",
+    "campaign": "ACME_E-FIELD_Electric_Field_Flames",
+    "relative_path": "rag_documents/ACME_E-FIELD_Electric_Field_Flames/PSI-22_Chien et al 2018 Electric-Field Effects on Flames in Microgravity.pdf",
+    "format": "PDF",
+    "size_mb": 1.6
+  },
+  {
+    "filename": "PSI-22_E-FIELD Flames Final Report.pdf",
+    "investigation_id": "PSI-22",
+    "campaign": "ACME_E-FIELD_Electric_Field_Flames",
+    "relative_path": "rag_documents/ACME_E-FIELD_Electric_Field_Flames/PSI-22_E-FIELD Flames Final Report.pdf",
+    "format": "PDF",
+    "size_mb": 3.37
+  },
+  {
+    "filename": "PSI-22_E-FIELD Flames data interpretation document.pdf",
+    "investigation_id": "PSI-22",
+    "campaign": "ACME_E-FIELD_Electric_Field_Flames",
+    "relative_path": "rag_documents/ACME_E-FIELD_Electric_Field_Flames/PSI-22_E-FIELD Flames data interpretation document.pdf",
+    "format": "PDF",
+    "size_mb": 0.87
+  },
+  {
+    "filename": "PSI-26_CI US National Meeting-BASS SIBAL talk.pdf",
+    "investigation_id": "PSI-26",
+    "campaign": "BASS_Burning_and_Suppression_of_Solids",
+    "relative_path": "rag_documents/BASS_Burning_and_Suppression_of_Solids/PSI-26_CI US National Meeting-BASS SIBAL talk.pdf",
+    "format": "PDF",
+    "size_mb": 2.67
+  },
+  {
+    "filename": "PSI-26_ISS Denver 2013-BASS.pdf",
+    "investigation_id": "PSI-26",
+    "campaign": "BASS_Burning_and_Suppression_of_Solids",
+    "relative_path": "rag_documents/BASS_Burning_and_Suppression_of_Solids/PSI-26_ISS Denver 2013-BASS.pdf",
+    "format": "PDF",
+    "size_mb": 4.43
+  },
+  {
+    "filename": "PSI-26_SRD_BASS.pdf",
+    "investigation_id": "PSI-26",
+    "campaign": "BASS_Burning_and_Suppression_of_Solids",
+    "relative_path": "rag_documents/BASS_Burning_and_Suppression_of_Solids/PSI-26_SRD_BASS.pdf",
+    "format": "PDF",
+    "size_mb": 0.84
+  },
+  {
+    "filename": "PSI-25_BASS-II Summary Report.pdf",
+    "investigation_id": "PSI-25",
+    "campaign": "BASS-II_Burning_and_Suppression_of_Solids_II",
+    "relative_path": "rag_documents/BASS-II_Burning_and_Suppression_of_Solids_II/PSI-25_BASS-II Summary Report.pdf",
+    "format": "PDF",
+    "size_mb": 46.7
+  },
+  {
+    "filename": "PSI-25_BASS-II data FAQ.docx",
+    "investigation_id": "PSI-25",
+    "campaign": "BASS-II_Burning_and_Suppression_of_Solids_II",
+    "relative_path": "rag_documents/BASS-II_Burning_and_Suppression_of_Solids_II/PSI-25_BASS-II data FAQ.docx",
+    "format": "DOCX",
+    "size_mb": 0.02
+  },
+  {
+    "filename": "PSI-25_SRD_BASS-II.pdf",
+    "investigation_id": "PSI-25",
+    "campaign": "BASS-II_Burning_and_Suppression_of_Solids_II",
+    "relative_path": "rag_documents/BASS-II_Burning_and_Suppression_of_Solids_II/PSI-25_SRD_BASS-II.pdf",
+    "format": "PDF",
+    "size_mb": 1.06
+  },
+  {
+    "filename": "PSI-68_FLEX-2 SRD Final.pdf",
+    "investigation_id": "PSI-68",
+    "campaign": "FLEX-2_Flame_Extinction_Experiment_2",
+    "relative_path": "rag_documents/FLEX-2_Flame_Extinction_Experiment_2/PSI-68_FLEX-2 SRD Final.pdf",
+    "format": "PDF",
+    "size_mb": 0.96
+  },
+  {
+    "filename": "PSI-69_FLEX DoD.docx",
+    "investigation_id": "PSI-69",
+    "campaign": "FLEX_Flame_Extinction_Experiment",
+    "relative_path": "rag_documents/FLEX_Flame_Extinction_Experiment/PSI-69_FLEX DoD.docx",
+    "format": "DOCX",
+    "size_mb": 0.02
+  },
+  {
+    "filename": "PSI-99_SAFFIRE-II DoD.docx",
+    "investigation_id": "PSI-99",
+    "campaign": "SAFFIRE-II_Spacecraft_Fire_Safety",
+    "relative_path": "rag_documents/SAFFIRE-II_Spacecraft_Fire_Safety/PSI-99_SAFFIRE-II DoD.docx",
+    "format": "DOCX",
+    "size_mb": 0.13
+  },
+  {
+    "filename": "PSI-101_SAMER_Final 0602 2014.pdf",
+    "investigation_id": "PSI-101",
+    "campaign": "SAME-R_Smoke_Aerosol_Measurement_Experiment_Reflight",
+    "relative_path": "rag_documents/SAME-R_Smoke_Aerosol_Measurement_Experiment_Reflight/PSI-101_SAMER_Final 0602 2014.pdf",
+    "format": "PDF",
+    "size_mb": 4.37
+  },
+  {
+    "filename": "PSI-102_SAME Final Science report 03 18 10 with papers attached.pdf",
+    "investigation_id": "PSI-102",
+    "campaign": "SAME_Smoke_Aerosol_Measurement_Experiment",
+    "relative_path": "rag_documents/SAME_Smoke_Aerosol_Measurement_Experiment/PSI-102_SAME Final Science report 03 18 10 with papers attached.pdf",
+    "format": "PDF",
+    "size_mb": 3.54
+  },
+  {
+    "filename": "PSI-102_SAME ICES 2013 07 15 final as presented.pptx",
+    "investigation_id": "PSI-102",
+    "campaign": "SAME_Smoke_Aerosol_Measurement_Experiment",
+    "relative_path": "rag_documents/SAME_Smoke_Aerosol_Measurement_Experiment/PSI-102_SAME ICES 2013 07 15 final as presented.pptx",
+    "format": "PPTX",
+    "size_mb": 5.37
+  },
+  {
+    "filename": "PSI-102_SAME ICES 2012 07 15 2012.pptx",
+    "investigation_id": "PSI-102",
+    "campaign": "SAME_Smoke_Aerosol_Measurement_Experiment",
+    "relative_path": "rag_documents/SAME_Smoke_Aerosol_Measurement_Experiment/PSI-102_SAME ICES 2012 07 15 2012.pptx",
+    "format": "PPTX",
+    "size_mb": 10.95
+  },
+  {
+    "filename": "PSI-102_SAME_Baseline Concept Description Document_001 Rev A.pdf",
+    "investigation_id": "PSI-102",
+    "campaign": "SAME_Smoke_Aerosol_Measurement_Experiment",
+    "relative_path": "rag_documents/SAME_Smoke_Aerosol_Measurement_Experiment/PSI-102_SAME_Baseline Concept Description Document_001 Rev A.pdf",
+    "format": "PDF",
+    "size_mb": 0.24
+  }
+]

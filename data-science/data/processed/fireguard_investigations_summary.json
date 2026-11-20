@@ -1,0 +1,78 @@
+{
+  "total_investigations": 9,
+  "total_experimental_tests": 1219,
+  "investigations": [
+    {
+      "file": "psi_20_bre_clean.csv",
+      "investigation": "BRE",
+      "test_count": 43,
+      "sustained": 25,
+      "unstable": 11,
+      "extinguished": 7
+    },
+    {
+      "file": "psi_22_efield_clean.csv",
+      "investigation": "E-FIELD",
+      "test_count": 21,
+      "sustained": 21,
+      "unstable": 0,
+      "extinguished": 0
+    },
+    {
+      "file": "psi_25_bass2_clean.csv",
+      "investigation": "BASS-II",
+      "test_count": 129,
+      "sustained": 101,
+      "unstable": 6,
+      "extinguished": 22
+    },
+    {
+      "file": "psi_26_bass_clean.csv",
+      "investigation": "BASS",
+      "test_count": 121,
+      "sustained": 55,
+      "unstable": 16,
+      "extinguished": 50
+    },
+    {
+      "file": "psi_68_flex2_clean.csv",
+      "investigation": "FLEX-2",
+      "test_count": 160,
+      "sustained": 0,
+      "unstable": 0,
+      "extinguished": 160
+    },
+    {
+      "file": "psi_69_flex_clean.csv",
+      "investigation": "FLEX",
+      "test_count": 274,
+      "sustained": 17,
+      "unstable": 0,
+      "extinguished": 257
+    },
+    {
+      "file": "psi_saffire_clean.csv",
+      "investigation": "SAFFIRE-I",
+      "test_count": 21,
+      "sustained": 17,
+      "unstable": 0,
+      "extinguished": 4
+    },
+    {
+      "file": "psi_same_clean.csv",
+      "investigation": "SAME-R",
+      "test_count": 117,
+      "sustained": 0,
+      "unstable": 0,
+      "extinguished": 117
+    },
+    {
+      "file": "psi_159_cfig_clean.csv",
+      "investigation": "CFI-G",
+      "test_count": 333,
+      "sustained": 88,
+      "unstable": 0,
+      "extinguished": 245
+    }
+  ]
+}

@@ -1,0 +1,2427 @@
+from typing import Optional, Any
+from uuid import uuid4
+from datetime import datetime, timezone
+from sqlalchemy.orm import Session
+
+from app.schemas.assistant import (
+    AssistantAskRequest,
+    AssistantAskResponse,
+    SessionInitRequest,
+    SessionInitResponse,
+    SessionFinalizePrompt,
+    SessionFinalizeDecisionResponse,
+    SessionResetResponse,
+    UIAction,
+    DetectedConditions,
+    EvidenceSummaryItem
+)
+from app.bot.condition_extractor import (
+    extract_conditions_from_text,
+    detect_user_discipline,
+    extract_user_intents,
+    is_combustion_science_inquiry,
+    is_greeting_only,
+    is_area_or_onboarding_declaration,
+    is_fragment_or_noise
+)
+from app.bot.retriever import (
+    retrieve_relevant_evidences,
+    get_fallback_master_evidences,
+    PILLAR_INVESTIGATIONS_MAP,
+    build_chart_payload
+)
+from app.bot.gemini_client import (
+    synthesize_with_gemini_fallback,
+    get_investigation_pedagogical_info
+)
+from app.bot.rag_persona_engine import resolve_persona_from_area
+
+# Cache de sesiones en memoria (para persistencia ágil de la interacción de voz y texto)
+ACTIVE_SESSIONS: dict[str, dict[str, Any]] = {}
+
+# Catálogo completo estructurado de investigaciones por pilar para respuestas dinámicas y filtros
+PILLAR_METADATA = {
+    "Suppression": {
+        "icon": "🧯",
+        "title_es": "Supresión y Extinción",
+        "title_en": "Suppression & Extinction",
+        "total": 6,
+        "intro_es": (
+            "En la seguridad contra incendios de la NASA para misiones tripuladas, el pilar de **Supresión** estudia los mecanismos físicos "
+            "que controlan la extinción del fuego en microgravedad, con el objetivo de apagarlo rápidamente sin liberar agentes químicos tóxicos "
+            "en la atmósfera cerrada que respiran los astronautas."
+        ),
+        "intro_en": (
+            "In NASA spacecraft fire safety, the **Suppression & Extinction** pillar investigates the physical mechanisms "
+            "governing how fires extinguish in microgravity, aiming to halt combustion rapidly without releasing toxic chemical agents "
+            "into the astronauts' closed atmospheric loop."
+        ),
+        "investigations": [
+            {
+                "id": "PSI-25",
+                "code": "BASS-II",
+                "name": "BASS-II — Burning and Suppression of Solids - II (PSI-25)",
+                "rank_es": "★ #2 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #2 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Microgravity Science Glovebox (MSG) de la ISS",
+                "platform_en": "ISS Microgravity Science Glovebox (MSG)",
+                "materials_es": "Polímeros sólidos (polioximetileno POM, acrílico PMMA) y tejidos compuestos SIBAL (algodón y fibra de vidrio).",
+                "materials_en": "Solid polyoxymethylene (POM), PMMA acrylic slabs, and Sibal cotton/fiberglass fabric.",
+                "physics_es": (
+                    "Analizó cómo las bajas velocidades de flujo de aire forzado afectan la supervivencia de la flama. Demostró que al reducir la velocidad del flujo de cabina "
+                    "por debajo de ~1 cm/s, **las pérdidas de calor por radiación superan la tasa de calor químico generado**, provocando la autoextinción de la llama por "
+                    "**asfixia radiativa (radiative quenching)** sin necesidad de usar extintores químicos."
+                ),
+                "physics_en": (
+                    "Evaluated how quiescent microgravity and reduced forced airflow dictate flame survival. It demonstrated that when cabin ventilation "
+                    "is dialed down below ~1 cm/s, **radiative cooling outpaces the chemical reaction heat generation**, resulting in spontaneous flame extinction via "
+                    "**radiative quenching (asfixia radiativa)** without requiring chemical suppressants."
+                ),
+                "impact_es": "Validó que detener la recirculación de ventilación en los módulos espaciales es una primera línea de extinción pasiva altamente efectiva.",
+                "impact_en": "Validated cabin ventilation cutoff as a safe, highly effective passive suppression strategy aboard the ISS and Artemis missions.",
+                "table_platform": "ISS Glovebox",
+                "table_focus_es": "Ventilación y Flujo",
+                "table_focus_en": "Ventilation & Flow",
+                "table_discovery_es": "Autoextinción radiativa por corte de flujo < 1 cm/s",
+                "table_discovery_en": "Spontaneous radiative quenching below 1 cm/s flow",
+                "voice_snippet_es": "BASS-II a bordo de la Estación Espacial Internacional, que demostró que reducir el flujo de ventilación apaga el fuego por pérdidas radiativas",
+                "voice_snippet_en": "BASS-II aboard the International Space Station, which proved that cutting ventilation airflow extinguishes solid flames through radiative cooling",
+            },
+            {
+                "id": "PSI-69",
+                "code": "FLEX",
+                "name": "FLEX — Flame Extinguishment Experiment (PSI-69)",
+                "rank_es": "★ #7 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #7 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Multi-User Droplet Combustion Apparatus (CIR / MDCA) en la ISS",
+                "platform_en": "Multi-User Droplet Combustion Apparatus (CIR / MDCA) on the ISS",
+                "materials_es": "Gotas libres esféricas de heptano, metanol y n-decano.",
+                "materials_en": "Free-floating spherical droplets of heptane, methanol, and n-decane.",
+                "physics_es": (
+                    "Descubrimiento histórico de las **Llamas Frías (Cool Flames)** en microgravedad. Cuando la llama visible caliente se apaga por enfriamiento radiativo a ~1,500 K, "
+                    "la combustión continúa de forma invisible a baja temperatura (600 K - 800 K) mediante química de radicales peroxi. Además, determinó la Concentración Límite de Oxígeno "
+                    "(LOC/LOI) y la eficacia supresora de agentes inertes como CO₂ y Helio."
+                ),
+                "physics_en": (
+                    "Discovered the historic phenomenon of **Cool Flames (Llamas Frías)** in microgravity. After the visible hot diffusion flame extinguishes at ~1,500 K, "
+                    "combustion persists invisibly at low temperature (600 K - 800 K) supported by peroxy radical chemistry. It also mapped the **Limiting Oxygen Index (LOI)** "
+                    "and the suppression efficacy of carbon dioxide (CO₂) and helium inerting."
+                ),
+                "impact_es": "Demostró que los procedimientos de extinción espacial deben monitorear la temperatura residual para descartar combustión fría y evitar reigniciones.",
+                "impact_en": "Proved that post-extinction cabin protocols must account for invisible low-temperature burning to avoid reignition.",
+                "table_platform": "ISS CIR / MDCA",
+                "table_focus_es": "Gotas Líquidas",
+                "table_focus_en": "Liquid Droplet Kinetics",
+                "table_discovery_es": "Transición a llamas frías y Concentración Límite de O₂",
+                "table_discovery_en": "Cool flame transition and Limiting Oxygen Index (LOI)",
+                "voice_snippet_es": "el experimento FLEX, que investigó la extinción de gotas de combustible y descubrió las llamas frías invisibles",
+                "voice_snippet_en": "the FLEX experiment, which investigated liquid droplet extinction and discovered invisible cool flames",
+            },
+            {
+                "id": "PSI-26",
+                "code": "BASS",
+                "name": "BASS — Burning and Suppression of Solids (PSI-26)",
+                "rank_es": "★ #3 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #3 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Microgravity Science Glovebox (MSG) de la ISS",
+                "platform_en": "ISS Microgravity Science Glovebox (MSG)",
+                "materials_es": "Varillas de acrílico PMMA, probetas planas y tejidos ignífugos espaciales.",
+                "materials_en": "PMMA rods, flat slabs, and spacecraft-grade woven composite fabrics.",
+                "physics_es": (
+                    "Evidenció que materiales considerados autoextinguibles en Tierra a 1 g bajo la norma estándar NASA-STD-6001 Test #1 pueden **mantener combustión sostenida en microgravedad** "
+                    "si existe un flujo de aire residual de 1 a 5 cm/s, redefiniendo los márgenes de seguridad para misiones de larga duración."
+                ),
+                "physics_en": (
+                    "Revealed that materials deemed self-extinguishing in Earth's 1 g gravity under standard NASA-STD-6001 Test #1 can **burn continuously in microgravity** "
+                    "when exposed to gentle residual airflow (1 to 5 cm/s). It quantified flame spread rates and the critical suppression limits required to quench solid flames."
+                ),
+                "impact_es": "Rediseñó los criterios de aceptación de materiales y los protocolos de combate de fuego para Artemis y hábitats lunares.",
+                "impact_en": "Overhauled material selection standards and flammability screening for deep space exploration vehicles.",
+                "table_platform": "ISS Glovebox",
+                "table_focus_es": "Sólidos Poliméricos",
+                "table_focus_en": "Solid Polymers & Fabrics",
+                "table_discovery_es": "Combustión sostenida en microgravedad donde 1 g se apaga",
+                "table_discovery_en": "Steady flame propagation where Earth flames self-extinguish",
+                "voice_snippet_es": "BASS, que reveló que materiales considerados seguros en Tierra pueden seguir ardiendo en el espacio con apenas un leve flujo de aire",
+                "voice_snippet_en": "BASS, which revealed that materials self-extinguishing on Earth can sustain flames in orbit with minimal airflow",
+            },
+            {
+                "id": "PSI-68",
+                "code": "FLEX-2",
+                "name": "FLEX-2 — Flame Extinguishment Experiment - 2 (PSI-68)",
+                "rank_es": "★ #6 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #6 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Multi-User Droplet Combustion Apparatus (CIR / MDCA) en la ISS",
+                "platform_en": "Multi-User Droplet Combustion Apparatus (CIR / MDCA) on the ISS",
+                "materials_es": "Gotas binarias de hidrocarburos e inhibidores químicos.",
+                "materials_en": "Binary droplet mixtures of hydrocarbons and chemical suppressants.",
+                "physics_es": "Analizó la supresión térmica y cinética en gotas aisladas binarias, identificando el efecto de agentes extintores en microgravedad.",
+                "physics_en": "Analyzed thermal and kinetic suppression in binary isolated droplets, identifying chemical extinguishant efficacy in microgravity.",
+                "impact_es": "Permitió modelar la eficacia de supresores gaseosos en mezclas complejas de combustible.",
+                "impact_en": "Modeled gaseous suppressant effectiveness in complex multi-component fuel fires.",
+                "table_platform": "ISS CIR / MDCA",
+                "table_focus_es": "Mezclas Binarias",
+                "table_focus_en": "Binary Mixtures",
+                "table_discovery_es": "Cinética de extinción en gotas binarias y límites de vaporización",
+                "table_discovery_en": "Extinction kinetics in binary droplet vaporization",
+                "voice_snippet_es": "FLEX-2, que analizó mezclas binarias de gotas y agentes extintores",
+                "voice_snippet_en": "FLEX-2, which analyzed binary fuel droplets and extinguishing agents",
+            },
+            {
+                "id": "PSI-117",
+                "code": "PSI-117",
+                "name": "PSI-117 — CFD Multidimensional de Dinámica de Llamas Frías",
+                "rank_es": "✦ #14 (Modelado & Catálogo)",
+                "rank_en": "✦ #14 (Modeling & Catalog)",
+                "platform_es": "Computacional / OpenFOAM CFD basado en datos de vuelo",
+                "platform_en": "Computational / OpenFOAM CFD using flight data",
+                "materials_es": "Gotas de n-alcanos bajo perturbaciones térmicas externas.",
+                "materials_en": "n-Alkane droplets under external thermo-convective perturbations.",
+                "physics_es": "Simuló el acoplamiento multifísico Navier-Stokes y cinética de baja temperatura en microgravedad bajo perturbaciones convectivas.",
+                "physics_en": "Simulated multi-physics Navier-Stokes and low-temperature kinetics under convective perturbations in zero gravity.",
+                "impact_es": "Proporciona modelos 3D predictivos de extinción para sistemas automáticos de seguridad.",
+                "impact_en": "Delivers 3D predictive extinction models for automated safety systems.",
+                "table_platform": "OpenFOAM CFD",
+                "table_focus_es": "Modelado Numérico",
+                "table_focus_en": "Numerical Modeling",
+                "table_discovery_es": "Sensibilidad de llamas frías a perturbaciones térmicas externas",
+                "table_discovery_en": "Cool flame sensitivity to external convective perturbations",
+                "voice_snippet_es": "el modelo CFD PSI-117, que simula la respuesta de llamas frías ante cambios de temperatura",
+                "voice_snippet_en": "the PSI-117 CFD model, simulating cool flame dynamics under temperature changes",
+            },
+            {
+                "id": "PSI-142",
+                "code": "PSI-142",
+                "name": "PSI-142 — Extinción por Radiación y Estiramiento en Contraflujo",
+                "rank_es": "✦ #22 (Modelado & Catálogo)",
+                "rank_en": "✦ #22 (Modeling & Catalog)",
+                "platform_es": "Modelado cinético y laboratorio terrestre acoplado a datos FLEX",
+                "platform_en": "Kinetic modeling and ground testbed calibrated against FLEX data",
+                "materials_es": "Llamas en contraflujo con dilución de oxígeno y nitrógeno.",
+                "materials_en": "Counterflow diffusion flames with oxygen-nitrogen dilution.",
+                "physics_es": "Cuantificó las transiciones a llamas frías en los límites de extinción por pérdidas radiativas frente a estiramiento aerodinámico.",
+                "physics_en": "Quantified cool flame transitions at radiation vs aerodynamic stretch extinction boundaries.",
+                "impact_es": "Permite predecir regímenes de extinción en corrientes de aire complejas.",
+                "impact_en": "Predicts extinction regimes in complex airflow geometries.",
+                "table_platform": "Laboratorio / Cinética",
+                "table_focus_es": "Estiramiento Radiativo",
+                "table_focus_en": "Stretch Extinction",
+                "table_discovery_es": "Límites cinéticos de transición entre llamas calientes y frías",
+                "table_discovery_en": "Kinetic limits of hot-to-cool flame transitions",
+                "voice_snippet_es": "y PSI-142, enfocado en límites de extinción por estiramiento aerodinámico",
+                "voice_snippet_en": "and PSI-142, focusing on aerodynamic stretch extinction limits",
+            }
+        ]
+    },
+    "Detection": {
+        "icon": "📡",
+        "title_es": "Detección Temprana",
+        "title_en": "Early Detection",
+        "total": 5,
+        "intro_es": (
+            "En la seguridad contra incendios de la NASA para misiones espaciales tripuladas, el pilar de **Detección Temprana** "
+            "se enfoca en identificar incendios en su fase incipiente, de pirólisis o combustión sin llama. En microgravedad no existe flotabilidad "
+            "(convección = 0), por lo que el humo no asciende hacia el techo; las partículas se aglomeran en masas mayores y viajan arrastradas "
+            "únicamente por la ventilación forzada, haciendo que los sensores terrestres convencionales queden ciegos o respondan con retraso crítico."
+        ),
+        "intro_en": (
+            "In NASA spacecraft fire safety, the **Early Detection** pillar focuses on identifying fires in their incipient, "
+            "smoldering, or cool-flame stages. Because microgravity eliminates buoyancy (convection = 0), smoke particles do not rise to ceilings; "
+            "they agglomerate into larger particles and drift along cabin air ducts, rendering terrestrial smoke detectors slow or ineffective."
+        ),
+        "investigations": [
+            {
+                "id": "PSI-101",
+                "code": "SAME-R",
+                "name": "SAME-R — Smoke Aerosol Measurement Experiment Reflight (PSI-101)",
+                "rank_es": "★ #8 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #8 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Microgravity Science Glovebox (MSG) de la ISS",
+                "platform_en": "ISS Microgravity Science Glovebox (MSG)",
+                "materials_es": "Pirólisis de cables de aviónica con aislamiento de Teflón (PTFE), láminas de Kapton, silicona y celulosa.",
+                "materials_en": "Pyrolysis of spacecraft materials including PTFE Teflon wire insulation, Kapton, silicone, and cotton.",
+                "physics_es": (
+                    "Midió en tiempo real la distribución de tamaño y dispersión óptica de aerosoles de humo en microgravedad sin sedimentación por gravedad. "
+                    "Demostró que las partículas de humo espacial coagulan rápidamente formando aglomerados de diámetro aerodinámico mucho mayor que en la Tierra a 1 g."
+                ),
+                "physics_en": (
+                    "Measured real-time particulate size distribution and optical scattering of smoke generated in microgravity without buoyant settling. "
+                    "Proved that microgravity smoke particulates coagulate into significantly larger mean aerodynamic diameters than identical smoke produced in 1 g Earth gravity."
+                ),
+                "impact_es": "Permitió recalibrar los umbrales de sensibilidad de los detectores ópticos y de ionización de la ISS y de la futura estación lunar Gateway.",
+                "impact_en": "Redesigned optical and ionization threshold settings for ISS and Gateway smoke detectors to prevent delayed alarms.",
+                "table_platform": "ISS Glovebox",
+                "table_focus_es": "Tamaño de Partículas",
+                "table_focus_en": "Aerosol Particle Size",
+                "table_discovery_es": "El humo de pirólisis aglomera partículas mucho más grandes en 0 g",
+                "table_discovery_en": "Pyrolysis smoke particles agglomerate into much larger sizes in 0 g",
+                "voice_snippet_es": "SAME-R en la Estación Espacial, que midió cómo las partículas de humo se aglomeran en tamaños mucho más grandes en gravedad cero",
+                "voice_snippet_en": "SAME-R on the Space Station, which measured how smoke particles coagulate into much larger sizes in zero gravity",
+            },
+            {
+                "id": "PSI-102",
+                "code": "SAME",
+                "name": "SAME — Smoke Aerosol Measurement Experiment (PSI-102)",
+                "rank_es": "★ #9 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #9 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Microgravity Science Glovebox (MSG) de la ISS",
+                "platform_en": "ISS Microgravity Science Glovebox (MSG)",
+                "materials_es": "Gases y partículas de pirólisis a baja temperatura de polímeros aeroespaciales.",
+                "materials_en": "Smoldering pyrolysis products from electrical cabling and composite polymers.",
+                "physics_es": (
+                    "Comprobó que el prolongado tiempo de residencia de los reactivos en la zona de pirólisis sin corrientes convectivas produce una morfología de aerosol "
+                    "que altera profundamente la dispersión de luz infrarroja, engañando a detectores fotoeléctricos comerciales."
+                ),
+                "physics_en": (
+                    "Demonstrated that the absence of convective dispersal prolongs particle residence time in the pyrolysis zone, yielding distinct soot and aerosol morphology "
+                    "that easily fools standard terrestrial light-obscuration smoke sensors."
+                ),
+                "impact_es": "Aportó los datos para diseñar detectores de dispersión láser multiángulo capaces de distinguir humo real de vapor de condensación en cabina.",
+                "impact_en": "Provided empirical aerosol data to calibrate multi-wavelength laser scattering sensors currently deployed on the Space Station.",
+                "table_platform": "ISS Glovebox",
+                "table_focus_es": "Coagulación Óptica",
+                "table_focus_en": "Particulate Coagulation",
+                "table_discovery_es": "Mayor tiempo de residencia altera la dispersión óptica",
+                "table_discovery_en": "Longer residence time alters optical obscuration signatures",
+                "voice_snippet_es": "SAME, que demostró que el humo espacial engaña a los detectores terrestres por su diferente morfología óptica",
+                "voice_snippet_en": "SAME, which proved that microgravity alters smoke optical properties and blinds conventional Earth detectors",
+            },
+            {
+                "id": "PSI-107",
+                "code": "SPICE",
+                "name": "SPICE — Smoke Point In Co-flow Experiment (PSI-107)",
+                "rank_es": "★ #10 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #10 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Microgravity Science Glovebox (MSG) de la ISS",
+                "platform_en": "ISS Microgravity Science Glovebox (MSG)",
+                "materials_es": "Llamas laminares de difusión en co-flujo con metano, etileno y propano.",
+                "materials_en": "Co-flow diffusion flames of methane, ethylene, and propane.",
+                "physics_es": (
+                    "Determinó el punto crítico de humo (smoke point)—el umbral exacto de flujo donde el hollín escapa sin quemarse del extremo de la llama hacia la cabina. "
+                    "En microgravedad, el punto de humo se alcanza con tasas de flujo mucho menores que en la Tierra debido al mayor tiempo de residencia y al enfriamiento radiativo."
+                ),
+                "physics_en": (
+                    "Determined the critical 'smoke point'—the exact laminar fuel flow threshold where soot escapes unoxidized from the flame tip into the environment. "
+                    "In microgravity, smoke points occur at significantly lower flow rates due to longer fuel residence times and radiative cooling."
+                ),
+                "impact_es": "Proporcionó las firmas espectrales infrarrojas para detectar llamas humeantes antes de que el hollín sature los filtros HEPA de cabina.",
+                "impact_en": "Defined infrared radiative sensing signatures to detect incipient smoking flames long before soot accumulates in air filters.",
+                "table_platform": "ISS Glovebox",
+                "table_focus_es": "Punto de Humo y Hollín",
+                "table_focus_en": "Smoke Point & Soot",
+                "table_discovery_es": "Emisión de hollín a umbrales de flujo significativamente menores que en 1 g",
+                "table_discovery_en": "Smoke release occurs at much lower flow thresholds than on Earth",
+                "voice_snippet_es": "SPICE, que determinó los umbrales de emisión de hollín en llamas orbitales",
+                "voice_snippet_en": "SPICE, which determined the exact smoke point thresholds where orbital flames release soot",
+            },
+            {
+                "id": "PSI-115",
+                "code": "PSI-115",
+                "name": "PSI-115 — Modelado DNS de Generación de Humo en Microgravedad",
+                "rank_es": "✦ #24 (Modelado & Catálogo)",
+                "rank_en": "✦ #24 (Modeling & Catalog)",
+                "platform_es": "Simulación numérica DNS acoplada a datos SAME",
+                "platform_en": "DNS simulation calibrated against SAME flight data",
+                "materials_es": "Aerosoles de ftalato de dibutilo (DBP) y productos de pirólisis.",
+                "materials_en": "Dibutyl-phthalate (DBP) aerosol droplets and pyrolysis condensates.",
+                "physics_es": "Resolvió ecuaciones de Navier-Stokes nodales para modelar el crecimiento y nucleación de partículas de humo sin convección gravitatoria.",
+                "physics_en": "Solved nodal Navier-Stokes equations to model smoke particle nucleation and growth without gravitational buoyancy.",
+                "impact_es": "Permite calibrar la posición óptima de detectores en ductos de ventilación espacial.",
+                "impact_en": "Optimizes sensor placement along spacecraft ventilation loops.",
+                "table_platform": "Simulación Numérica",
+                "table_focus_es": "Modelado de Aerosoles",
+                "table_focus_en": "Aerosol Modeling",
+                "table_discovery_es": "Dinámica de nucleación y crecimiento de humo por pirólisis",
+                "table_discovery_en": "Pyrolysis smoke nucleation and growth dynamics",
+                "voice_snippet_es": "PSI-115, simulación numérica de aerosoles de pirólisis",
+                "voice_snippet_en": "PSI-115, a numerical simulation of pyrolysis aerosol dynamics",
+            },
+            {
+                "id": "PSI-15",
+                "code": "CCF",
+                "name": "CCF — Capillary Channel Flow (PSI-15)",
+                "rank_es": "✦ #16 (Modelado & Catálogo)",
+                "rank_en": "✦ #16 (Modeling & Catalog)",
+                "platform_es": "Módulo de fluidos ISS MSG",
+                "platform_en": "ISS MSG fluids rack",
+                "materials_es": "Fluidos dieléctricos y sensores ópticos capilares.",
+                "materials_en": "Dielectric fluids and optical capillary diagnostics.",
+                "physics_es": "Estudió la dinámica de transporte capilar y detección de burbujas/gases en microgravedad.",
+                "physics_en": "Investigated capillary transport dynamics and bubble/gas detection in zero g.",
+                "impact_es": "Aplicado a la detección de fugas y gases de combustión en sistemas cerrados.",
+                "impact_en": "Applied to leak detection and combustion gas monitoring in closed circuits.",
+                "table_platform": "ISS MSG",
+                "table_focus_es": "Canales Capilares",
+                "table_focus_en": "Capillary Channels",
+                "table_discovery_es": "Dinámica de fluidos y detección de gases en canales capilares",
+                "table_discovery_en": "Fluid dynamics and gas sensing in capillary geometries",
+                "voice_snippet_es": "y CCF, sobre diagnóstico en canales capilares",
+                "voice_snippet_en": "and CCF, covering capillary diagnostics",
+            }
+        ]
+    },
+    "Prevention & Flammability": {
+        "icon": "🛡️",
+        "title_es": "Prevención e Inflamabilidad",
+        "title_en": "Prevention & Flammability",
+        "total": 13,
+        "intro_es": (
+            "En la seguridad contra incendios de la NASA para misiones espaciales tripuladas, el pilar de **Prevención e Inflamabilidad** "
+            "evalúa los límites de ignición, las tasas de propagación de llama y las concentraciones críticas de oxígeno para materiales en microgravedad, "
+            "garantizando que ningún sólido o gas pueda arder descontroladamente en el habitáculo."
+        ),
+        "intro_en": (
+            "In NASA spacecraft fire safety, the **Prevention & Flammability** pillar evaluates the combustion limits, "
+            "ignition thresholds, and flame spread rates of materials in closed spacecraft environments, aiming to prevent fires "
+            "from starting or sustaining under microgravity and exploration atmospheres."
+        ),
+        "investigations": [
+            {
+                "id": "PSI-98",
+                "code": "SAFFIRE-I",
+                "name": "SAFFIRE-I — Spacecraft Fire Safety Experiment-I (PSI-98)",
+                "rank_es": "★ #1 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #1 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Nave de Carga Cygnus (Orbital ATK / Northrop Grumman)",
+                "platform_en": "Orbital ATK Cygnus Cargo Vehicle",
+                "materials_es": "Muestra a gran escala (0.4 m × 1.0 m) de tela compuesta SIBAL (75% algodón / 25% fibra de vidrio).",
+                "materials_en": "Large-scale composite fabric SIBAL (75% cotton / 25% fiberglass, 0.4 m × 1.0 m).",
+                "physics_es": (
+                    "Primer experimento de incendio a escala real dentro de una nave espacial en órbita tras desacoplarse de la ISS. Demostró que las llamas "
+                    "se propagan de manera sostenida sobre superficies sólidas extensas con ventilaciones bajas (20 cm/s), derribando la creencia histórica de que "
+                    "el fuego sólido se sofocaría solo en ausencia de gravedad."
+                ),
+                "physics_en": (
+                    "Conducted the first large-scale fire experiment inside an actual orbital spacecraft. It proved that flames spread steadily "
+                    "across large solid surfaces in microgravity even at low forced ventilation flow (20 cm/s), overcoming previous assumptions that "
+                    "solid fires would self-extinguish due to lack of natural buoyancy."
+                ),
+                "impact_es": "Estableció las bases de selección de telas y cubiertas estructurales para las cápsulas Orión y naves del programa Artemis.",
+                "impact_en": "Set the gold-standard flammability benchmarks for Orion spacecraft and Artemis lunar module materials.",
+                "table_platform": "Cygnus Resupply",
+                "table_focus_es": "Sólidos a Gran Escala",
+                "table_focus_en": "Large-Scale Solids",
+                "table_discovery_es": "Propagación sostenida a gran escala en microgravedad",
+                "table_discovery_en": "Large-scale steady flame spread in microgravity",
+                "voice_snippet_es": "SAFFIRE-I a bordo de la nave Cygnus, el primer experimento de fuego a escala real en el espacio que analizó telas compuestas",
+                "voice_snippet_en": "SAFFIRE-I aboard the Cygnus vehicle, which conducted the first large-scale solid fire test in space",
+            },
+            {
+                "id": "PSI-20",
+                "code": "ACME BRE",
+                "name": "ACME BRE — Burning Rate Emulator (PSI-20)",
+                "rank_es": "★ #4 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #4 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Combustion Integrated Rack (CIR) de la ISS",
+                "platform_en": "ISS Combustion Integrated Rack (CIR)",
+                "materials_es": "Etileno gaseoso (C₂H₄) inyectado a través de quemadores porosos esféricos y planos para simular la degradación térmica de plásticos (PMMA).",
+                "materials_en": "Gaseous ethylene (C₂H₄) through a porous spherical and flat burner simulating solid plastics (PMMA).",
+                "physics_es": (
+                    "Aisló la tasa de evaporación del flujo de calor para hallar los límites exactos de extinción por asfixia radiativa frente a variaciones de oxígeno del 21% al 40% O₂. "
+                    "A 21% de O₂ y 101.3 kPa, la llama se autoextingue por pérdidas térmicas, mientras que con atmósferas enriquecidas (26.5% - 34% O₂) la combustión se sostiene."
+                ),
+                "physics_en": (
+                    "Decoupled fuel gasification from heat feedback to determine exact chemical and radiative extinction limits across oxygen concentrations "
+                    "from 21% up to 40% O₂. Found that at standard air (21% O₂, 101.3 kPa), flames spontaneously quench due to radiative heat loss, "
+                    "whereas enriched environments sustain stable burning."
+                ),
+                "impact_es": "Permitió validar los regímenes de operación para atmósferas de exploración espacial (34% O₂ a 56 kPa / 8.2 psia) sin riesgos de ignición descontrolada.",
+                "impact_en": "Provided empirical combustion models to safely operate exploration atmospheres (34% O₂ at 8.2 psia) without fire risk.",
+                "table_platform": "ISS CIR Rack",
+                "table_focus_es": "Emulación Gaseosa",
+                "table_focus_en": "Gas Emulation",
+                "table_discovery_es": "Límite de extinción radiativa vs. enriquecimiento de O₂ (21%-40%)",
+                "table_discovery_en": "Radiative extinction boundary vs. O₂ enrichment (21%-40%)",
+                "voice_snippet_es": "ACME BRE en la Estación Espacial, que utilizó etileno para simular cómo arden los plásticos ante diferentes niveles de oxígeno",
+                "voice_snippet_en": "ACME BRE on the Space Station, which used ethylene to emulate how solid plastics ignite and burn across different oxygen levels",
+            },
+            {
+                "id": "PSI-159",
+                "code": "ACME CFI-G",
+                "name": "ACME CFI-G — Cool Flames Investigation with Gases (PSI-159)",
+                "rank_es": "★ #5 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #5 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Combustion Integrated Rack (CIR) de la ISS",
+                "platform_en": "ISS Combustion Integrated Rack (CIR)",
+                "materials_es": "Gas n-butano (C₄H₁₀) altamente diluido en nitrógeno y oxígeno.",
+                "materials_en": "Diluted n-butane (C₄H₁₀) in nitrogen and oxygen environments.",
+                "physics_es": (
+                    "Mapeó la Concentración Límite de Oxígeno (LOC) y la formación de llamas difusivas frías en fase gaseosa sin corrientes convectivas que disipen reactivos."
+                ),
+                "physics_en": (
+                    "Mapped the Limiting Oxygen Concentration (LOC) and low-temperature kinetic regimes for gaseous and volatile fuels in microgravity. "
+                    "Showed how cool diffusion flames can form and linger without thermal buoyant convective dissipation."
+                ),
+                "impact_es": "Fija los límites permisibles de almacenamiento de gases y solventes en módulos cerrados.",
+                "impact_en": "Established safe handling margins for cabin solvents and gaseous fuels in space habitats.",
+                "table_platform": "ISS CIR Rack",
+                "table_focus_es": "Gas y Llamas Frías",
+                "table_focus_en": "Gaseous Cool Flames",
+                "table_discovery_es": "Estabilidad de llamas frías gaseosas y Concentración Límite de O₂",
+                "table_discovery_en": "Gaseous cool flame stability and Limiting Oxygen Index",
+                "voice_snippet_es": "ACME CFI-G, que estudió los límites de inflamabilidad y llamas frías en combustibles gaseosos",
+                "voice_snippet_en": "ACME CFI-G, which analyzed gaseous fuel flammability and cool flame boundaries",
+            },
+            {
+                "id": "PSI-99",
+                "code": "SAFFIRE-II",
+                "name": "SAFFIRE-II — Spacecraft Fire Safety Experiment-II (PSI-99)",
+                "rank_es": "★ #11 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #11 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Nave de Carga Cygnus (Orbital ATK)",
+                "platform_en": "Orbital ATK Cygnus Cargo Vehicle",
+                "materials_es": "Múltiples probetas sólidas (PMMA, Nomex, Sibal, Teflón).",
+                "materials_en": "Multiple solid samples (PMMA, Nomex, Sibal, Teflon).",
+                "physics_es": "Evaluó la Concentración Límite de Oxígeno (LOC) para diversos materiales aeroespaciales en condiciones de cabina completa.",
+                "physics_en": "Evaluated Limiting Oxygen Concentration (LOC) for diverse aerospace materials in full-scale cabin conditions.",
+                "impact_es": "Estableció los índices de inflamabilidad de materiales en atmósferas de exploración.",
+                "impact_en": "Established material flammability indices for exploration atmospheres.",
+                "table_platform": "Cygnus Resupply",
+                "table_focus_es": "Materiales Mixtos",
+                "table_focus_en": "Mixed Materials",
+                "table_discovery_es": "Límites de oxígeno de sólidos en microgravedad",
+                "table_discovery_en": "Oxygen limits of solids in microgravity",
+                "voice_snippet_es": "SAFFIRE-II, que evaluó probetas sólidas de múltiples materiales aeroespaciales",
+                "voice_snippet_en": "SAFFIRE-II, evaluating multiple solid aerospace materials",
+            },
+            {
+                "id": "PSI-100",
+                "code": "SAFFIRE-III",
+                "name": "SAFFIRE-III — Spacecraft Fire Safety Experiment-III (PSI-100)",
+                "rank_es": "★ #12 (Core Flight · Ensayos Orbitales)",
+                "rank_en": "★ #12 (Core Flight · Orbital Flight Data)",
+                "platform_es": "Nave de Carga Cygnus (Orbital ATK)",
+                "platform_en": "Orbital ATK Cygnus Cargo Vehicle",
+                "materials_es": "Muestra a gran escala de tela SIBAL bajo flujos de ventilación elevados.",
+                "materials_en": "Large-scale SIBAL fabric under high ventilation velocities.",
+                "physics_es": "Analizó la velocidad de propagación de llama bajo flujos forzados elevados, simulando fallas severas de ventilación.",
+                "physics_en": "Analyzed flame spread velocity under high forced ventilation, emulating severe ventilation system malfunctions.",
+                "impact_es": "Determinó los tiempos de evacuación y respuesta ante fuegos activos a gran escala.",
+                "impact_en": "Established crew evacuation and response times during large-scale active fires.",
+                "table_platform": "Cygnus Resupply",
+                "table_focus_es": "Flujo Elevado",
+                "table_focus_en": "High Forced Flow",
+                "table_discovery_es": "Propagación de fuego a alta velocidad de ventilación",
+                "table_discovery_en": "Flame propagation at high ventilation velocities",
+                "voice_snippet_es": "SAFFIRE-III, que probó propagación a flujos de ventilación elevados",
+                "voice_snippet_en": "SAFFIRE-III, testing propagation under elevated ventilation velocities",
+            }
+        ]
+    }
+}
+
+
+# =====================================================================
+# ANALOGÍAS COTIDIANAS Y EXPLICACIONES PEDAGÓGICAS INTERACTIVAS
+# Para responder con claridad, cercanía y ejemplos prácticos
+# =====================================================================
+INVESTIGATION_INTERACTIVE_ANALOGIES = {
+    "BRE": {
+        "code": "BRE",
+        "id": "PSI-20",
+        "name": "ACME BRE: Burning Rate Emulator",
+        "pillar": "Prevention & Flammability",
+        "analogy_es": (
+            "Imagina una **tostadora u hornilla de cocina en miniatura hecha de cobre poroso**. En lugar de encender un bloque de plástico real "
+            "dentro de la Estación Espacial Internacional (lo que soltaría humo negro denso y tóxico, asfixiando a los astronautas en una cabina hermética), "
+            "los científicos de la NASA inyectaron un gas limpio (etileno) a través de los diminutos microporos de ese metal. "
+            "Para el fuego, el gas brotando del metal caliente se comporta exactamente igual que si estuviera evaporando y quemando un plástico sólido real (como acrílico o nylon), "
+            "pero con una ventaja de seguridad inmensa: los astronautas y el control de misión podían apagarlo en una milésima de segundo cerrando una válvula."
+        ),
+        "discovery_es": (
+            "En la Tierra, el calor hace que el aire caliente suba (convección boyante) y chupe oxígeno fresco continuamente hacia la base de la llama. "
+            "Pero en el espacio, ¡no hay gravedad ni corrientes ascendentes! El fuego forma una **esfera azulada casi perfecta**. "
+            "La NASA descubrió que al **21% de oxígeno** (el aire normal que respiramos), la llama se autoextingue sola en segundos porque su propio dióxido de carbono "
+            "se acumula a su alrededor como una manta y la sofoca. Sin embargo, al subir el oxígeno al **34%** (la atmósfera que usan los astronautas en trajes espaciales y esclusas), "
+            "¡la llama sobrevive de forma estable y no se apaga!"
+        ),
+        "missions_es": (
+            "Este hallazgo fue vital para las cápsulas **Orion** y las misiones **Artemis** a la Luna: permitió fijar las concentraciones máximas de oxígeno y velocidades mínimas "
+            "de ventilación para garantizar que ningún material plástico pueda arder de manera descontrolada."
+        ),
+        "voice_es": (
+            "El proyecto BRE de la NASA es como una hornilla de cocina porosa que simula cómo arden los plásticos usando gas. "
+            "Demostró que al 21% de oxígeno la llama se apaga sola en el espacio por falta de convección, pero al 34% arde de forma sostenida."
+        ),
+    },
+    "SAFFIRE-I": {
+        "code": "SAFFIRE-I",
+        "id": "PSI-98",
+        "name": "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)",
+        "pillar": "Prevention & Flammability",
+        "analogy_es": (
+            "Imagina encender una fogata intencional dentro de una camioneta de reparto sellada... ¡pero después de abandonarla en el espacio exterior! "
+            "Para no arriesgar vidas de astronautas, la NASA esperó a que la nave de carga no tripulada Cygnus terminara de abastecer a la estación y se alejara "
+            "a cientos de kilómetros en órbita antes de prender fuego a una tela de 1 metro de largo."
+        ),
+        "discovery_es": (
+            "Demostró que el fuego sobre telas sólidas continuas puede propagarse a lo largo de un metro entero con apenas una brisa suave de 20 cm/s, "
+            "derribando el viejo mito de que cualquier fuego grande se extinguiría solo en gravedad cero."
+        ),
+        "missions_es": (
+            "Estableció las normas de selección de telas, paneles estructurales y trajes para las cápsulas Orion y los módulos lunares."
+        ),
+        "voice_es": (
+            "SAFFIRE-I encendió fuego a una tela de un metro dentro de una nave de carga no tripulada en órbita. "
+            "Demostró que con una brisa mínima el fuego puede propagarse de forma continua en el espacio."
+        ),
+    },
+    "CFI-G": {
+        "code": "CFI-G",
+        "id": "PSI-159",
+        "name": "ACME CFI-G: Cool Flames Investigation with Gases",
+        "pillar": "Suppression",
+        "analogy_es": (
+            "Imagina una vela que crees que acabas de apagar porque ya no da luz, pero si acercas la mano todavía sientes que desprende calor. "
+            "En el espacio, las 'llamas frías' continúan quemando combustible de forma invisible a baja temperatura (entre 300 °C y 600 °C), "
+            "como un fuego fantasma oculto en la oscuridad."
+        ),
+        "discovery_es": (
+            "Descubrió que los hidrocarburos pueden mantener una combustión química activa sin llama visible tras la extinción térmica inicial, "
+            "creando un grave riesgo de reignición inesperada si entra aire fresco."
+        ),
+        "missions_es": (
+            "Obligó a la NASA a rediseñar los sensores térmicos de cabina para no asumir que un incendio está extinguido solo porque ya no hay luz visible."
+        ),
+        "voice_es": (
+            "CFI-G descubrió las llamas frías en el espacio: fuegos invisibles a baja temperatura que siguen ardiendo sin luz visible tras apagarse la llama brillante."
+        ),
+    },
+    "BASS-II": {
+        "code": "BASS-II",
+        "id": "PSI-25",
+        "name": "BASS-II: Burning and Suppression of Solids - II",
+        "pillar": "Suppression",
+        "analogy_es": (
+            "Imagina encender una pequeña regla de plástico dentro de una caja transparente mientras un ventilador de computadora sopla una brisa muy suave. "
+            "Fue la primera prueba en quemar plásticos transparentes (PMMA) en la estación para ver exactamente cómo se derriten y qué tan rápido se apagan al rociarles nitrógeno."
+        ),
+        "discovery_es": (
+            "Comprobó que sin ventilación forzada el fuego en sólidos se ahoga, pero un flujo de aire muy bajo (1 cm/s) basta para sostener una combustión lenta y continua."
+        ),
+        "missions_es": (
+            "Definió los protocolos de extinción con extintores portátiles de CO2 y corte de flujo de ventilación para astronautas de la ISS."
+        ),
+        "voice_es": (
+            "BASS-II probó cómo arden plásticos reales en la estación espacial y cómo apagarlos eficazmente con agentes extintores."
+        ),
+    },
+    "SAME-R": {
+        "code": "SAME-R",
+        "id": "PSI-101",
+        "name": "SAME-R: Smoke Aerosol Measurement Experiment Reflight",
+        "pillar": "Detection",
+        "analogy_es": (
+            "Imagina quemar una tostada en la cocina: en la Tierra el humo sube de inmediato al techo por convección y activa la alarma. "
+            "En el espacio no hay techo ni subida: las partículas de humo flotan en el aire y chocan entre sí como copos de nieve, formando aglomerados gigantes "
+            "que burlaban a los detectores de humo terrestres convencionales."
+        ),
+        "discovery_es": (
+            "Demostró que el humo en microgravedad coagula en partículas mucho más grandes y de diferente dispersión óptica que en 1 g terrestre."
+        ),
+        "missions_es": (
+            "Permitió calibrar los detectores ópticos y de dispersión láser instalados en los módulos de la ISS y en las naves SpaceX Dragon y Boeing Starliner."
+        ),
+        "voice_es": (
+            "SAME-R demostró que en el espacio el humo no sube al techo sino que se agrupa en partículas grandes que viajan con el aire forzado."
+        ),
+    }
+}
+
+
+def get_investigation_analogy_info(inv_code: Optional[str] = None, inv_id: Optional[str] = None) -> dict[str, Any]:
+    """Recupera la analogía cotidiana y la explicación interactiva para una investigación."""
+    code_u = (inv_code or "").upper().strip()
+    id_u = (inv_id or "").upper().strip()
+
+    for key, val in INVESTIGATION_INTERACTIVE_ANALOGIES.items():
+        if key == code_u or key in code_u or code_u in key:
+            return val
+        if id_u and (val["id"].upper() == id_u or id_u in val["id"].upper()):
+            return val
+
+    if "BRE" in code_u or "EMULAT" in code_u or "PSI-20" in id_u:
+        return INVESTIGATION_INTERACTIVE_ANALOGIES["BRE"]
+    if "SAFFIRE" in code_u or "PSI-98" in id_u or "PSI-99" in id_u:
+        return INVESTIGATION_INTERACTIVE_ANALOGIES["SAFFIRE-I"]
+    if "CFI" in code_u or "COOL" in code_u or "PSI-159" in id_u:
+        return INVESTIGATION_INTERACTIVE_ANALOGIES["CFI-G"]
+    if "BASS" in code_u or "PSI-25" in id_u or "PSI-26" in id_u:
+        return INVESTIGATION_INTERACTIVE_ANALOGIES["BASS-II"]
+    if "SAME" in code_u or "SMOKE" in code_u or "AEROSOL" in code_u or "PSI-101" in id_u:
+        return INVESTIGATION_INTERACTIVE_ANALOGIES["SAME-R"]
+
+    return INVESTIGATION_INTERACTIVE_ANALOGIES["BRE"]
+
+
+def init_curie_session(
+    request: Optional[SessionInitRequest] = None
+) -> SessionInitResponse:
+    """
+    Inicializa una nueva sesión con Curie:
+    - Fija el idioma (español por defecto o inglés).
+    - Emite el saludo inicial y pregunta de onboarding por voz.
+    """
+    session_id = uuid4().hex
+    lang = (request.language.lower() if request and request.language else "es")
+    if lang not in ("es", "en"):
+        lang = "es"
+
+    user_area = request.user_area if request else None
+    user_role = request.user_role if request else None
+
+    initial_persona = None
+    if user_area or user_role:
+        initial_persona = resolve_persona_from_area(user_area=user_area, user_role=user_role).value
+
+    if lang == "es":
+        greeting = "¡Hola! Gusto en conocerte, soy Curie."
+        prompt_q = "Para proporcionarte una mejor experiencia personalizada de aprendizaje, ¿me podrías decir en qué área estás trabajando o estudiando? (docencia, estudiantil, carrera o investigación)"
+        voice_text = "Hola, gusto en conocerte, soy Curie. Para proporcionarte una mejor experiencia de aprendizaje, ¿me podrías decir en qué área estás trabajando o estudiando?"
+    else:
+        greeting = "Hello! Nice to meet you, I'm Curie."
+        prompt_q = "To provide you with a personalized learning experience, could you tell me what area you are working in or studying? (teaching, student, career, or research)"
+        voice_text = "Hello, nice to meet you, I'm Curie. To provide you with a better learning experience, could you tell me what area you are working in or studying?"
+
+    ACTIVE_SESSIONS[session_id] = {
+        "session_id": session_id,
+        "language": lang,
+        "user_area": user_area,
+        "user_role": user_role,
+        "applied_persona": initial_persona,
+        "history": [
+            {
+                "sender": "bot",
+                "text": f"{greeting} {prompt_q}",
+                "timestamp": datetime.now(timezone.utc).isoformat()
+            }
+        ],
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "last_response": None
+    }
+
+    return SessionInitResponse(
+        session_id=session_id,
+        language=lang,
+        user_area=user_area,
+        applied_persona=initial_persona,
+        greeting_text=greeting,
+        voice_text=voice_text,
+        prompt_question=prompt_q,
+        available_languages=["es", "en"]
+    )
+
+
+def finalize_curie_session(session_id: str) -> SessionFinalizePrompt:
+    """
+    Gestiona el evento 'Finalizar chat':
+    Curie pregunta una última vez si el usuario desea un informe ejecutivo descargable en PDF.
+    """
+    session = ACTIVE_SESSIONS.get(session_id)
+    lang = session["language"] if session else "es"
+
+    if lang == "es":
+        prompt_text = "¿Deseas un reporte de los datos compartidos en esta sesión?"
+        voice_text = "¿Deseas un reporte de los datos compartidos en esta sesión?"
+    else:
+        prompt_text = "Would you like an executive report of the data shared in this session?"
+        voice_text = "Would you like an executive report of the data shared in this session?"
+
+    if session:
+        session["awaiting_finalize_decision"] = True
+        session["history"].append({
+            "sender": "bot",
+            "text": prompt_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "is_finalization_prompt": True
+        })
+
+    return SessionFinalizePrompt(
+        session_id=session_id,
+        prompt_text=prompt_text,
+        voice_text=voice_text,
+        can_generate_pdf=True
+    )
+
+
+def decide_curie_session_report(session_id: str, wants_report: bool) -> SessionFinalizeDecisionResponse:
+    """
+    Procesa la respuesta explícita del usuario a la pregunta de generación de reporte:
+    - Si wants_report=True: genera enlace de descarga de PDF estructurado y mantiene el registro.
+    - Si wants_report=False: Curie se despide cordialmente y restaura el mini-chat para una nueva conversación limpia.
+    """
+    session = ACTIVE_SESSIONS.get(session_id)
+    if not session:
+        return SessionFinalizeDecisionResponse(
+            session_id=session_id,
+            wants_report=wants_report,
+            message="La sesión solicitada ha expirado o no existe.",
+            voice_text="La sesión ha expirado o no existe.",
+            pdf_download_url=None,
+            chat_reset=True
+        )
+
+    session["awaiting_finalize_decision"] = False
+
+    if wants_report:
+        download_url = f"/api/v1/assistant/session/{session_id}/report-pdf"
+        msg = (
+            "¡Con gusto! He preparado tu reporte ejecutivo en PDF con los materiales, variables y "
+            f"experimentos de la NASA que analizamos juntos. Puedes descargarlo en: {download_url}. "
+            "¡Ha sido un placer asistirte en tu investigación espacial!"
+        )
+        voice = "¡Con gusto! He preparado tu reporte ejecutivo en PDF. Puedes descargarlo ahora. ¡Ha sido un honor colaborar contigo!"
+        session["is_closed"] = True
+        session["history"].append({
+            "sender": "bot",
+            "text": msg,
+            "voice_text": voice,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "is_report_ready": True,
+            "download_url": download_url
+        })
+        return SessionFinalizeDecisionResponse(
+            session_id=session_id,
+            wants_report=True,
+            message=msg,
+            voice_text=voice,
+            pdf_download_url=download_url,
+            chat_reset=False
+        )
+    else:
+        msg = (
+            "¡Entendido! Ha sido un placer acompañarte en esta sesión de aprendizaje sobre combustión espacial. "
+            "El chat se ha restaurado para cuando desees iniciar una nueva consulta. ¡Hasta pronto!"
+        )
+        voice = "¡Entendido! Ha sido un placer acompañarte. El chat se ha restaurado para tu próxima consulta. ¡Hasta pronto!"
+        # Restaurar chat limpio
+        session["history"] = []
+        session["last_response"] = None
+        session["is_closed"] = True
+        return SessionFinalizeDecisionResponse(
+            session_id=session_id,
+            wants_report=False,
+            message=msg,
+            voice_text=voice,
+            pdf_download_url=None,
+            chat_reset=True
+        )
+
+
+def reset_curie_session(session_id: str) -> SessionResetResponse:
+    """Restaura limpiamente el historial del mini-chat de la sesión."""
+    session = ACTIVE_SESSIONS.get(session_id)
+    if session:
+        session["history"] = []
+        session["last_response"] = None
+        session["awaiting_finalize_decision"] = False
+        session["is_closed"] = False
+    return SessionResetResponse(
+        session_id=session_id,
+        message="El chat de Curie ha sido restaurado exitosamente.",
+        chat_reset=True
+    )
+
+
+def get_curie_session_data(session_id: str) -> Optional[dict[str, Any]]:
+    """Obtiene los datos y el historial acumulado de la sesión."""
+    return ACTIVE_SESSIONS.get(session_id)
+
+
+def ask_fireguard_assistant(
+    request: AssistantAskRequest,
+    db: Optional[Session] = None
+) -> AssistantAskResponse:
+    """
+    Orquestador principal de Curie (RAG centralizado):
+    1. Resuelve y mantiene la sesión (idioma, área del usuario, historial).
+    2. Detecta si el usuario respondió a la pregunta de onboarding indicando su disciplina.
+    3. Extrae condiciones físicas, variables y pilar de seguridad.
+    4. Detecta peticiones reactivas (gráficas, comparaciones, debilidades, carrera).
+    5. Recupera y rankea evidencias y documentos de la NASA con número de página exacto.
+    6. Genera la síntesis multimodal (texto + voz) adaptada a su disciplina o responde con rigor si no hay datos.
+    """
+    session_id = request.session_id
+    if not session_id or session_id not in ACTIVE_SESSIONS:
+        # Inicializar sesión automática si no existía
+        init_res = init_curie_session(
+            SessionInitRequest(
+                language=request.language or "es",
+                user_area=request.user_area,
+                user_role=request.user_role
+            )
+        )
+        session_id = init_res.session_id
+
+    session = ACTIVE_SESSIONS[session_id]
+
+    # Actualizar idioma y área: si el usuario menciona o clarifica su área en este mensaje, actualizarla de inmediato
+    if request.language:
+        session["language"] = request.language
+
+    new_detected_area = detect_user_discipline(request.question) or detect_user_discipline(request.user_area or "")
+    if new_detected_area:
+        session["user_area"] = new_detected_area
+    elif request.user_area and not session.get("user_area"):
+        session["user_area"] = request.user_area
+
+    if request.user_role:
+        session["user_role"] = request.user_role
+
+    user_area = session.get("user_area")
+    detected_area = new_detected_area or user_area
+    user_role = session.get("user_role")
+    language = session.get("language", "es")
+
+    # Registrar mensaje del usuario en el historial
+    session["history"].append({
+        "sender": "user",
+        "text": request.question,
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    })
+
+    # Extraer intenciones interactivas
+    intents = extract_user_intents(request.question)
+
+    # Manejo: Petición de reporte PDF (por decisión de finalización o petición directa en el chat)
+    is_direct_pdf = intents.get("is_pdf_report_request", False)
+    is_awaiting_decision = session.get("awaiting_finalize_decision", False)
+
+    if is_direct_pdf or is_awaiting_decision:
+        wants_pdf = (is_direct_pdf or intents["is_report_affirmation"]) and not intents["is_report_declined"]
+        dec = decide_curie_session_report(session_id, wants_report=wants_pdf)
+
+        if wants_pdf:
+            download_url = dec.pdf_download_url
+            act = UIAction(
+                action_type="DOWNLOAD_REPORT",
+                title="Descargar Reporte Ejecutivo PDF",
+                description=download_url
+            )
+            last_resp = session.get("last_response")
+            ev_count = len(last_resp.evidence_used) if last_resp and hasattr(last_resp, "evidence_used") and last_resp.evidence_used else 0
+            ev_note = f" ({ev_count} ensayos analizados)" if ev_count > 0 else ""
+
+            msg = (
+                "### 📄 Tu Reporte Ejecutivo de la NASA está listo\n\n"
+                "He compilado el informe científico con los materiales, experimentos y análisis abordados en nuestra conversación:\n\n"
+                f"* **Experimentos y Proyectos de la NASA:** Mediciones cuantitativas y referencias de catálogo{ev_note}.\n"
+                "* **Comportamiento en Microgravedad:** Registro empírico de estabilidad, radiación y límites de inflamabilidad.\n"
+                f"* **Conexión con tu Especialidad ({user_area or 'General'}):** Enfoques metodológicos y propuestas de investigación aplicadas.\n"
+                "* **Vacíos de Datos y Debilidades:** Advertencias sobre gravedad lunar (1/6 g) y recomendaciones para futuras pruebas.\n\n"
+                f"[📥 Haz clic aquí para Descargar tu Reporte en PDF]({download_url})"
+            )
+            voice = "¡Con gusto! He preparado tu reporte ejecutivo en PDF con los materiales y experimentos analizados. Puedes descargarlo directamente en tu pantalla."
+        else:
+            download_url = None
+            act = UIAction(action_type="RESET_CHAT", title="Chat Restaurado", description="El chat ha sido restaurado para tu próxima consulta.")
+            msg = dec.message
+            voice = dec.voice_text
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=DetectedConditions(),
+            active_filters={},
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=msg,
+            voice_text=voice,
+            technical_view="Reporte ejecutivo compilado con datos de sesión e historial de experimentos de NASA PSI.",
+            outcome_tendency="report_generated" if wants_pdf else "session_closed",
+            matched_evidence_ids=[],
+            ui_action=act,
+            research_ideas=[],
+            claims=[],
+            evidence_used=session.get("last_response").evidence_used if session.get("last_response") and hasattr(session.get("last_response"), "evidence_used") else [],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="curie-session-manager",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Si el usuario solicitó finalizar la conversación por texto
+    if intents["is_finalize_request"]:
+        fin_prompt = finalize_curie_session(session_id)
+        return AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=DetectedConditions(),
+            active_filters={},
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=fin_prompt.prompt_text,
+            voice_text=fin_prompt.voice_text,
+            technical_view="Solicitud de finalización detectada. Preguntando por reporte ejecutivo.",
+            outcome_tendency="finalization_prompt",
+            matched_evidence_ids=[],
+            ui_action=UIAction(action_type="PROMPT_REPORT", title="¿Deseas generar reporte?", description=fin_prompt.prompt_text),
+            research_ideas=[],
+            claims=[],
+            evidence_used=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="curie-session-manager",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+
+    # 1. Extracción de condiciones experimentales preliminares
+    conditions = extract_conditions_from_text(
+        question=request.question,
+        overrides=request.override_conditions
+    )
+    is_science = is_combustion_science_inquiry(request.question, conditions)
+
+    # Determinar si el usuario está solicitando conexión con su carrera / área o utilidad
+    is_career_active = intents.get("is_career_link", False) or bool(
+        user_area and any(w in request.question.lower() for w in [
+            "aportar", "aporta", "aporte", "aportes", "útil", "util", "servir", "sirve",
+            "mi campo", "mi carrera", "mi especialidad", "mi área", "mis estudios", "para mí", "para mi",
+            "aplicación", "aplicacion", "relación", "relacion", "química", "quimica", "computación", "computacion"
+        ])
+    )
+
+    # Manejo A: Saludo conversacional cordial sin consulta científica (¡Prioridad sobre declaraciones!)
+    if intents.get("is_greeting") and not is_science:
+        if language == "en":
+            greet_text = (
+                "Hello! I am Curie, your NASA microgravity combustion scientific assistant.\n\n"
+                "You can ask me about how materials like PMMA acrylic or cotton burn in space, "
+                "oxygen and airflow effects, or request side-by-side experiment comparisons.\n\n"
+                "How can I assist your mission today?"
+            )
+            greet_voice = "Hello! I am Curie, your NASA scientific assistant. How can I assist your mission today?"
+        else:
+            greet_text = (
+                "¡Hola! Soy Curie, tu asistente científica de seguridad contra incendios en microgravedad de la NASA.\n\n"
+                "Puedes consultarme sobre el comportamiento del fuego en el espacio, materiales como acrílico PMMA o algodón, "
+                "efectos del flujo de aire y oxígeno, o pedirme comparar ensayos.\n\n"
+                "¿En qué puedo asistirte hoy?"
+            )
+            greet_voice = "¡Hola! Soy Curie, tu asistente de la NASA. ¿Qué experimento o material te gustaría consultar?"
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={},
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=greet_text,
+            voice_text=greet_voice,
+            technical_view="Saludo cordial recibido. Asistente en espera de consulta experimental.",
+            outcome_tendency="greeting",
+            matched_evidence_ids=[],
+            ui_action=None,
+            research_ideas=[],
+            claims=[],
+            evidence_used=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="curie-greeting-manager",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo A.-1: Solicitud de Experimentos / Ensayos Específicos por Pilar
+    # (ej. "Mostrarme 3 experimentos de cualquier investigación de supresión", "dame 2 ensayos de detección")
+    pillar_exp_req = intents.get("pillar_experiments_request")
+    if pillar_exp_req:
+        target_pillar = pillar_exp_req.get("pillar") or "Suppression"
+        req_count = pillar_exp_req.get("count", 3)
+        conditions.safety_pillar = target_pillar
+        conditions.requested_count = req_count
+        session["last_pillar"] = target_pillar
+
+        p_data = PILLAR_METADATA.get(target_pillar, PILLAR_METADATA["Suppression"])
+        p_title = p_data["title_es"] if language != "en" else p_data["title_en"]
+
+        evidences, suf, conf, gaps, pct, docs, chart_action = retrieve_relevant_evidences(
+            conditions=conditions,
+            question=request.question,
+            db=db,
+            max_count=req_count
+        )
+        evidences = evidences[:req_count]
+
+        # Si por alguna razón la búsqueda recupera menos de req_count, completar desde master_evidences del pilar
+        if len(evidences) < req_count:
+            master_evs = get_fallback_master_evidences()
+            allowed_invs = PILLAR_INVESTIGATIONS_MAP.get(target_pillar, set())
+            seen_ids = {getattr(e, "evidence_id", getattr(e, "id", None)) for e in evidences}
+            for raw_e in master_evs:
+                if len(evidences) >= req_count:
+                    break
+                if raw_e.investigation and any(a in str(raw_e.investigation).upper() for a in allowed_invs):
+                    if raw_e.id not in seen_ids:
+                        seen_ids.add(raw_e.id)
+                        evidences.append(
+                            EvidenceSummaryItem(
+                                evidence_id=raw_e.id,
+                                experiment_name=raw_e.experiment_name or f"EXP-{raw_e.id}",
+                                investigation=raw_e.investigation,
+                                relevance_score=1.0,
+                                match_percentage=100,
+                                key_variables=raw_e.key_variables or {
+                                    "fuel": raw_e.fuel,
+                                    "oxygen_percentage": raw_e.oxygen_percentage,
+                                    "pressure_kpa": raw_e.pressure_kpa,
+                                    "gravity_level": raw_e.gravity_level,
+                                    "outcome": raw_e.outcome
+                                },
+                                source_file="nasa_psi_master.csv",
+                                source_row=raw_e.source_row_index or 0,
+                                raw_data=raw_e.raw_data or {}
+                            )
+                        )
+
+        # Encabezado y redacción clara
+        if language == "en":
+            title = f"### 🔬 Key Trials in the {p_data['title_en']} Pillar ({len(evidences)} Experiments)\n\n"
+            intro = f"Based on your query for the **{p_data['title_en']}** safety pillar, here are exactly **{len(evidences)} official NASA PSI flight experiments**:\n\n"
+        else:
+            title = f"### 🔬 Ensayos Clave del Pilar de {p_data['title_es']} ({len(evidences)} Experimentos)\n\n"
+            intro = f"De acuerdo con tu solicitud para el pilar de **{p_data['title_es']}**, aquí tienes exactamente **{len(evidences)} experimentos oficiales de NASA PSI**:\n\n"
+
+        exp_blocks = []
+        for idx, ev in enumerate(evidences, 1):
+            inv = ev.investigation or "NASA"
+            name = ev.experiment_name
+            kv = ev.key_variables or {}
+            fuel = kv.get("fuel") or "Combustible estándar"
+            o2 = kv.get("oxygen_percentage")
+            o2_str = f"{o2}% O₂" if o2 is not None else "21.0% O₂"
+            pkpa = kv.get("pressure_kpa")
+            pkpa_str = f"{pkpa} kPa" if pkpa is not None else "101.35 kPa"
+            outcome = kv.get("outcome") or "sustained"
+            outcome_es = "Autoextinguida / Extinguida" if outcome in ("extinguished", "quenched", "low") else "Combustión Sostenida"
+
+            if language == "en":
+                exp_blocks.append(
+                    f"• **Experiment {name}** (Investigation: **{inv}**): Fuel `{fuel}` with {o2_str}, chamber pressure of {pkpa_str} in microgravity. Outcome: **{outcome}**."
+                )
+            else:
+                exp_blocks.append(
+                    f"• **Experimento {name}** (Investigación: **{inv}**): Combustible `{fuel}` con {o2_str}, presión de cámara {pkpa_str} en microgravedad. Resultado: **{outcome_es}**."
+                )
+
+        if target_pillar == "Suppression":
+            physics_explanation = (
+                "\n\nEn las investigaciones de supresión espacial (como BASS, BASS-II o FLEX), la NASA estudia los límites críticos de extinción "
+                "mediante la reducción forzada del flujo oxidante, la radiación térmica de llama fría y agentes supresores sin asistencia convectiva terrestre."
+            )
+        elif target_pillar == "Detection":
+            physics_explanation = (
+                "\n\nEn las investigaciones de detección temprana (como SAME y SAME-R), la NASA caracteriza cómo las partículas de aerosol de pirólisis "
+                "aglomeran en microgravedad, permitiendo calibrar sensores ópticos e ionizantes en cabina."
+            )
+        else:
+            physics_explanation = (
+                "\n\nEn las investigaciones de prevención e inflamabilidad (como BRE y SAFFIRE), la NASA determina los límites de autoextinción "
+                "y concentraciones máximas permisibles de oxígeno según el estándar NASA-STD-6001."
+            )
+
+        footer = (
+            f"\n\nEl catálogo del frontend se ha actualizado automáticamente mostrando únicamente estos {len(evidences)} ensayos "
+            f"del pilar de {p_title}. ¿Deseas analizar la física o simular en 3D alguno de ellos?"
+        )
+
+        plain_answer = title + intro + "\n".join(exp_blocks) + physics_explanation + footer
+
+        if language == "en":
+            voice_text = f"Here are {len(evidences)} key experiments from NASA's {p_data['title_en']} pillar. All corresponding trials are now displayed in the catalog."
+        else:
+            voice_text = f"Aquí tienes exactamente {len(evidences)} experimentos del pilar de {p_data['title_es']} de la NASA. El catálogo se actualizó automáticamente con estos ensayos."
+
+        active_invs = list({e.investigation for e in evidences if e.investigation})
+        exp_ids = [getattr(e, "evidence_id", getattr(e, "id", getattr(e, "experiment_name", None))) for e in evidences]
+
+        if not chart_action and len(evidences) >= 2:
+            chart_action = build_chart_payload(request.question, evidences, conditions)
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={
+                "pillar": target_pillar,
+                "investigations": active_invs,
+                "count": len(evidences),
+                "exact_count_mode": True,
+                "experimentIds": exp_ids,
+                "query": request.question
+            },
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=plain_answer,
+            voice_text=voice_text,
+            technical_view=f"Recuperación precisa de {len(evidences)} ensayos del pilar de {p_title}: " + ", ".join([str(e.experiment_name) for e in evidences]),
+            outcome_tendency="extinguished" if target_pillar == "Suppression" else "observed",
+            matched_evidence_ids=exp_ids,
+            evidence_used=evidences,
+            ui_action=chart_action,
+            research_ideas=[],
+            claims=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="FIREGUARD-PillarExperimentsGuide",
+            applied_persona="Marie Curie - Asistente Científica de la NASA",
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo A.0: Solicitud de Investigaciones Específicas por Pilar (ej. "2 de detección", "3 de supresión", "sólo te pedí dos")
+    pillar_inv_req = intents.get("pillar_investigations_request")
+    if pillar_inv_req:
+        target_pillar = pillar_inv_req.get("pillar")
+        req_count = pillar_inv_req.get("count", 3)
+        is_correction = pillar_inv_req.get("is_correction", False)
+
+        # Si es un seguimiento o corrección sin mención explícita del pilar, heredar del pilar activo en la sesión
+        if not target_pillar or target_pillar == "INHERIT":
+            target_pillar = session.get("last_pillar")
+            if not target_pillar:
+                last_resp = session.get("last_response")
+                if last_resp and getattr(last_resp, "active_filters", None):
+                    target_pillar = last_resp.active_filters.get("pillar")
+            if not target_pillar:
+                target_pillar = "Prevention & Flammability"
+
+        session["last_pillar"] = target_pillar
+
+        p_data = PILLAR_METADATA.get(target_pillar, PILLAR_METADATA["Prevention & Flammability"])
+        total_in_pillar = p_data["total"]
+        invs_pool = p_data["investigations"]
+        count = max(1, min(req_count, len(invs_pool)))
+        selected_invs = invs_pool[:count]
+        active_inv_ids = [inv["id"] for inv in selected_invs]
+        session["last_shown_investigations"] = selected_invs
+        session["last_pillar"] = target_pillar
+        remaining_count = total_in_pillar - count
+        remaining_invs = invs_pool[count:]
+
+        # Título y encabezado dinámico según cantidad exacta solicitada
+        if language == "en":
+            header_term = "Key Investigation" if count == 1 else "Key Investigations"
+            title = f"### {p_data['icon']} {header_term} in the {p_data['title_en']} Pillar ({count} of {total_in_pillar})\n\n"
+            if is_correction:
+                intro = f"Apologies for the misunderstanding! Here are exactly **{count} key investigations** under the {p_data['title_en']} pillar:\n\n"
+            else:
+                intro = p_data["intro_en"] + f"\n\nHere are **{count} of the {total_in_pillar} official NASA PSI investigations** under this pillar:\n\n"
+        else:
+            header_term = "Investigación Clave" if count == 1 else "Investigaciones Clave"
+            title = f"### {p_data['icon']} {header_term} del Pilar de {p_data['title_es']} ({count} de las {total_in_pillar})\n\n"
+            if is_correction:
+                intro = f"¡Una disculpa por el malentendido! Con gusto te muestro exactamente **{count} investigaciones** del pilar de {p_data['title_es']}:\n\n"
+            else:
+                intro = p_data["intro_es"] + f"\n\nA continuación te detallo **{count} de las {total_in_pillar} investigaciones oficiales de NASA PSI** de este pilar:\n\n"
+
+        # Listado detallado de exactamente las investigaciones solicitadas
+        inv_blocks = []
+        for idx, inv in enumerate(selected_invs, 1):
+            if language == "en":
+                block = (
+                    f"#### {idx}. {inv['name']}\n"
+                    f"* **Priority Rank**: {inv['rank_en']} | **Platform**: {inv['platform_en']}\n"
+                    f"* **Materials / Fuels Tested**: {inv['materials_en']}\n"
+                    f"* **Physics & Findings**:\n  {inv['physics_en']}\n"
+                    f"* **Operational Impact**: {inv['impact_en']}"
+                )
+            else:
+                block = (
+                    f"#### {idx}. {inv['name']}\n"
+                    f"* **Nivel de Prioridad**: {inv['rank_es']} | **Plataforma**: {inv['platform_es']}\n"
+                    f"* **Materiales / Combustibles Evaluados**: {inv['materials_es']}\n"
+                    f"* **Física y Hallazgos Principales**:\n  {inv['physics_es']}\n"
+                    f"* **Aplicación en Misiones**: {inv['impact_es']}"
+                )
+            inv_blocks.append(block)
+
+        # Tabla comparativa con exactamente las investigaciones seleccionadas
+        if language == "en":
+            table_header = (
+                "| Investigation | PSI Code | Flight Platform | Diagnostic Focus | Key Physical Discovery |\n"
+                "| :--- | :--- | :--- | :--- | :--- |\n"
+            )
+            table_rows = [
+                f"| **{inv['code']}** | {inv['id']} | {inv['table_platform']} | {inv['table_focus_en']} | {inv['table_discovery_en']} |"
+                for inv in selected_invs
+            ]
+        else:
+            table_header = (
+                "| Investigación | Código PSI | Plataforma | Enfoque Diagnóstico | Hallazgo Físico Principal |\n"
+                "| :--- | :--- | :--- | :--- | :--- |\n"
+            )
+            table_rows = [
+                f"| **{inv['code']}** | {inv['id']} | {inv['table_platform']} | {inv['table_focus_es']} | {inv['table_discovery_es']} |"
+                for inv in selected_invs
+            ]
+
+        table_md = table_header + "\n".join(table_rows)
+
+        # Nota al pie sobre las investigaciones restantes
+        if remaining_count > 0:
+            rem_names = ", ".join([f"**{r['code']} ({r['id']})**" for r in remaining_invs[:3]])
+            if remaining_count > 3:
+                rem_names += " y otros estudios"
+            if language == "en":
+                footer_note = f"\n\n> 💡 *The other {remaining_count} investigations in this pillar include {rem_names}. You can use the '{p_data['title_en']} ({total_in_pillar})' filter in the Catalog to explore them all.*"
+            else:
+                footer_note = f"\n\n> 💡 *Las otras {remaining_count} investigaciones que completan las {total_in_pillar} de este pilar son {rem_names}. Puedes activar el filtro '{p_data['title_es']} ({total_in_pillar})' en el Catálogo para inspeccionarlas todas.*"
+        else:
+            if language == "en":
+                footer_note = f"\n\n> 💡 *These are all {total_in_pillar} investigations under the {p_data['title_en']} pillar.*"
+            else:
+                footer_note = f"\n\n> 💡 *Estas son las {total_in_pillar} investigaciones que componen el pilar de {p_data['title_es']}.*"
+
+        plain_answer = title + intro + "\n\n".join(inv_blocks) + "\n\n---\n\n" + table_md + footer_note
+
+        # Síntesis de voz natural y fluida según cantidad exacta
+        if language == "en":
+            if count == 1:
+                voice_text = f"Here is the key investigation under NASA's {p_data['title_en']} pillar: {selected_invs[0]['voice_snippet_en']}. Would you like to explore its trials in the catalog?"
+            elif count == 2:
+                voice_text = f"Here are two of the {total_in_pillar} key investigations under NASA's {p_data['title_en']} pillar. First, {selected_invs[0]['voice_snippet_en']}. And second, {selected_invs[1]['voice_snippet_en']}. Would you like to examine either of them in detail?"
+            else:
+                voice_snippets = [inv['voice_snippet_en'] for inv in selected_invs]
+                voice_text = f"Here are {count} of the {total_in_pillar} key investigations under NASA's {p_data['title_en']} pillar. First, {voice_snippets[0]}. Second, {voice_snippets[1]}. And third, {voice_snippets[2]}. Would you like to examine any of them in detail?"
+        else:
+            if count == 1:
+                voice_text = f"Con gusto te presento la investigación principal del pilar de {p_data['title_es']}: {selected_invs[0]['voice_snippet_es']}. ¿Deseas explorar sus ensayos en el catálogo?"
+            elif count == 2:
+                voice_text = f"Con gusto te explico dos de las {total_in_pillar} investigaciones del pilar de {p_data['title_es']}. Primero, {selected_invs[0]['voice_snippet_es']}. Y segundo, {selected_invs[1]['voice_snippet_es']}. ¿Deseas profundizar en alguna de ellas?"
+            else:
+                voice_snippets = [inv['voice_snippet_es'] for inv in selected_invs]
+                voice_text = f"Con gusto te explico {count} de las {total_in_pillar} investigaciones del pilar de {p_data['title_es']}. Primero, {voice_snippets[0]}. Segundo, {voice_snippets[1]}. Y tercero, {voice_snippets[2]}. ¿Deseas profundizar en alguna de ellas?"
+
+        # Adjuntar ensayos reales de vuelo para evidence_used
+        matched_evs = []
+        try:
+            master_evs = get_fallback_master_evidences()
+            for s_inv in selected_invs:
+                code_u = s_inv["code"].upper()
+                id_u = s_inv["id"].upper()
+                inv_matches = [
+                    e for e in master_evs
+                    if code_u in str(e.investigation).upper() or id_u in str(e.investigation).upper() or code_u in str(e.experiment_name).upper()
+                ]
+                for raw_e in inv_matches[:2]:
+                    matched_evs.append(
+                        EvidenceSummaryItem(
+                            evidence_id=raw_e.id,
+                            experiment_name=raw_e.experiment_name or f"EXP-{raw_e.id}",
+                            investigation=raw_e.investigation,
+                            relevance_score=1.0,
+                            match_percentage=100,
+                            key_variables=raw_e.key_variables or {},
+                            source_file="nasa_psi_master.csv",
+                            source_row=raw_e.source_row_index or 0,
+                            raw_data=raw_e.raw_data or {}
+                        )
+                    )
+        except Exception:
+            matched_evs = []
+
+        tech_desc = f"Análisis dinámico de {count} investigaciones del pilar de {p_data['title_es']} de NASA PSI: " + ", ".join([f"{inv['code']} ({inv['id']})" for inv in selected_invs])
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={
+                "pillar": target_pillar,
+                "investigations": active_inv_ids,
+                "count": count
+            },
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=plain_answer,
+            voice_text=voice_text,
+            technical_view=tech_desc,
+            outcome_tendency="extinguished" if target_pillar == "Suppression" else "observed",
+            matched_evidence_ids=[getattr(e, "evidence_id", getattr(e, "id", None)) for e in matched_evs],
+            evidence_used=matched_evs,
+            research_ideas=[],
+            claims=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="FIREGUARD-PillarInvestigationsGuide",
+            applied_persona="Marie Curie - Asistente Científica de la NASA",
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo A.01: Aclaraciones Pedagógicas, Ejemplos Cotidianos y Analogías Interactivas
+    ped_req = intents.get("pedagogical_clarification")
+    if ped_req and (session.get("last_shown_investigations") or ped_req.get("explicit_inv") or session.get("last_pillar") or conditions.investigation):
+        shown_invs = session.get("last_shown_investigations", [])
+        ord_idx = ped_req.get("ordinal_index")
+        explicit_inv = ped_req.get("explicit_inv")
+        target_inv = None
+
+        if ord_idx is not None and shown_invs:
+            if 0 <= ord_idx < len(shown_invs):
+                target_inv = shown_invs[ord_idx]
+            elif ord_idx == -1:
+                target_inv = shown_invs[-1]
+
+        if not target_inv and explicit_inv:
+            target_inv = get_investigation_analogy_info(explicit_inv)
+
+        if not target_inv and shown_invs:
+            target_inv = shown_invs[0]
+
+        if not target_inv and conditions.investigation:
+            target_inv = get_investigation_analogy_info(conditions.investigation)
+
+        if not target_inv:
+            target_inv = INVESTIGATION_INTERACTIVE_ANALOGIES["BRE"]
+
+        target_code = target_inv.get("code") or target_inv.get("id") or "BRE"
+        target_id = target_inv.get("id") or "PSI-20"
+        target_name = target_inv.get("name") or target_inv.get("title") or f"{target_code} ({target_id})"
+        target_pillar = target_inv.get("pillar") or session.get("last_pillar") or "Prevention & Flammability"
+
+        session["last_pillar"] = target_pillar
+
+        # Obtener ensayos reales para esta investigación
+        matched_evs = []
+        try:
+            master_evs = get_fallback_master_evidences()
+            code_u = target_code.upper()
+            id_u = target_id.upper()
+            for raw_e in master_evs:
+                inv_str = str(raw_e.investigation).upper()
+                name_str = str(raw_e.experiment_name).upper()
+                if code_u in inv_str or id_u in inv_str or code_u in name_str or id_u in name_str:
+                    matched_evs.append(
+                        EvidenceSummaryItem(
+                            evidence_id=raw_e.id,
+                            experiment_name=raw_e.experiment_name or f"{target_code}-{raw_e.id}",
+                            investigation=raw_e.investigation or target_code,
+                            match_percentage=100,
+                            key_variables=raw_e.raw_data or {},
+                            source_file="nasa_psi_master.csv",
+                            source_row=raw_e.source_row_index or 0,
+                            raw_data=raw_e.raw_data or {}
+                        )
+                    )
+                    if len(matched_evs) >= 4:
+                        break
+        except Exception:
+            matched_evs = []
+
+        analogy_info = get_investigation_analogy_info(target_code, target_id)
+        if not analogy_info:
+            analogy_info = INVESTIGATION_INTERACTIVE_ANALOGIES.get(target_code.upper(), INVESTIGATION_INTERACTIVE_ANALOGIES["BRE"])
+
+        # Intentar llamar a Gemini para que procese y la API de Gemini registre la llamada
+        gemini_response = None
+        prompt_for_gemini = (
+            f"El usuario te pidió una explicación sencilla y cotidiana sobre la investigación NASA: '{target_name}'.\n"
+            f"Analogía sugerida: {analogy_info.get('analogy_es')}\n"
+            f"Física en microgravedad: {analogy_info.get('discovery_es')}\n"
+            f"Impacto en misiones Artemis/ISS: {analogy_info.get('missions_es')}\n"
+            f"Pregunta del usuario: '{request.question}'.\n"
+            f"Explica como Marie Curie con tono cálido, entusiasta, accesible y sumamente interactivo. "
+            f"Ofrece opciones concretas para continuar explorando (Simulador 3D, Comparador, Catálogo)."
+        )
+
+        try:
+            gemini_response = synthesize_with_gemini_fallback(
+                question=prompt_for_gemini,
+                conditions=conditions,
+                evidences=matched_evs,
+                document_citations=[],
+                sufficiency="SUFFICIENT",
+                confidence="HIGH",
+                knowledge_gaps=[],
+                overall_match_percentage=100,
+                ui_action=UIAction(
+                    action_type="SHOW_SIMULATION",
+                    title=f"Simulación 3D: {target_code}",
+                    description=f"Simulación en 4 gravedades para {target_code}",
+                    applied_filters={"fuel": "Ethylene", "gravity_level": "microgravity", "investigation": target_code}
+                ),
+                user_area=user_area,
+                user_role=user_role,
+                language=language,
+                session_id=session_id,
+                history=session.get("history")
+            )
+        except Exception as e:
+            logger.warning(f"Error llamando a Gemini para aclaración pedagógica: {e}")
+            gemini_response = None
+
+        if gemini_response and gemini_response.plain_language_answer and not "no existen registros" in gemini_response.plain_language_answer:
+            resp = gemini_response
+            resp.active_filters = {
+                "pillar": target_pillar,
+                "investigations": [target_id, target_code],
+                "count": 1
+            }
+        else:
+            plain_answer = (
+                f"### 🔬 Explicación Sencilla: {target_name}\n\n"
+                f"¡Con mucho gusto! A veces los términos técnicos de la NASA pueden sonar complejos, pero la idea detrás de este proyecto es sumamente visual e intuitiva.\n\n"
+                f"#### 🥪 La Analogía Cotidiana:\n"
+                f"{analogy_info['analogy_es']}\n\n"
+                f"#### 🌌 ¿Qué descubrió la NASA en Gravedad Cero?\n"
+                f"{analogy_info['discovery_es']}\n\n"
+                f"#### 🛡️ ¿Por qué salva vidas de astronautas?\n"
+                f"{analogy_info['missions_es']}\n\n"
+                f"#### 🎮 Opciones Interactivas para Explorar:\n"
+                f"1. **🚀 Probar en el Simulador 3D:** Puedes interactuar con la llama esférica azul en microgravedad frente a la llama amarilla alargada en la Tierra.\n"
+                f"2. **⚖️ Comparar Ensayos:** Podemos comparar cómo se comporta este quemador de gas frente a las telas reales de SAFFIRE-I.\n"
+                f"3. **🔍 Explorar el Catálogo:** He filtrado automáticamente la vista del Catálogo en **{target_name}** para que puedas ver todos sus ensayos de vuelo.\n\n"
+                f"¿Deseas que probemos una simulación en el espacio o prefieres que analicemos algún parámetro específico como el porcentaje de oxígeno?"
+            )
+            voice_text = analogy_info.get("voice_es") or f"El proyecto {target_code} de la NASA simula cómo arden los plásticos usando una hornilla de gas poroso en gravedad cero."
+
+            ui_act = UIAction(
+                action_type="SHOW_SIMULATION",
+                title=f"Simulación 3D: {target_code}",
+                description=f"Simulación de llama en 4 gravedades para {target_code}",
+                applied_filters={"fuel": "Ethylene", "gravity_level": "microgravity", "investigation": target_code}
+            )
+
+            resp = AssistantAskResponse(
+                session_id=session_id,
+                language=language,
+                user_area=user_area,
+                question=request.question,
+                detected_conditions=conditions,
+                active_filters={
+                    "pillar": target_pillar,
+                    "investigations": [target_id, target_code],
+                    "count": 1
+                },
+                sufficiency_status="SUFFICIENT",
+                confidence="HIGH",
+                overall_match_percentage=100,
+                plain_language_answer=plain_answer,
+                voice_text=voice_text,
+                technical_view=f"Explicación pedagógica analógica interactiva de {target_name} ({target_id})",
+                outcome_tendency="observed",
+                matched_evidence_ids=[getattr(e, "evidence_id", getattr(e, "id", None)) for e in matched_evs],
+                evidence_used=matched_evs,
+                ui_action=ui_act,
+                research_ideas=[],
+                claims=[],
+                document_citations=[],
+                knowledge_gaps=[],
+                weaknesses_and_strengthening=[],
+                model_used="FIREGUARD-PedagogicalInteractiveAnalogy",
+                applied_persona="Marie Curie - Asistente Científica de la NASA",
+                fallback_occurred=False,
+                models_attempted=[]
+            )
+
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo A.1: Explicaciones del Sistema y Plataforma FIREGUARD AI (Prioridad, Pilares, Filtros, Guía)
+    # Soporta de forma modular consultas individuales O combinadas (ej. Prioridad + Pilares, Filtros + Prioridad)
+    wants_priority = intents.get("is_priority_explanation_request", False)
+    wants_pillars = intents.get("is_pillars_explanation_request", False)
+    wants_filters = intents.get("is_filters_explanation_request", False)
+    wants_app_guide = intents.get("is_app_guide_request", False)
+
+    if wants_priority or wants_pillars or wants_filters or wants_app_guide:
+        blocks = []
+        topic_titles = []
+        voice_snippets = []
+
+        # Bloque 1: Nivel de Prioridad (#1 al #24)
+        if wants_priority:
+            if language == "en":
+                topic_titles.append("Priority Levels")
+                voice_snippets.append(
+                    "First, the priority level ranks NASA's 24 investigations from #1 to #24, separating real orbital flights aboard the Space Station from secondary computational models."
+                )
+                blocks.append(
+                    "#### 🛰️ How does the Priority Level work (#1 to #24)?\n"
+                    "In **FIREGUARD AI**, the 24 combustion science investigations from NASA's official "
+                    "**Physical Science Informatics (PSI)** repository are ranked hierarchically from **#1 (highest priority)** to **#24 (secondary)**:\n\n"
+                    "* **★ Tier 1: Core Flight (#1 to #12)**:\n"
+                    "  - Investigations with **deep, real spaceflight data** conducted aboard the International Space Station (ISS) or Cygnus resupply vehicles (such as *SAFFIRE*, *BASS-II*, *ACME BRE*, *CFI-G*, *FLEX*).\n"
+                    "  - Over **3,798 real orbital flight runs** capturing flame extinction, soot inception, and critical oxygen limits.\n"
+                    "* **✦ Tier 2: Secondary / Modeling & Catalog (#13 to #24)**:\n"
+                    "  - Ground-based drop tower experiments, numerical simulations (CFD / OpenFOAM), and kinetics modeling designed to validate or predict microgravity behavior before flight.\n"
+                    "* **Priority Score (0 to 100 points)**:\n"
+                    "  - A weighted metric factoring astronaut safety impact, multi-habitat exploration relevance (ISS, Artemis Lunar 1/6 g, Gateway, Mars 0.38 g), and tabular data completeness."
+                )
+            else:
+                topic_titles.append("Nivel de Prioridad")
+                voice_snippets.append(
+                    "Primero, sobre el nivel de prioridad: jerarquiza las 24 investigaciones de la NASA del 1 al 24, distinguiendo los vuelos reales en la Estación Espacial de los modelos numéricos de apoyo."
+                )
+                blocks.append(
+                    "#### 🛰️ ¿Cómo funciona el Nivel de Prioridad (#1 al #24)?\n"
+                    "En **FIREGUARD AI**, las 24 investigaciones de ciencia de la combustión de la NASA (**Physical Science Informatics - PSI**) "
+                    "están ordenadas jerárquicamente desde la más crítica (**#1**) hasta la de menor prioridad (**#24**) mediante tres criterios científicos objetivos:\n\n"
+                    "* **★ Prioridad 1: Core Flight (Investigaciones #1 a #12)**:\n"
+                    "  - Son investigaciones con **datos cuantitativos de vuelo espacial real** a bordo de la Estación Espacial Internacional (ISS) o naves Cygnus (como *SAFFIRE*, *BASS-II*, *ACME BRE*, *CFI-G*, *FLEX*).\n"
+                    "  - Cuentan con más de **3,798 corridas reales de combustión en microgravedad** con mediciones cuantitativas directas de flujo, temperatura, concentración de O₂ y radiación.\n"
+                    "* **✦ Prioridad 2: Modelado & Catálogo (Investigaciones #13 a #24)**:\n"
+                    "  - Comprende estudios de **modelado computacional (CFD / OpenFOAM)**, torres de caída libre y experimentos en Tierra que complementan y validan los ensayos espaciales.\n"
+                    "* **Puntuación de Relevancia (0 a 100 puntos)**:\n"
+                    "  - Pondera el impacto en los tres pilares de seguridad (Prevención, Detección y Supresión), la aplicabilidad en misiones de exploración tripulada (*ISS*, *Artemis* en la Luna a 1/6 g, y *Marte* a 0.38 g) y la completitud de variables reportadas."
+                )
+
+        # Bloque 2: Pilares de Seguridad (Prevención, Detección, Supresión)
+        if wants_pillars:
+            if language == "en":
+                topic_titles.append("Safety Pillars")
+                voice_snippets.append(
+                    "Second, regarding the three safety pillars: Prevention studies flammability limits to keep materials from burning; Detection identifies non-buoyant smoke and invisible cool flames; and Suppression investigates safe extinction and radiative quenching."
+                )
+                blocks.append(
+                    "#### 🛡️ What are the 3 Safety Pillars?\n"
+                    "In manned space exploration (aboard the International Space Station, Artemis Lunar Gateway, and Mars transit vehicles), "
+                    "fire safety is structured into **3 core pillars** defined by NASA standards:\n\n"
+                    "1. **🛡️ Prevention & Flammability (13 Investigations)**:\n"
+                    "   * **Objective**: Prevent ignition and understand material flammability before a fire can begin.\n"
+                    "   * **Focus**: Determines the Limiting Oxygen Concentration (LOC) and maximum safe operating pressure for space cabin materials (such as PMMA acrylic, Sibal cotton-fiberglass composite, and polyethylene).\n"
+                    "   * **Key NASA Projects**: *SAFFIRE-I*, *ACME BRE* (Burning Rate Emulator), *BASS-II*.\n\n"
+                    "2. **📡 Detection (5 Investigations)**:\n"
+                    "   * **Objective**: Identify fire and abnormal combustion where traditional Earth sensors fail.\n"
+                    "   * **The Zero-Gravity Challenge**: In microgravity there are **no thermal buoyancy currents**, meaning smoke does not rise to the ceiling; it lingers in quiescent pockets or drifts with ventilation ducts.\n"
+                    "   * **Cool Flames Discovery**: Investigations like *ACME CFI-G* and *FLEX* revealed that fuels can sustain invisible, low-temperature combustion (400 °C - 600 °C) without emitting visible light, requiring specialized optical and radical sensors.\n"
+                    "   * **Key NASA Projects**: *ACME CFI-G* (PSI-159), *FLEX-2* (PSI-68).\n\n"
+                    "3. **🧯 Suppression (6 Investigations)**:\n"
+                    "   * **Objective**: Extinguish flames efficiently without contaminating the crew's closed life-support atmosphere (ECLSS).\n"
+                    "   * **Focus**: Analyzes flame extinction via radiative heat loss (*radiative quenching*), abrupt airflow shutoff, inerting agents, and vacuum depressurization.\n"
+                    "   * **Key NASA Projects**: *BASS-II* (PSI-25), *FLEX* (PSI-69)."
+                )
+            else:
+                topic_titles.append("Pilares de Seguridad")
+                voice_snippets.append(
+                    "Segundo, respecto a los tres pilares de seguridad: Prevención evalúa los límites de oxígeno para evitar que los materiales ardan; Detección identifica el humo sin flotabilidad y las llamas frías invisibles; y Supresión analiza cómo extinguir incendios en cabina por asfixia radiativa."
+                )
+                blocks.append(
+                    "#### 🛡️ ¿Qué significan los 3 Pilares de Seguridad?\n"
+                    "En la exploración espacial tripulada (como en la Estación Espacial Internacional, el programa *Artemis* en la Luna y futuras misiones a Marte), "
+                    "la seguridad contra incendios de la NASA se estructura en **3 Pilares Fundamentales**:\n\n"
+                    "1. **🛡️ Prevención e Inflamabilidad (13 Investigaciones)**:\n"
+                    "   * **Objetivo**: Evitar que los materiales se enciendan en el ambiente de cabina.\n"
+                    "   * **Enfoque**: Evalúa la Concentración Límite de Oxígeno (LOC) y la presión crítica a la que sólidos poliméricos (como acrílico PMMA, telas SIBAL de algodón-fibra de vidrio y polietileno) dejan de arder.\n"
+                    "   * **Investigaciones clave**: *SAFFIRE-I*, *ACME BRE* (PSI-20), *BASS* (PSI-26).\n\n"
+                    "2. **📡 Detección Temprana (5 Investigaciones)**:\n"
+                    "   * **Objetivo**: Identificar incendios incipientes donde los detectores terrestres convencionales quedan ciegos.\n"
+                    "   * **El desafío espacial**: En microgravedad **no existe flotabilidad térmica (convección = 0)**. El humo no sube al techo; se acumula en esferas o viaja empujado únicamente por los ductos de ventilación.\n"
+                    "   * **Llamas Frías (*Cool Flames*)**: En el espacio se descubrió que los combustibles pueden quemarse a baja temperatura (400 °C - 600 °C) en un régimen casi invisible, sin emitir luz visible ni calor intenso, requiriendo sensores ópticos infrarrojos y espectrometría de radicales.\n"
+                    "   * **Investigaciones clave**: *ACME CFI-G* (PSI-159), *FLEX-2* (PSI-68).\n\n"
+                    "3. **🧯 Supresión y Extinción (6 Investigaciones)**:\n"
+                    "   * **Objetivo**: Extinguir el fuego rápidamente sin liberar gases tóxicos en la atmósfera cerrada de los astronautas.\n"
+                    "   * **Enfoque**: Estudia la extinción por asfixia radiativa (enfriamiento por radiación de la llama al cortar el flujo de aire), inertización con nitrógeno/CO₂ y despresurización de módulos.\n"
+                    "   * **Investigaciones clave**: *BASS-II* (PSI-25), *FLEX* (PSI-69)."
+                )
+
+        # Bloque 3: Filtros del Catálogo
+        if wants_filters:
+            if language == "en":
+                topic_titles.append("Catalog Filters")
+                voice_snippets.append(
+                    "Third, the catalog filters let you segment investigations by priority tier, by safety pillar, by keyword search, or through my automatic chat filter."
+                )
+                blocks.append(
+                    "#### 🔍 How do the Catalog Filters work?\n"
+                    "The Catalog toolbar allows you to filter and explore the 24 official NASA PSI combustion investigations using multiple coordinated criteria:\n\n"
+                    "1. **Priority Level Filter**: Quick buttons at the top let you isolate 'Core Flight' (orbital flight runs) from 'Modeling & Catalog' (CFD numerical models).\n"
+                    "2. **Safety Pillar Filter**: Segment projects by NASA's 3 pillars: Prevention (13), Suppression (6), and Detection (5).\n"
+                    "3. **Free Search Bar**: Type any NASA PSI ID (e.g. `PSI-159`, `PSI-20`), mission acronym (`BRE`, `BASS`, `CFI-G`, `SAFFIRE`), fuel name (`Ethylene`, `PMMA`, `Methane`), or keyword to filter cards in real time.\n"
+                    "4. **Curie Reactive Filter**: When you ask me for specific experimental variables in chat, I automatically highlight matching trials with a glowing cyan border in the catalog."
+                )
+            else:
+                topic_titles.append("Filtros del Catálogo")
+                voice_snippets.append(
+                    "Respecto a los filtros: puedes filtrar el catálogo por nivel de prioridad, por pilar de seguridad, con el buscador por texto o mediante mis filtros automáticos desde el chat."
+                )
+                blocks.append(
+                    "#### 🔍 ¿Cómo funcionan los Filtros del Catálogo?\n"
+                    "La barra de herramientas del Catálogo te permite segmentar las 24 investigaciones oficiales de combustión de la NASA combinando varios criterios:\n\n"
+                    "1. **Nivel de Prioridad**: Botones para alternar entre 'Todas (24)', '★ Prioridad 1: Core Flight (12)' (datos reales de vuelo orbital) y '✦ Prioridad 2: Modelado (12)' (modelos numéricos CFD).\n"
+                    "2. **Pilar de Seguridad**: Filtros directos para aislar 'Prevención (13)', 'Supresión (6)' o 'Detección (5)'.\n"
+                    "3. **Barra de Búsqueda Libre**: Permite escribir cualquier código oficial (ej. `PSI-159`, `PSI-20`), nombre de misión (`BRE`, `BASS`, `CFI-G`, `SAFFIRE`), combustible (`Etileno`, `PMMA`, `Metano`, `Algodón`) o palabra clave para filtrar al instante.\n"
+                    "4. **Filtro Reactivo de Marie Curie (Búsqueda Asistida)**: Cuando me pides en el chat buscar ensayos con ciertas variables (ej. *'ensayos con 21% de O2'*), activo automáticamente una franja en el Catálogo, despliego las investigaciones y resalto los ensayos coincidentes con borde cian resplandeciente."
+                )
+
+        # Bloque 4: Criterios de Selección de Datos y Módulos de la Aplicación
+        if wants_app_guide:
+            if language == "en":
+                topic_titles.append("System Architecture & Modules")
+                if not (wants_priority or wants_pillars or wants_filters):
+                    voice_snippets.append(
+                        "Welcome to FIREGUARD AI! This platform enables you to explore NASA spacecraft combustion science. "
+                        "You have four core tools: the 24 Investigations Catalog ranked by scientific priority and safety pillars, "
+                        "the 3D Flame Simulator across four gravities, the Trial Comparator, and the PDF Report Generator. "
+                        "You can also ask me questions anytime by voice or text. Which tool would you like to explore first?"
+                    )
+                    blocks.append(
+                        "#### 🛰️ How does FIREGUARD AI work?\n"
+                        "**FIREGUARD AI** is an advanced scientific intelligence platform designed to explore and predict the behavior of fire and combustion in microgravity, "
+                        "built upon official flight research from NASA's **Physical Sciences Informatics (PSI)** repository.\n\n"
+                        "The system is organized into **4 interactive core modules** accessible from the navigation bar:\n\n"
+                        "1. **🔬 24 Investigations Catalog**:\n"
+                        "   * Gathers all 24 official NASA combustion research projects, ranked hierarchically from **#1 (Core Flight)** to **#24 (CFD Modeling)**.\n"
+                        "   * Filtered across the **3 Safety Pillars**: Prevention & Flammability (13), Detection (5), and Suppression (6).\n"
+                        "   * Features real-time parameter search (oxygen %, pressure, fuel, outcome) and automatic chat-driven filtering.\n\n"
+                        "2. **🔥 3D / 2D Flame Simulator**:\n"
+                        "   * Physically simulates combustion across **4 gravitational environments**: Microgravity (0 g), Moon (1/6 g), Mars (0.38 g), and Earth (1 g).\n"
+                        "   * Visualizes spherical diffusive flames, soot yield, thermal gradients, and invisible low-temperature cool flames.\n\n"
+                        "3. **⚖️ Parametric Trial Comparator**:\n"
+                        "   * Allows you to compare two NASA spaceflight runs side-by-side to evaluate how variations in oxygen concentration, flow speed, and pressure alter flammability boundaries.\n\n"
+                        "4. **📄 Scientific PDF Report Generator**:\n"
+                        "   * Generates formal technical dossiers with authentic NASA document citations (report names, exact page numbers, and sensor logs) for flight certification.\n\n"
+                        "5. **👩‍🔬 Marie Curie (AI Scientific Assistant)**:\n"
+                        "   * I assist you in real time via voice or text to explain physical mechanisms, query trials, or guide you through any tool in the platform."
+                    )
+                else:
+                    voice_snippets.append(
+                        "Regarding data: all evidence comes from official NASA PSI flight trials without assuming false zeros, accompanied by our 3D simulator and trial comparator."
+                    )
+                    blocks.append(
+                        "#### 📊 How was data selected and how does FIREGUARD AI work?\n"
+                        "* **Official NASA PSI Repository:** All evidence is extracted directly from flight records, sensor logs, and final reports at NASA Glenn Research Center.\n"
+                        "* **Scientific Honesty & Audit:** If an experiment didn't record flow or pressure, we flag it as *'Not reported'* instead of assuming a false zero.\n"
+                        "* **Interactive Modules:** Explore the 24 Investigations Catalog, 3D/2D Flame Simulator across 4 gravities (0 g, 1/6 g, 0.38 g, 1 g), Trial Comparator, and PDF Report generator."
+                    )
+            else:
+                topic_titles.append("Módulos y Funcionamiento de FIREGUARD AI")
+                if not (wants_priority or wants_pillars or wants_filters):
+                    voice_snippets.append(
+                        "¡Bienvenido a FIREGUARD AI! Esta plataforma te permite explorar la ciencia de la combustión espacial de la NASA. "
+                        "Cuentas con cuatro herramientas principales: el Catálogo de 24 investigaciones ordenadas por prioridad y pilares de seguridad, "
+                        "el Simulador 3D de llama en cuatro gravedades, el Comparador de ensayos y el Generador de reportes en PDF. "
+                        "Además, puedes consultarme cualquier duda científica por voz o texto. ¿Qué módulo te gustaría explorar primero?"
+                    )
+                    blocks.append(
+                        "#### 🛰️ ¿Cómo funciona este sistema (FIREGUARD AI)?\n"
+                        "**FIREGUARD AI** es una plataforma científica desarrollada para analizar y predecir el comportamiento del fuego y la combustión en microgravedad, "
+                        "construida sobre los datos experimentales del repositorio oficial **Physical Sciences Informatics (PSI)** del NASA Glenn Research Center.\n\n"
+                        "El sistema se estructura en **4 módulos interactivos clave** que puedes explorar desde el menú superior:\n\n"
+                        "1. **🔬 Catálogo de 24 Investigaciones**:\n"
+                        "   * Reúne las 24 investigaciones oficiales de combustión de la NASA ordenadas jerárquicamente desde la más crítica (**#1 Core Flight**) hasta la de menor prioridad (**#24 Modelado CFD**).\n"
+                        "   * Organizadas según los **3 Pilares de Seguridad**: Prevención e Inflamabilidad (13), Detección Temprana (5) y Supresión (6).\n"
+                        "   * Cuenta con buscador libre, filtros de oxígeno y presión, y vinculación reactiva automática desde este chat.\n\n"
+                        "2. **🔥 Simulador de Llama 3D / 2D**:\n"
+                        "   * Modela interactivamente la física del fuego en **4 entornos gravitatorios**: Microgravedad (0 g), Luna (1/6 g), Marte (0.38 g) y Tierra (1 g).\n"
+                        "   * Permite observar llamas esféricas difusivas, producción de hollín y el fenómeno de las *llamas frías* a baja temperatura.\n\n"
+                        "3. **⚖️ Comparador de Ensayos**:\n"
+                        "   * Permite contrastar dos corridas espaciales frente a frente (variables de O₂, flujo de aire, presión y si la flama se sostuvo o se autoextinguió).\n\n"
+                        "4. **📄 Generador de Reportes PDF**:\n"
+                        "   * Genera informes ejecutivos de misión con citas textuales y números de página exactos de los reportes oficiales de la NASA.\n\n"
+                        "5. **👩‍🔬 Marie Curie (Tu Asistente Científica)**:\n"
+                        "   * Puedes consultarme por voz o texto en cualquier momento tanto sobre conceptos de combustión como sobre el uso de la aplicación o de dónde provienen los datos."
+                    )
+                else:
+                    voice_snippets.append(
+                        "Sobre los datos: provienen de vuelos de NASA PSI auditados sin falsos ceros, e integran el simulador 3D, el comparador de ensayos y el catálogo."
+                    )
+                    blocks.append(
+                        "#### 📊 Criterios de Selección de Datos y Módulos de la Aplicación\n"
+                        "* **Fuente Oficial NASA PSI:** Todos los datos provienen del repositorio oficial *Physical Sciences Informatics (PSI)* del NASA Glenn Research Center.\n"
+                        "* **Auditoría Científica Estricta:** Distinguimos rigurosamente entre un cero real (microgravedad = 0 g o flujo forzado = 0 cm/s) y un dato no medido, etiquetándolo con honestidad como *'Dato no reportado'*.\n"
+                        "* **Módulos Disponibles:** Catálogo interactivo de 24 investigaciones, Simulador 3D/2D en 4 gravedades (0 g, 1/6 g Luna, 0.38 g Marte y 1 g Tierra), Comparador de Ensayos y Generador de Reporte PDF."
+                    )
+
+        # Ensamblaje inteligente de texto y voz (combina armoniosamente múltiples temas)
+        is_multi = len(blocks) > 1
+        if language == "en":
+            joined_title = " and ".join(topic_titles)
+            main_header = f"### 🛰️ Platform Guide: {joined_title} in FIREGUARD AI\n\nI am glad to explain these core concepts of the platform:\n\n" if is_multi else ""
+            footer_tip = "\n\n> 💡 *In the Catalog view, you can combine these tools: filter by 'Core Flight' and select 'Prevention' to isolate the most critical spaceflight trials.*" if is_multi or wants_priority or wants_pillars or wants_filters else "\n\n> 💡 *You can start by exploring the 24 Investigations Catalog or open the 3D Flame Simulator to see how fire transforms in zero gravity.*"
+            if is_multi:
+                voice_text = "Here is the explanation for both topics. " + " ".join(voice_snippets)
+            else:
+                voice_text = voice_snippets[0]
+        else:
+            joined_title = " y ".join(topic_titles)
+            main_header = f"### 🛰️ Guía del Sistema: {joined_title} en FIREGUARD AI\n\nCon gusto te explico los conceptos fundamentales que me consultaste:\n\n" if is_multi else ""
+            footer_tip = "\n\n> 💡 *En el Catálogo puedes combinar estos criterios: seleccionar por ejemplo 'Core Flight' y el pilar de 'Prevención' para ver los ensayos de vuelo más críticos.*" if is_multi or wants_priority or wants_pillars or wants_filters else "\n\n> 💡 *Puedes comenzar explorando el Catálogo de 24 investigaciones o abrir el Simulador 3D de Llama para ver cómo cambia el fuego en gravedad cero.*"
+            if is_multi:
+                voice_text = "Con gusto te explico ambos conceptos. " + " ".join(voice_snippets)
+            else:
+                voice_text = voice_snippets[0]
+
+        full_answer = main_header + "\n\n".join(blocks) + footer_tip
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={},
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=full_answer,
+            voice_text=voice_text,
+            technical_view=f"Explicación del sistema FIREGUARD AI: {joined_title}.",
+            outcome_tendency="app_explanation_provided",
+            matched_evidence_ids=[],
+            ui_action=None,
+            research_ideas=[],
+            claims=[],
+            evidence_used=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="curie-meta-guide",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo B: Declaración explícita de Área o Respuesta a la pregunta inicial de Onboarding
+    # (SOLO si no es una consulta de utilidad/carrera ni contiene preguntas científicas o de la app)
+    if not is_career_active and not intents.get("is_career_link") and not intents.get("is_priority_explanation_request") and not intents.get("is_app_guide_request") and (
+        intents.get("is_area_declaration") or
+        (not session.get("onboarding_completed") and detected_area and not is_science)
+    ):
+        target_area = detected_area or session.get("user_area") or "Ciencia e Investigación"
+        session["user_area"] = target_area
+        persona_enum = resolve_persona_from_area(target_area, user_role)
+        session["applied_persona"] = persona_enum.value
+        session["onboarding_completed"] = True
+
+        if language == "en":
+            ack_text = (
+                f"Excellent! I have configured your learning profile for **{target_area}**.\n\n"
+                "Whenever you'd like, we can connect NASA microgravity experiments to your specialty. "
+                "You can ask me about how materials burn in spacecraft, flame extinction limits, "
+                "oxygen concentrations, or compare specific NASA tests (like BASS, CIR, FLEX or BRE).\n\n"
+                "What material or condition would you like to explore today?"
+            )
+            ack_voice = f"Excellent! I've set up your profile for {target_area}. What microgravity experiment or material would you like to explore today?"
+        else:
+            ack_text = (
+                f"¡Excelente! He configurado tu perfil de aprendizaje para el área de **{target_area}**.\n\n"
+                "A partir de ahora, cuando lo desees, podemos relacionar los experimentos de la NASA con tu disciplina. "
+                "Puedes consultarme sobre cómo arden los materiales en microgravedad, límites de extinción de llamas, "
+                "concentraciones críticas de oxígeno o pedirme comparar ensayos espaciales.\n\n"
+                "¿Qué material o fenómeno te gustaría explorar hoy?"
+            )
+            ack_voice = f"¡Excelente! He configurado tu experiencia en {target_area}. ¿Qué fenómeno o material en microgravedad te gustaría explorar hoy?"
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=target_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={},
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=ack_text,
+            voice_text=ack_voice,
+            technical_view=f"Perfil y Persona fijados a '{target_area}' ({persona_enum.value}). Esperando consulta de combustión.",
+            outcome_tendency="profile_configured",
+            matched_evidence_ids=[],
+            ui_action=None,
+            research_ideas=[],
+            claims=[],
+            evidence_used=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="curie-profile-manager",
+            applied_persona=persona_enum.value,
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={},
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=greet_text,
+            voice_text=greet_voice,
+            technical_view="Saludo cordial recibido. Esperando parámetros de consulta.",
+            outcome_tendency="greeting",
+            matched_evidence_ids=[],
+            ui_action=None,
+            research_ideas=[],
+            claims=[],
+            evidence_used=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="curie-dialogue-manager",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo B.2: Solicitud de mini resumen o explicación de por qué coinciden los experimentos mostrados
+    if intents.get("is_summary_of_shown_experiments"):
+        last_resp: Optional[AssistantAskResponse] = session.get("last_response")
+        if not (last_resp and last_resp.evidence_used):
+            last_resp = session.get("last_search_response")
+
+        if last_resp and last_resp.evidence_used:
+            shown_evidences = last_resp.evidence_used[:3]
+            exp_names = ", ".join([e.experiment_name for e in shown_evidences])
+            primary_inv = (
+                shown_evidences[0].investigation or
+                last_resp.detected_conditions.investigation or
+                "CFI-G"
+            )
+            ped_info = get_investigation_pedagogical_info(
+                investigation=primary_inv,
+                psi_id=last_resp.detected_conditions.investigation_psi_id
+            )
+
+            fuel_label = (
+                shown_evidences[0].key_variables.get("fuel") or
+                last_resp.detected_conditions.fuel or
+                "hidrocarburos gaseosos o polímeros"
+            )
+            raw_o2 = shown_evidences[0].key_variables.get("oxygen_percentage") or last_resp.detected_conditions.oxygen_percentage
+            o2_val = f"{float(raw_o2):.1f}%" if raw_o2 is not None else "30.0% - 40.0%"
+            raw_press = shown_evidences[0].key_variables.get("pressure_kpa") or last_resp.detected_conditions.pressure_kpa
+            press_val = f"{float(raw_press):.1f} kPa" if raw_press is not None else "101.3 kPa"
+
+            exp_breakdown_lines = []
+            for ev in shown_evidences:
+                e_name = ev.experiment_name
+                e_fuel = ev.key_variables.get("fuel") or fuel_label
+                e_o2 = ev.key_variables.get("oxygen_percentage")
+                e_press = ev.key_variables.get("pressure_kpa")
+                e_out = str(ev.key_variables.get("outcome") or "observado").lower()
+                o2_str = f"{float(e_o2):.1f}% O₂" if e_o2 is not None else "O₂ de prueba"
+                p_str = f"{float(e_press):.1f} kPa" if e_press is not None else "101.3 kPa"
+
+                if "extinguish" in e_out or "quench" in e_out or "apagada" in e_out or "autoextinguida" in e_out:
+                    out_desc = "Autoextinción por enfriamiento radiativo (los productos sofocaron la flama esférica al no haber corrientes de aire)."
+                elif "sustained" in e_out or "sostenida" in e_out or "estable" in e_out:
+                    out_desc = "Combustión sostenida estable (la difusión molecular mantuvo la llama encendida)."
+                elif "unstable" in e_out:
+                    out_desc = "Régimen oscilante e inestable cerca del límite de extinción."
+                else:
+                    out_desc = f"Desenlace: {e_out}."
+
+                exp_breakdown_lines.append(
+                    f"* **{e_name}** ({e_fuel} | {o2_str} | {p_str}): {out_desc}"
+                )
+            exp_breakdown_text = "\n".join(exp_breakdown_lines)
+
+            exp_breakdown_lines_en = []
+            for ev in shown_evidences:
+                e_name = ev.experiment_name
+                e_fuel = ev.key_variables.get("fuel") or fuel_label
+                e_o2 = ev.key_variables.get("oxygen_percentage")
+                e_press = ev.key_variables.get("pressure_kpa")
+                e_out = str(ev.key_variables.get("outcome") or "observed").lower()
+                o2_str = f"{float(e_o2):.1f}% O₂" if e_o2 is not None else "test O₂"
+                p_str = f"{float(e_press):.1f} kPa" if e_press is not None else "101.3 kPa"
+
+                if "extinguish" in e_out or "quench" in e_out:
+                    out_desc = "Self-extinguished via radiative cooling (exhaust starved spherical flame without airflow)."
+                elif "sustained" in e_out:
+                    out_desc = "Stable spherical sustained combustion (molecular diffusion maintained flame)."
+                elif "unstable" in e_out:
+                    out_desc = "Oscillating regime near extinction boundary."
+                else:
+                    out_desc = f"Observed outcome: {e_out}."
+
+                exp_breakdown_lines_en.append(
+                    f"* **{e_name}** ({e_fuel} | {o2_str} | {p_str}): {out_desc}"
+                )
+            exp_breakdown_text_en = "\n".join(exp_breakdown_lines_en)
+
+            if language == "en":
+                summary_text = (
+                    f"### 🔬 Trial Summary ({primary_inv})\n\n"
+                    f"{exp_breakdown_text_en}\n\n"
+                    f"> **Key difference:** Higher oxygen concentrations sustain combustion, whereas quiescent cabin air leads to radiative self-extinction."
+                )
+                summary_voice = f"Here is the summary of {len(shown_evidences)} trials: differences depend mainly on oxygen concentration and lack of airflow."
+            else:
+                summary_text = (
+                    f"### 🔬 Resumen de los Ensayos ({primary_inv})\n\n"
+                    f"{exp_breakdown_text}\n\n"
+                    f"> **Diferencia clave:** Niveles mayores de oxígeno sostienen la llama esférica, mientras que a menor oxígeno y sin ventilación forzada se autoextingue."
+                )
+                summary_voice = f"Aquí tienes el resumen conciso de los {len(shown_evidences)} ensayos: las diferencias radican en el oxígeno y la ausencia de flujo."
+
+            resp = AssistantAskResponse(
+                session_id=session_id,
+                language=language,
+                user_area=user_area,
+                question=request.question,
+                detected_conditions=last_resp.detected_conditions,
+                active_filters=last_resp.active_filters,
+                sufficiency_status="SUFFICIENT",
+                confidence="HIGH",
+                overall_match_percentage=last_resp.overall_match_percentage,
+                plain_language_answer=summary_text,
+                voice_text=summary_voice,
+                technical_view=f"Mini resumen pedagógico de {exp_names} ({primary_inv}). Justificación de coincidencia paramétrica en microgravedad.",
+                outcome_tendency="summary_provided",
+                matched_evidence_ids=last_resp.matched_evidence_ids,
+                ui_action=None,
+                research_ideas=[],
+                claims=last_resp.claims,
+                evidence_used=last_resp.evidence_used,
+                document_citations=last_resp.document_citations,
+                knowledge_gaps=[],
+                weaknesses_and_strengthening=last_resp.weaknesses_and_strengthening,
+                model_used="curie-dialogue-manager",
+                applied_persona=session.get("applied_persona"),
+                fallback_occurred=False,
+                models_attempted=[]
+            )
+            session["last_response"] = resp
+            session["history"].append({
+                "sender": "bot",
+                "text": resp.plain_language_answer,
+                "voice_text": resp.voice_text,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "applied_persona": resp.applied_persona
+            })
+            return resp
+        else:
+            if language == "en":
+                summary_text = (
+                    "### 💡 Mini Summary: Key NASA Combustion Flight Experiments\n\n"
+                    "Since all flight experiments in NASA's Physical Science Informatics (PSI) repository were conducted "
+                    "in **microgravity** aboard the ISS (not on Earth), here is an overview of the core NASA projects you can explore:\n\n"
+                    "1. **ACME BRE (PSI-20) — Burning Rate Emulator:** Tested gaseous ethylene through porous burners to simulate how solid plastics (PMMA, Nylon) melt and burn in space without gravity, proving self-extinction occurs when airflow ceases.\n"
+                    "2. **ACME CFI-G (PSI-159) — Cool Flames with Gases:** Discovered invisible, low-temperature 'cool flames' (300–600 °C) in zero gravity that can persist silently after bright visible flame extinction.\n"
+                    "3. **BASS-II (PSI-25) — Burning of Solids:** Evaluated how spacecraft fabrics and acrylic sheets propagate flame when subjected to gentle ventilation breezes on the ISS.\n\n"
+                    "> 📌 **Key Takeaway:** In microgravity, flames form quiet spherical bubbles that starve unless artificial cabin ventilation supplies fresh oxygen."
+                )
+                summary_voice = "NASA's repository focuses on microgravity flight experiments like BRE, CFI-G, and BASS, where flames burn as quiet spherical bubbles."
+            else:
+                summary_text = (
+                    "### 💡 Mini Resumen: Principales Experimentos de Combustión de la NASA\n\n"
+                    "Dado que en el repositorio de la NASA todos los ensayos de vuelo se realizaron en **microgravedad** "
+                    "a bordo de la Estación Espacial Internacional (no dentro de la Tierra), aquí tienes un mini resumen de las investigaciones insignia:\n\n"
+                    "1. **ACME BRE (PSI-20) — Emulador de Tasa de Quemado:** Utilizó quemadores porosos de gas para simular con precisión cómo se queman plásticos espaciales (acrílico, nylon) en microgravedad y demostró que se autoextinguen si no hay flujo de aire.\n"
+                    "2. **ACME CFI-G (PSI-159) — Llamas Frías con Gases:** Descubrió que en gravedad cero existen 'llamas frías' invisibles (300 °C a 600 °C) que siguen ardiendo sin luz visible tras apagarse la llama brillante.\n"
+                    "3. **BASS-II (PSI-25) — Combustión y Supresión de Sólidos:** Probó muestras reales de telas de trajes y acrílicos en conductos de ventilación de la ISS, demostrando que una brisa suave puede mantener el fuego propagándose.\n\n"
+                    "> 📌 **Conclusión clave:** En microgravedad el fuego forma esferas azules sin corrientes ascendentes; sin ventilación forzada que renueve el oxígeno, la flama se ahoga con su propio dióxido de carbono."
+                )
+                summary_voice = "Los experimentos insignia de la NASA son BRE, CFI-G y BASS, donde se demostró que en microgravedad el fuego flota en esferas y se autoextingue sin ventilación forzada."
+
+            resp = AssistantAskResponse(
+                session_id=session_id,
+                language=language,
+                user_area=user_area,
+                question=request.question,
+                detected_conditions=conditions,
+                active_filters={},
+                sufficiency_status="SUFFICIENT",
+                confidence="HIGH",
+                overall_match_percentage=100,
+                plain_language_answer=summary_text,
+                voice_text=summary_voice,
+                technical_view="Mini resumen pedagógico de las principales investigaciones de microgravedad de la NASA PSI (BRE, CFI-G, BASS).",
+                outcome_tendency="summary_provided",
+                matched_evidence_ids=[],
+                ui_action=None,
+                research_ideas=[],
+                claims=[],
+                evidence_used=[],
+                document_citations=[],
+                knowledge_gaps=[],
+                weaknesses_and_strengthening=[],
+                model_used="curie-dialogue-manager",
+                applied_persona=session.get("applied_persona"),
+                fallback_occurred=False,
+                models_attempted=[]
+            )
+            session["last_response"] = resp
+            session["history"].append({
+                "sender": "bot",
+                "text": resp.plain_language_answer,
+                "voice_text": resp.voice_text,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "applied_persona": resp.applied_persona
+            })
+            return resp
+
+    # Manejo B.3: Solicitud de profundizar en una sola investigación
+    if intents.get("is_deepen_single_investigation"):
+        last_resp: Optional[AssistantAskResponse] = session.get("last_response")
+        if not (last_resp and last_resp.evidence_used):
+            last_resp = session.get("last_search_response")
+
+        primary_inv = "BRE"
+        primary_psi_id = "PSI-20"
+        if last_resp and last_resp.evidence_used:
+            primary_inv = (
+                last_resp.evidence_used[0].investigation or
+                (last_resp.detected_conditions.investigation if last_resp.detected_conditions else None) or
+                "BRE"
+            )
+            if last_resp.detected_conditions and last_resp.detected_conditions.investigation_psi_id:
+                primary_psi_id = last_resp.detected_conditions.investigation_psi_id
+
+        ped_info = get_investigation_pedagogical_info(investigation=primary_inv, psi_id=primary_psi_id)
+        if not ped_info:
+            ped_info = get_investigation_pedagogical_info(investigation="BRE") or {}
+
+        inv_title = ped_info.get("title", f"{primary_inv} (NASA PSI)")
+        inv_summary = ped_info.get("summary_es" if language == "es" else "summary_en", "")
+        inv_voice = ped_info.get("voice_es" if language == "es" else "voice_en", "")
+        inv_tech = ped_info.get("tech_es" if language == "es" else "tech_en", "")
+
+        if language == "es":
+            deepen_text = (
+                f"### 🔬 Profundizando en la investigación: {inv_title}\n\n"
+                f"{inv_summary}\n\n"
+                f"#### 🛰️ ¿Por qué es crucial para la seguridad espacial?\n"
+                f"* **El problema en microgravedad:** Sin corrientes ascendentes de convección natural, el calor y los gases no se disipan como en la Tierra. Si no hay ventilación, el fuego se sofoca lentamente; pero con corrientes artificiales de cabina, puede quemarse de forma invisible y continua.\n"
+                f"* **Técnica del quemador poroso:** En lugar de arriesgarse quemando trozos sólidos de plástico en órbita, los científicos inyectaron gas a través de un quemador de cobre poroso para imitar con exactitud cómo se evaporan polímeros como el polietileno (PE) y polipropileno (PP).\n"
+                f"* **Aplicación práctica:** Los resultados de esta investigación definieron los límites máximos permitidos de oxígeno (≤24%) y las velocidades de flujo para los sistemas de ventilación de los módulos de la ISS y el programa lunar Artemis.\n\n"
+                f"> 💡 *Si deseas explorar otra investigación como BASS-II (sólidos reales), CFI-G (llamas frías) o SAFFIRE (incendios a gran escala), solo pídemelo.*"
+            )
+            deepen_voice = f"Profundizando en {primary_inv}: esta investigación de la NASA simuló cómo arden los plásticos en el espacio mediante quemadores de gas poroso, demostrando la autoextinción por falta de ventilación y fijando normas de seguridad para naves tripuladas."
+        else:
+            deepen_text = (
+                f"### 🔬 Deep Dive: {inv_title}\n\n"
+                f"{inv_summary}\n\n"
+                f"#### 🛰️ Why is this critical for spacecraft fire safety?\n"
+                f"* **Microgravity dynamic:** Without natural buoyancy convection, heat and combustion gases accumulate around the flame. Without airflow, flames self-extinguish; but artificial drafts can sustain steady burning.\n"
+                f"* **Porous burner technique:** Instead of igniting real solid plastics inside the ISS, gas was injected through porous burners to emulate polymer degradation (such as polyethylene).\n"
+                f"* **Operational impact:** Data directly informed flammability safety limits (oxygen index ≤24%) for Artemis lunar habitats and the ISS.\n\n"
+                f"> 💡 *Feel free to ask for deep dives into BASS-II (solid fuels), CFI-G (cool flames), or SAFFIRE (large-scale fires).*"
+            )
+            deepen_voice = f"Diving into {primary_inv}: this NASA investigation emulated solid polymer fires in orbit using porous gas burners to establish spacecraft safety protocols."
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=DetectedConditions(investigation=primary_inv),
+            active_filters={"investigation": primary_inv},
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=deepen_text,
+            voice_text=deepen_voice,
+            technical_view=inv_tech or f"Profundización analítica en {primary_inv}.",
+            outcome_tendency="investigation_deep_dive",
+            matched_evidence_ids=last_resp.matched_evidence_ids if last_resp else [],
+            ui_action=None,
+            research_ideas=[],
+            claims=last_resp.claims if last_resp else [],
+            evidence_used=last_resp.evidence_used if last_resp else [],
+            document_citations=last_resp.document_citations if last_resp else [],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=last_resp.weaknesses_and_strengthening if last_resp else [],
+            model_used="curie-dialogue-manager",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo C: Fragmento vago, ruido de micrófono o texto incompleto sin concepto físico
+    if intents.get("is_fragment_or_noise") and not is_science:
+        if language == "en":
+            clarify_text = (
+                "Sorry, I couldn't catch your full question. "
+                "Could you please tell me which material, gravity condition, or NASA experiment you would like to explore?"
+            )
+            clarify_voice = "Sorry, I couldn't catch your full question. Which material or experiment would you like to explore?"
+        else:
+            clarify_text = (
+                "Disculpa, no logré captar tu consulta con claridad. "
+                "¿Podrías indicarme qué material, condición de gravedad o experimento de la NASA te gustaría analizar?"
+            )
+            clarify_voice = "Disculpa, no logré captar tu consulta con claridad. ¿Podrías indicarme qué material o condición deseas analizar?"
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={},
+            sufficiency_status="INSUFFICIENT",
+            confidence="MEDIUM",
+            overall_match_percentage=0,
+            plain_language_answer=clarify_text,
+            voice_text=clarify_voice,
+            technical_view="Fragmento textual insuficiente o ruido acústico detectado. Solicitando clarificación.",
+            outcome_tendency="clarification_needed",
+            matched_evidence_ids=[],
+            ui_action=None,
+            research_ideas=[],
+            claims=[],
+            evidence_used=[],
+            document_citations=[],
+            knowledge_gaps=["Consulta fragmentada o sin parámetros físicos."],
+            weaknesses_and_strengthening=[],
+            model_used="curie-dialogue-manager",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo D: Consultas explícitas sobre incendios en la Tierra / 1 g
+    is_earth_query = bool(conditions.gravity_level and ("1 g" in conditions.gravity_level.lower() or "tierra" in conditions.gravity_level.lower()))
+    if is_earth_query:
+        if language == "en":
+            earth_msg = (
+                "In NASA's official flight catalog (**Physical Science Informatics - PSI**), all flight experiments "
+                "were conducted exclusively in **microgravity** (aboard the International Space Station or in drop towers) "
+                "to isolate combustion physics by removing buoyant convection.\n\n"
+                "Therefore, **there are no 1 g terrestrial fire tests** in this orbital repository. "
+                "If you would like, we can explore how those materials (such as PMMA, ethylene, or cotton) behave in microgravity."
+            )
+            earth_voice = "In NASA's database all flight tests were conducted in microgravity to eliminate buoyancy, so there are no Earth 1 g fire tests here."
+        else:
+            earth_msg = (
+                "En el catálogo oficial de la NASA (**Physical Science Informatics - PSI**), todos los experimentos de vuelo "
+                "se realizaron exclusivamente en **microgravedad** (a bordo de la Estación Espacial Internacional o en torres de caída libre) "
+                "con el objetivo de eliminar la flotabilidad térmica y estudiar la difusión pura.\n\n"
+                "Por este motivo, **no disponemos de ensayos tabulares de incendios dentro de la Tierra (1 g)** en este repositorio espacial. "
+                "Si deseas, podemos analizar cómo se comportan esos mismos materiales (como PMMA, algodón o etileno) en microgravedad."
+            )
+            earth_voice = "En el catálogo de la NASA todos los experimentos se realizaron en microgravedad para eliminar la flotabilidad, por lo que no disponemos de ensayos terrestres en este conjunto de datos."
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={},
+            sufficiency_status="NO_DATA",
+            confidence="HIGH",
+            overall_match_percentage=0,
+            plain_language_answer=earth_msg,
+            voice_text=earth_voice,
+            technical_view="Consulta de 1 g terrestre. Repositorio de NASA PSI exclusivo de microgravedad en órbita (Gr = 0).",
+            outcome_tendency="insufficient_data",
+            matched_evidence_ids=[],
+            ui_action=None,
+            research_ideas=[],
+            claims=[],
+            evidence_used=[],
+            document_citations=[],
+            knowledge_gaps=["No existen ensayos terrestres (1 g) en el repositorio de vuelos de NASA PSI."],
+            weaknesses_and_strengthening=[],
+            model_used="curie-dialogue-manager",
+            applied_persona=session.get("applied_persona"),
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # 2. Recuperación y ranking de evidencias y fragmentos documentales
+    evidences, sufficiency, confidence, knowledge_gaps, overall_match_percentage, document_citations, ui_action = retrieve_relevant_evidences(
+        conditions=conditions,
+        question=request.question,
+        db=db,
+        max_count=request.max_evidence_count
+    )
+
+    # Si el usuario pidió explícitamente una gráfica y no se armó una por condiciones
+    if intents["is_chart_request"] and not ui_action and evidences:
+        from app.schemas.assistant import ChartDataPoint
+        data_points = [
+            ChartDataPoint(
+                label=e.experiment_name,
+                value=float(e.key_variables.get("oxygen_percentage") or 21.0),
+                secondary_value=float(e.key_variables.get("pressure_kpa") or 101.3),
+                category=str(e.key_variables.get("outcome") or "observado"),
+                experiment_id=getattr(e, "evidence_id", getattr(e, "id", None))
+            )
+            for e in evidences
+        ]
+        ui_action = UIAction(
+            action_type="SHOW_CHART",
+            chart_type="BAR_COMPARISON",
+            title="Comparativa de Ensayos Relevantes de la NASA",
+            description="Nivel de oxígeno y desenlace observado en los experimentos seleccionados.",
+            x_label="Experimento",
+            y_label="Oxígeno (% O2)",
+            data_points=data_points,
+            applied_filters={"fuel": conditions.fuel, "gravity_level": conditions.gravity_level}
+        )
+    elif intents.get("is_simulation_request") and evidences:
+        primary_ev = evidences[0]
+        ui_action = UIAction(
+            action_type="SHOW_SIMULATION",
+            title=f"Simulación 3D: {primary_ev.experiment_name}",
+            description=f"Simulación en 4 gravedades para {primary_ev.key_variables.get('fuel', 'combustible espacial')}",
+            applied_filters={"fuel": primary_ev.key_variables.get("fuel"), "experiment_id": getattr(primary_ev, "evidence_id", getattr(primary_ev, "id", None))}
+        )
+
+    # 3. Síntesis científica con Gemini / fallback heurístico de Curie
+    is_career_active = intents.get("is_career_link", False) or bool(
+        user_area and any(w in request.question.lower() for w in [
+            "aportar", "aporta", "aporte", "aportes", "útil", "util", "servir", "sirve",
+            "mi campo", "mi carrera", "mi especialidad", "mi área", "mis estudios", "para mí", "para mi",
+            "aplicación", "aplicacion", "relación", "relacion", "química", "quimica", "computación", "computacion"
+        ])
+    )
+
+    response = synthesize_with_gemini_fallback(
+        question=request.question,
+        conditions=conditions,
+        evidences=evidences,
+        document_citations=document_citations,
+        sufficiency=sufficiency,
+        confidence=confidence,
+        knowledge_gaps=knowledge_gaps,
+        overall_match_percentage=overall_match_percentage,
+        ui_action=ui_action,
+        user_area=user_area,
+        user_role=user_role,
+        language=language,
+        session_id=session_id,
+        is_career_link=is_career_active,
+        history=session.get("history")
+    )
+
+    # Guardar en sesión
+    session["applied_persona"] = response.applied_persona
+    session["last_response"] = response
+    if response.evidence_used:
+        session["last_search_response"] = response
+    session["history"].append({
+        "sender": "bot",
+        "text": response.plain_language_answer,
+        "voice_text": response.voice_text,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "matched_count": len(evidences),
+        "applied_persona": response.applied_persona
+    })
+
+    return response

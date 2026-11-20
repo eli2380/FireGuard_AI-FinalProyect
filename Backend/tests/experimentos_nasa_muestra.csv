@@ -1,0 +1,9 @@
+investigation,experiment_name,fuel,oxygen_percentage,pressure_kpa,flow_velocity_cms,gravity_level,outcome,burn_rate,sensor_notes
+BRE,BRE-01,Methane,21.0,101.3,2.0,Microgravity,sustained,12.4,Llama esférica azulada de metano estable con bajo flujo
+BRE,BRE-02,Methane,18.0,98.5,1.5,Microgravity,sustained,10.1,Llama tenue de metano con bajo oxidante en microgravedad
+BRE,BRE-03,Methane,15.0,95.0,0.5,Microgravity,extinguished,4.2,Autoextinción por acumulación de hollín y CO2
+FLEX,FLEX-01,Heptane,21.0,101.3,4.0,Microgravity,sustained,15.8,Combustión de gota de heptano en caída libre
+FLEX,FLEX-02,Heptane,16.5,90.0,1.0,Microgravity,extinguished,3.1,Extinción radiactiva en gota de heptano
+BASS,BASS-01,Wax,25.0,101.3,8.0,1/6 g,unstable,8.5,Combustión de combustible sólido en gravedad lunar
+BASS,BASS-02,Wax,30.0,105.0,12.0,1/6 g,sustained,14.2,Llama sostenida en gravedad lunar con flujo forzado
+ACME,ACME-01,Methane,21.0,101.3,0.0,Microgravity,unstable,7.8,Ensayos de llama esférica sin flujo externo

@@ -1,0 +1,1696 @@
+{
+  "metadata": {
+    "title": "FireGuard Curie-X - Space Exploration Habitat Investigation Rankings",
+    "version": "1.0.0",
+    "scoring_method": "Multi-Criteria Decision Analysis (Pillar + Material + Pressure/O2 + Flight Evidence)"
+  },
+  "habitats": {
+    "moon_base_artemis": {
+      "habitat_info": {
+        "name": "Lunar Surface Base (Artemis Base Camp)",
+        "oxygen_pct": 34.0,
+        "pressure_kpa": 56.0,
+        "gravity": "1/6 g",
+        "primary_pillar": "Prevention & Flammability",
+        "critical_materials": [
+          "Solid",
+          "Gas",
+          "Solid, Liquid"
+        ],
+        "description": "High oxygen concentration (34%) to minimize EVA pre-breathe times. Elevated flammability hazard for plastics and clothing."
+      },
+      "top_investigations": [
+        {
+          "rank": 1,
+          "id": "PSI-159",
+          "name": "Advanced Combustion via Microgravity Experiments / Cool Flames Investigation with Gases(ACME CFI-G)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Critical high-oxygen data: ACME CFI-G investigated gas diffusion flames with spherical burners in elevated oxygen environments up to 85% O2.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-159](https://psi.nasa.gov/physci/repo/data/investigations/PSI-159)"
+        },
+        {
+          "rank": 2,
+          "id": "PSI-98",
+          "name": "Spacecraft Fire Safety Experiment-I(SAFFIRE-I)",
+          "relevance_score": 98.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-98](https://psi.nasa.gov/physci/repo/data/investigations/PSI-98)"
+        },
+        {
+          "rank": 3,
+          "id": "PSI-20",
+          "name": "Advanced Combustion via Microgravity Experiments - Burning Rate Emulator(ACME BRE)",
+          "relevance_score": 90.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Essential for Lunar Surface Base (Artemis Base Camp): ACME BRE tested porous burners emulating solid plastics in 26.5% and 34% O2 Artemis exploration atmospheres.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-20](https://psi.nasa.gov/physci/repo/data/investigations/PSI-20)"
+        },
+        {
+          "rank": 4,
+          "id": "PSI-25",
+          "name": "Burning and Suppression of Solids - II(BASS-II)",
+          "relevance_score": 83.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-25](https://psi.nasa.gov/physci/repo/data/investigations/PSI-25)"
+        },
+        {
+          "rank": 5,
+          "id": "PSI-26",
+          "name": "Burning and Suppression of Solids(BASS)",
+          "relevance_score": 83.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-26](https://psi.nasa.gov/physci/repo/data/investigations/PSI-26)"
+        }
+      ],
+      "full_ranking": [
+        {
+          "rank": 1,
+          "id": "PSI-159",
+          "name": "Advanced Combustion via Microgravity Experiments / Cool Flames Investigation with Gases(ACME CFI-G)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Critical high-oxygen data: ACME CFI-G investigated gas diffusion flames with spherical burners in elevated oxygen environments up to 85% O2.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-159](https://psi.nasa.gov/physci/repo/data/investigations/PSI-159)"
+        },
+        {
+          "rank": 2,
+          "id": "PSI-98",
+          "name": "Spacecraft Fire Safety Experiment-I(SAFFIRE-I)",
+          "relevance_score": 98.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-98](https://psi.nasa.gov/physci/repo/data/investigations/PSI-98)"
+        },
+        {
+          "rank": 3,
+          "id": "PSI-20",
+          "name": "Advanced Combustion via Microgravity Experiments - Burning Rate Emulator(ACME BRE)",
+          "relevance_score": 90.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Essential for Lunar Surface Base (Artemis Base Camp): ACME BRE tested porous burners emulating solid plastics in 26.5% and 34% O2 Artemis exploration atmospheres.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-20](https://psi.nasa.gov/physci/repo/data/investigations/PSI-20)"
+        },
+        {
+          "rank": 4,
+          "id": "PSI-25",
+          "name": "Burning and Suppression of Solids - II(BASS-II)",
+          "relevance_score": 83.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-25](https://psi.nasa.gov/physci/repo/data/investigations/PSI-25)"
+        },
+        {
+          "rank": 5,
+          "id": "PSI-26",
+          "name": "Burning and Suppression of Solids(BASS)",
+          "relevance_score": 83.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-26](https://psi.nasa.gov/physci/repo/data/investigations/PSI-26)"
+        },
+        {
+          "rank": 6,
+          "id": "PSI-39",
+          "name": "Cool Flames Investigation(CFI)",
+          "relevance_score": 80.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Liquid, Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Lunar Surface Base (Artemis Base Camp).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-39](https://psi.nasa.gov/physci/repo/data/investigations/PSI-39)"
+        },
+        {
+          "rank": 7,
+          "id": "PSI-106",
+          "name": "Structure and Liftoff In Combustion Experiment(SLICE)",
+          "relevance_score": 80.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Lunar Surface Base (Artemis Base Camp).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-106](https://psi.nasa.gov/physci/repo/data/investigations/PSI-106)"
+        },
+        {
+          "rank": 8,
+          "id": "PSI-23",
+          "name": "Advanced Combustion via Microgravity Experiments-Structure and Response of Spherical Diffusion Flames(ACME s-Flame)",
+          "relevance_score": 80.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Lunar Surface Base (Artemis Base Camp).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-23](https://psi.nasa.gov/physci/repo/data/investigations/PSI-23)"
+        },
+        {
+          "rank": 9,
+          "id": "PSI-99",
+          "name": "Spacecraft Fire Experiment-II(SAFFIRE-II)",
+          "relevance_score": 78.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-99](https://psi.nasa.gov/physci/repo/data/investigations/PSI-99)"
+        },
+        {
+          "rank": 10,
+          "id": "PSI-100",
+          "name": "Spacecraft Fire Experiment-III(SAFFIRE-III)",
+          "relevance_score": 78.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-100](https://psi.nasa.gov/physci/repo/data/investigations/PSI-100)"
+        },
+        {
+          "rank": 11,
+          "id": "PSI-22",
+          "name": "Advanced Combustion via Microgravity Experiments Electric-Field Effects on Laminar Diffusion Flames(ACME E-FIELD Flames)",
+          "relevance_score": 78.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Electrostatic control: E-FIELD demonstrated ionic wind flame deflection and partial-gravity buoyancy emulation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-22](https://psi.nasa.gov/physci/repo/data/investigations/PSI-22)"
+        },
+        {
+          "rank": 12,
+          "id": "PSI-68",
+          "name": "Flame Extinguishment Experiment - 2(FLEX-2)",
+          "relevance_score": 73.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Atmospheric suppression limits: FLEX / FLEX-2 identified extinction diameters and cooling flame behavior under CO2 / N2 dilution.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-68](https://psi.nasa.gov/physci/repo/data/investigations/PSI-68)"
+        },
+        {
+          "rank": 13,
+          "id": "PSI-69",
+          "name": "Flame Extinguishment Experiment(FLEX)",
+          "relevance_score": 73.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Liquid, Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Atmospheric suppression limits: FLEX / FLEX-2 identified extinction diameters and cooling flame behavior under CO2 / N2 dilution.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-69](https://psi.nasa.gov/physci/repo/data/investigations/PSI-69)"
+        },
+        {
+          "rank": 14,
+          "id": "PSI-10",
+          "name": "Advanced Combustion via Microgravity Experiments / Flame Design(ACME/Flame Design)",
+          "relevance_score": 70.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Lunar Surface Base (Artemis Base Camp).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-10](https://psi.nasa.gov/physci/repo/data/investigations/PSI-10)"
+        },
+        {
+          "rank": 15,
+          "id": "PSI-62",
+          "name": "Concurrent Flame Spread Modeling using Flamelet Generated Manifolds in Microgravity with Comparison to BASS Experiments using Two-Color Tomography",
+          "relevance_score": 70.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Lunar Surface Base (Artemis Base Camp).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-62](https://psi.nasa.gov/physci/repo/data/investigations/PSI-62)"
+        },
+        {
+          "rank": 16,
+          "id": "PSI-60",
+          "name": "Computational and Experimental Analysis of SPICE Data Sets",
+          "relevance_score": 70.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Lunar Surface Base (Artemis Base Camp).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-60](https://psi.nasa.gov/physci/repo/data/investigations/PSI-60)"
+        },
+        {
+          "rank": 17,
+          "id": "PSI-21",
+          "name": "Advanced Combustion via Microgravity Experiments / Coflow Laminar Diffusion Flame(ACME CLD Flame)",
+          "relevance_score": 70.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Lunar Surface Base (Artemis Base Camp).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-21](https://psi.nasa.gov/physci/repo/data/investigations/PSI-21)"
+        },
+        {
+          "rank": 18,
+          "id": "PSI-101",
+          "name": "Smoke Aerosol Measurement Experiment-Reflight(SAME-R)",
+          "relevance_score": 63.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Solid, Liquid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Crucial for early warning: SAME / SAME-R measured particle size distributions from overheated Kapton/Teflon wires before open flames appear.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-101](https://psi.nasa.gov/physci/repo/data/investigations/PSI-101)"
+        },
+        {
+          "rank": 19,
+          "id": "PSI-142",
+          "name": "Quantitative Studies of Cool Flame Transitions at Radiation / Stretch Extinction Using Counterflow Flames",
+          "relevance_score": 55.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Suppression modeling and empirical data for Lunar Surface Base (Artemis Base Camp).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-142](https://psi.nasa.gov/physci/repo/data/investigations/PSI-142)"
+        },
+        {
+          "rank": 20,
+          "id": "PSI-107",
+          "name": "Smoke Point In Co-flow Experiment(SPICE)",
+          "relevance_score": 55.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Detection modeling and empirical data for Lunar Surface Base (Artemis Base Camp).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-107](https://psi.nasa.gov/physci/repo/data/investigations/PSI-107)"
+        },
+        {
+          "rank": 21,
+          "id": "PSI-117",
+          "name": "Effect of External Thermo-Convective Perturbation on Cool Flame Dynamics: A Multidimensional Multi-Physics CFD Analysis",
+          "relevance_score": 50.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Liquid",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Suppression modeling and empirical data for Lunar Surface Base (Artemis Base Camp).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-117](https://psi.nasa.gov/physci/repo/data/investigations/PSI-117)"
+        },
+        {
+          "rank": 22,
+          "id": "PSI-102",
+          "name": "Smoke and Aerosol Measurement Experiment(SAME)",
+          "relevance_score": 48.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Liquid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Crucial for early warning: SAME / SAME-R measured particle size distributions from overheated Kapton/Teflon wires before open flames appear.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-102](https://psi.nasa.gov/physci/repo/data/investigations/PSI-102)"
+        },
+        {
+          "rank": 23,
+          "id": "PSI-115",
+          "name": "Utilization of the Smoke Aerosol Measurement Experiment Data for Advanced Modeling and Simulation of Smoke Generation in Micro-Gravity",
+          "relevance_score": 45.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Detection modeling and empirical data for Lunar Surface Base (Artemis Base Camp).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-115](https://psi.nasa.gov/physci/repo/data/investigations/PSI-115)"
+        },
+        {
+          "rank": 24,
+          "id": "PSI-47",
+          "name": "Dust and Aerosol Measurement Feasibility Test / Dust and Aerosol Measurement Feasibility Test-2(DAFT / DAFT-2)",
+          "relevance_score": 45.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Sensor reliability: DAFT / DAFT-2 evaluated dust interference to prevent false fire alarms in planetary habitat air filters.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-47](https://psi.nasa.gov/physci/repo/data/investigations/PSI-47)"
+        }
+      ]
+    },
+    "pressurized_rover": {
+      "habitat_info": {
+        "name": "Pressurized Exploration Rover",
+        "oxygen_pct": 30.0,
+        "pressure_kpa": 70.3,
+        "gravity": "1/6 g",
+        "primary_pillar": "Prevention & Flammability",
+        "critical_materials": [
+          "Solid",
+          "Solid, Liquid"
+        ],
+        "description": "Confined habitable volume with active environmental life support (ECLSS) and forced ventilation ducts."
+      },
+      "top_investigations": [
+        {
+          "rank": 1,
+          "id": "PSI-98",
+          "name": "Spacecraft Fire Safety Experiment-I(SAFFIRE-I)",
+          "relevance_score": 98.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-98](https://psi.nasa.gov/physci/repo/data/investigations/PSI-98)"
+        },
+        {
+          "rank": 2,
+          "id": "PSI-20",
+          "name": "Advanced Combustion via Microgravity Experiments - Burning Rate Emulator(ACME BRE)",
+          "relevance_score": 90.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Essential for Pressurized Exploration Rover: ACME BRE tested porous burners emulating solid plastics in 26.5% and 34% O2 Artemis exploration atmospheres.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-20](https://psi.nasa.gov/physci/repo/data/investigations/PSI-20)"
+        },
+        {
+          "rank": 3,
+          "id": "PSI-159",
+          "name": "Advanced Combustion via Microgravity Experiments / Cool Flames Investigation with Gases(ACME CFI-G)",
+          "relevance_score": 85.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Critical high-oxygen data: ACME CFI-G investigated gas diffusion flames with spherical burners in elevated oxygen environments up to 85% O2.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-159](https://psi.nasa.gov/physci/repo/data/investigations/PSI-159)"
+        },
+        {
+          "rank": 4,
+          "id": "PSI-25",
+          "name": "Burning and Suppression of Solids - II(BASS-II)",
+          "relevance_score": 83.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-25](https://psi.nasa.gov/physci/repo/data/investigations/PSI-25)"
+        },
+        {
+          "rank": 5,
+          "id": "PSI-26",
+          "name": "Burning and Suppression of Solids(BASS)",
+          "relevance_score": 83.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-26](https://psi.nasa.gov/physci/repo/data/investigations/PSI-26)"
+        }
+      ],
+      "full_ranking": [
+        {
+          "rank": 1,
+          "id": "PSI-98",
+          "name": "Spacecraft Fire Safety Experiment-I(SAFFIRE-I)",
+          "relevance_score": 98.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-98](https://psi.nasa.gov/physci/repo/data/investigations/PSI-98)"
+        },
+        {
+          "rank": 2,
+          "id": "PSI-20",
+          "name": "Advanced Combustion via Microgravity Experiments - Burning Rate Emulator(ACME BRE)",
+          "relevance_score": 90.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Essential for Pressurized Exploration Rover: ACME BRE tested porous burners emulating solid plastics in 26.5% and 34% O2 Artemis exploration atmospheres.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-20](https://psi.nasa.gov/physci/repo/data/investigations/PSI-20)"
+        },
+        {
+          "rank": 3,
+          "id": "PSI-159",
+          "name": "Advanced Combustion via Microgravity Experiments / Cool Flames Investigation with Gases(ACME CFI-G)",
+          "relevance_score": 85.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Critical high-oxygen data: ACME CFI-G investigated gas diffusion flames with spherical burners in elevated oxygen environments up to 85% O2.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-159](https://psi.nasa.gov/physci/repo/data/investigations/PSI-159)"
+        },
+        {
+          "rank": 4,
+          "id": "PSI-25",
+          "name": "Burning and Suppression of Solids - II(BASS-II)",
+          "relevance_score": 83.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-25](https://psi.nasa.gov/physci/repo/data/investigations/PSI-25)"
+        },
+        {
+          "rank": 5,
+          "id": "PSI-26",
+          "name": "Burning and Suppression of Solids(BASS)",
+          "relevance_score": 83.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-26](https://psi.nasa.gov/physci/repo/data/investigations/PSI-26)"
+        },
+        {
+          "rank": 6,
+          "id": "PSI-99",
+          "name": "Spacecraft Fire Experiment-II(SAFFIRE-II)",
+          "relevance_score": 78.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-99](https://psi.nasa.gov/physci/repo/data/investigations/PSI-99)"
+        },
+        {
+          "rank": 7,
+          "id": "PSI-100",
+          "name": "Spacecraft Fire Experiment-III(SAFFIRE-III)",
+          "relevance_score": 78.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-100](https://psi.nasa.gov/physci/repo/data/investigations/PSI-100)"
+        },
+        {
+          "rank": 8,
+          "id": "PSI-22",
+          "name": "Advanced Combustion via Microgravity Experiments Electric-Field Effects on Laminar Diffusion Flames(ACME E-FIELD Flames)",
+          "relevance_score": 78.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Electrostatic control: E-FIELD demonstrated ionic wind flame deflection and partial-gravity buoyancy emulation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-22](https://psi.nasa.gov/physci/repo/data/investigations/PSI-22)"
+        },
+        {
+          "rank": 9,
+          "id": "PSI-10",
+          "name": "Advanced Combustion via Microgravity Experiments / Flame Design(ACME/Flame Design)",
+          "relevance_score": 70.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Pressurized Exploration Rover.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-10](https://psi.nasa.gov/physci/repo/data/investigations/PSI-10)"
+        },
+        {
+          "rank": 10,
+          "id": "PSI-62",
+          "name": "Concurrent Flame Spread Modeling using Flamelet Generated Manifolds in Microgravity with Comparison to BASS Experiments using Two-Color Tomography",
+          "relevance_score": 70.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Pressurized Exploration Rover.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-62](https://psi.nasa.gov/physci/repo/data/investigations/PSI-62)"
+        },
+        {
+          "rank": 11,
+          "id": "PSI-60",
+          "name": "Computational and Experimental Analysis of SPICE Data Sets",
+          "relevance_score": 70.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Pressurized Exploration Rover.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-60](https://psi.nasa.gov/physci/repo/data/investigations/PSI-60)"
+        },
+        {
+          "rank": 12,
+          "id": "PSI-21",
+          "name": "Advanced Combustion via Microgravity Experiments / Coflow Laminar Diffusion Flame(ACME CLD Flame)",
+          "relevance_score": 70.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Pressurized Exploration Rover.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-21](https://psi.nasa.gov/physci/repo/data/investigations/PSI-21)"
+        },
+        {
+          "rank": 13,
+          "id": "PSI-39",
+          "name": "Cool Flames Investigation(CFI)",
+          "relevance_score": 65.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Liquid, Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Pressurized Exploration Rover.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-39](https://psi.nasa.gov/physci/repo/data/investigations/PSI-39)"
+        },
+        {
+          "rank": 14,
+          "id": "PSI-106",
+          "name": "Structure and Liftoff In Combustion Experiment(SLICE)",
+          "relevance_score": 65.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Pressurized Exploration Rover.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-106](https://psi.nasa.gov/physci/repo/data/investigations/PSI-106)"
+        },
+        {
+          "rank": 15,
+          "id": "PSI-23",
+          "name": "Advanced Combustion via Microgravity Experiments-Structure and Response of Spherical Diffusion Flames(ACME s-Flame)",
+          "relevance_score": 65.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Pressurized Exploration Rover.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-23](https://psi.nasa.gov/physci/repo/data/investigations/PSI-23)"
+        },
+        {
+          "rank": 16,
+          "id": "PSI-101",
+          "name": "Smoke Aerosol Measurement Experiment-Reflight(SAME-R)",
+          "relevance_score": 63.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Solid, Liquid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Crucial for early warning: SAME / SAME-R measured particle size distributions from overheated Kapton/Teflon wires before open flames appear.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-101](https://psi.nasa.gov/physci/repo/data/investigations/PSI-101)"
+        },
+        {
+          "rank": 17,
+          "id": "PSI-68",
+          "name": "Flame Extinguishment Experiment - 2(FLEX-2)",
+          "relevance_score": 58.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Atmospheric suppression limits: FLEX / FLEX-2 identified extinction diameters and cooling flame behavior under CO2 / N2 dilution.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-68](https://psi.nasa.gov/physci/repo/data/investigations/PSI-68)"
+        },
+        {
+          "rank": 18,
+          "id": "PSI-69",
+          "name": "Flame Extinguishment Experiment(FLEX)",
+          "relevance_score": 58.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Liquid, Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Atmospheric suppression limits: FLEX / FLEX-2 identified extinction diameters and cooling flame behavior under CO2 / N2 dilution.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-69](https://psi.nasa.gov/physci/repo/data/investigations/PSI-69)"
+        },
+        {
+          "rank": 19,
+          "id": "PSI-142",
+          "name": "Quantitative Studies of Cool Flame Transitions at Radiation / Stretch Extinction Using Counterflow Flames",
+          "relevance_score": 55.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Suppression modeling and empirical data for Pressurized Exploration Rover.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-142](https://psi.nasa.gov/physci/repo/data/investigations/PSI-142)"
+        },
+        {
+          "rank": 20,
+          "id": "PSI-117",
+          "name": "Effect of External Thermo-Convective Perturbation on Cool Flame Dynamics: A Multidimensional Multi-Physics CFD Analysis",
+          "relevance_score": 50.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Liquid",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Suppression modeling and empirical data for Pressurized Exploration Rover.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-117](https://psi.nasa.gov/physci/repo/data/investigations/PSI-117)"
+        },
+        {
+          "rank": 21,
+          "id": "PSI-102",
+          "name": "Smoke and Aerosol Measurement Experiment(SAME)",
+          "relevance_score": 48.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Liquid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Crucial for early warning: SAME / SAME-R measured particle size distributions from overheated Kapton/Teflon wires before open flames appear.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-102](https://psi.nasa.gov/physci/repo/data/investigations/PSI-102)"
+        },
+        {
+          "rank": 22,
+          "id": "PSI-115",
+          "name": "Utilization of the Smoke Aerosol Measurement Experiment Data for Advanced Modeling and Simulation of Smoke Generation in Micro-Gravity",
+          "relevance_score": 45.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Detection modeling and empirical data for Pressurized Exploration Rover.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-115](https://psi.nasa.gov/physci/repo/data/investigations/PSI-115)"
+        },
+        {
+          "rank": 23,
+          "id": "PSI-47",
+          "name": "Dust and Aerosol Measurement Feasibility Test / Dust and Aerosol Measurement Feasibility Test-2(DAFT / DAFT-2)",
+          "relevance_score": 45.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Sensor reliability: DAFT / DAFT-2 evaluated dust interference to prevent false fire alarms in planetary habitat air filters.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-47](https://psi.nasa.gov/physci/repo/data/investigations/PSI-47)"
+        },
+        {
+          "rank": 24,
+          "id": "PSI-107",
+          "name": "Smoke Point In Co-flow Experiment(SPICE)",
+          "relevance_score": 40.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Detection modeling and empirical data for Pressurized Exploration Rover.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-107](https://psi.nasa.gov/physci/repo/data/investigations/PSI-107)"
+        }
+      ]
+    },
+    "space_station_gateway": {
+      "habitat_info": {
+        "name": "Space Station / Transit Habitat (ISS / Lunar Gateway)",
+        "oxygen_pct": 21.0,
+        "pressure_kpa": 101.3,
+        "gravity": "Microgravity",
+        "primary_pillar": "All Pillars",
+        "critical_materials": [
+          "Solid",
+          "Liquid",
+          "Gas"
+        ],
+        "description": "Standard sea-level atmospheric composition in permanent free-fall (microgravity). Absence of buoyant convection."
+      },
+      "top_investigations": [
+        {
+          "rank": 1,
+          "id": "PSI-98",
+          "name": "Spacecraft Fire Safety Experiment-I(SAFFIRE-I)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-98](https://psi.nasa.gov/physci/repo/data/investigations/PSI-98)"
+        },
+        {
+          "rank": 2,
+          "id": "PSI-25",
+          "name": "Burning and Suppression of Solids - II(BASS-II)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-25](https://psi.nasa.gov/physci/repo/data/investigations/PSI-25)"
+        },
+        {
+          "rank": 3,
+          "id": "PSI-68",
+          "name": "Flame Extinguishment Experiment - 2(FLEX-2)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Atmospheric suppression limits: FLEX / FLEX-2 identified extinction diameters and cooling flame behavior under CO2 / N2 dilution.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-68](https://psi.nasa.gov/physci/repo/data/investigations/PSI-68)"
+        },
+        {
+          "rank": 4,
+          "id": "PSI-69",
+          "name": "Flame Extinguishment Experiment(FLEX)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Liquid, Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Atmospheric suppression limits: FLEX / FLEX-2 identified extinction diameters and cooling flame behavior under CO2 / N2 dilution.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-69](https://psi.nasa.gov/physci/repo/data/investigations/PSI-69)"
+        },
+        {
+          "rank": 5,
+          "id": "PSI-26",
+          "name": "Burning and Suppression of Solids(BASS)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-26](https://psi.nasa.gov/physci/repo/data/investigations/PSI-26)"
+        }
+      ],
+      "full_ranking": [
+        {
+          "rank": 1,
+          "id": "PSI-98",
+          "name": "Spacecraft Fire Safety Experiment-I(SAFFIRE-I)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-98](https://psi.nasa.gov/physci/repo/data/investigations/PSI-98)"
+        },
+        {
+          "rank": 2,
+          "id": "PSI-25",
+          "name": "Burning and Suppression of Solids - II(BASS-II)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-25](https://psi.nasa.gov/physci/repo/data/investigations/PSI-25)"
+        },
+        {
+          "rank": 3,
+          "id": "PSI-68",
+          "name": "Flame Extinguishment Experiment - 2(FLEX-2)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Atmospheric suppression limits: FLEX / FLEX-2 identified extinction diameters and cooling flame behavior under CO2 / N2 dilution.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-68](https://psi.nasa.gov/physci/repo/data/investigations/PSI-68)"
+        },
+        {
+          "rank": 4,
+          "id": "PSI-69",
+          "name": "Flame Extinguishment Experiment(FLEX)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Liquid, Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Atmospheric suppression limits: FLEX / FLEX-2 identified extinction diameters and cooling flame behavior under CO2 / N2 dilution.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-69](https://psi.nasa.gov/physci/repo/data/investigations/PSI-69)"
+        },
+        {
+          "rank": 5,
+          "id": "PSI-26",
+          "name": "Burning and Suppression of Solids(BASS)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-26](https://psi.nasa.gov/physci/repo/data/investigations/PSI-26)"
+        },
+        {
+          "rank": 6,
+          "id": "PSI-159",
+          "name": "Advanced Combustion via Microgravity Experiments / Cool Flames Investigation with Gases(ACME CFI-G)",
+          "relevance_score": 90.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Critical high-oxygen data: ACME CFI-G investigated gas diffusion flames with spherical burners in elevated oxygen environments up to 85% O2.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-159](https://psi.nasa.gov/physci/repo/data/investigations/PSI-159)"
+        },
+        {
+          "rank": 7,
+          "id": "PSI-101",
+          "name": "Smoke Aerosol Measurement Experiment-Reflight(SAME-R)",
+          "relevance_score": 90.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Solid, Liquid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Crucial for early warning: SAME / SAME-R measured particle size distributions from overheated Kapton/Teflon wires before open flames appear.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-101](https://psi.nasa.gov/physci/repo/data/investigations/PSI-101)"
+        },
+        {
+          "rank": 8,
+          "id": "PSI-102",
+          "name": "Smoke and Aerosol Measurement Experiment(SAME)",
+          "relevance_score": 90.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Liquid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Crucial for early warning: SAME / SAME-R measured particle size distributions from overheated Kapton/Teflon wires before open flames appear.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-102](https://psi.nasa.gov/physci/repo/data/investigations/PSI-102)"
+        },
+        {
+          "rank": 9,
+          "id": "PSI-20",
+          "name": "Advanced Combustion via Microgravity Experiments - Burning Rate Emulator(ACME BRE)",
+          "relevance_score": 90.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Essential for Space Station / Transit Habitat (ISS / Lunar Gateway): ACME BRE tested porous burners emulating solid plastics in 26.5% and 34% O2 Artemis exploration atmospheres.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-20](https://psi.nasa.gov/physci/repo/data/investigations/PSI-20)"
+        },
+        {
+          "rank": 10,
+          "id": "PSI-117",
+          "name": "Effect of External Thermo-Convective Perturbation on Cool Flame Dynamics: A Multidimensional Multi-Physics CFD Analysis",
+          "relevance_score": 82.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Liquid",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Suppression modeling and empirical data for Space Station / Transit Habitat (ISS / Lunar Gateway).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-117](https://psi.nasa.gov/physci/repo/data/investigations/PSI-117)"
+        },
+        {
+          "rank": 11,
+          "id": "PSI-39",
+          "name": "Cool Flames Investigation(CFI)",
+          "relevance_score": 82.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Liquid, Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Space Station / Transit Habitat (ISS / Lunar Gateway).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-39](https://psi.nasa.gov/physci/repo/data/investigations/PSI-39)"
+        },
+        {
+          "rank": 12,
+          "id": "PSI-106",
+          "name": "Structure and Liftoff In Combustion Experiment(SLICE)",
+          "relevance_score": 82.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Space Station / Transit Habitat (ISS / Lunar Gateway).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-106](https://psi.nasa.gov/physci/repo/data/investigations/PSI-106)"
+        },
+        {
+          "rank": 13,
+          "id": "PSI-107",
+          "name": "Smoke Point In Co-flow Experiment(SPICE)",
+          "relevance_score": 82.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Detection modeling and empirical data for Space Station / Transit Habitat (ISS / Lunar Gateway).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-107](https://psi.nasa.gov/physci/repo/data/investigations/PSI-107)"
+        },
+        {
+          "rank": 14,
+          "id": "PSI-23",
+          "name": "Advanced Combustion via Microgravity Experiments-Structure and Response of Spherical Diffusion Flames(ACME s-Flame)",
+          "relevance_score": 82.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Space Station / Transit Habitat (ISS / Lunar Gateway).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-23](https://psi.nasa.gov/physci/repo/data/investigations/PSI-23)"
+        },
+        {
+          "rank": 15,
+          "id": "PSI-99",
+          "name": "Spacecraft Fire Experiment-II(SAFFIRE-II)",
+          "relevance_score": 80.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-99](https://psi.nasa.gov/physci/repo/data/investigations/PSI-99)"
+        },
+        {
+          "rank": 16,
+          "id": "PSI-100",
+          "name": "Spacecraft Fire Experiment-III(SAFFIRE-III)",
+          "relevance_score": 80.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-100](https://psi.nasa.gov/physci/repo/data/investigations/PSI-100)"
+        },
+        {
+          "rank": 17,
+          "id": "PSI-22",
+          "name": "Advanced Combustion via Microgravity Experiments Electric-Field Effects on Laminar Diffusion Flames(ACME E-FIELD Flames)",
+          "relevance_score": 80.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Electrostatic control: E-FIELD demonstrated ionic wind flame deflection and partial-gravity buoyancy emulation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-22](https://psi.nasa.gov/physci/repo/data/investigations/PSI-22)"
+        },
+        {
+          "rank": 18,
+          "id": "PSI-10",
+          "name": "Advanced Combustion via Microgravity Experiments / Flame Design(ACME/Flame Design)",
+          "relevance_score": 72.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Space Station / Transit Habitat (ISS / Lunar Gateway).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-10](https://psi.nasa.gov/physci/repo/data/investigations/PSI-10)"
+        },
+        {
+          "rank": 19,
+          "id": "PSI-62",
+          "name": "Concurrent Flame Spread Modeling using Flamelet Generated Manifolds in Microgravity with Comparison to BASS Experiments using Two-Color Tomography",
+          "relevance_score": 72.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Space Station / Transit Habitat (ISS / Lunar Gateway).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-62](https://psi.nasa.gov/physci/repo/data/investigations/PSI-62)"
+        },
+        {
+          "rank": 20,
+          "id": "PSI-60",
+          "name": "Computational and Experimental Analysis of SPICE Data Sets",
+          "relevance_score": 72.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Space Station / Transit Habitat (ISS / Lunar Gateway).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-60](https://psi.nasa.gov/physci/repo/data/investigations/PSI-60)"
+        },
+        {
+          "rank": 21,
+          "id": "PSI-142",
+          "name": "Quantitative Studies of Cool Flame Transitions at Radiation / Stretch Extinction Using Counterflow Flames",
+          "relevance_score": 72.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Suppression modeling and empirical data for Space Station / Transit Habitat (ISS / Lunar Gateway).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-142](https://psi.nasa.gov/physci/repo/data/investigations/PSI-142)"
+        },
+        {
+          "rank": 22,
+          "id": "PSI-115",
+          "name": "Utilization of the Smoke Aerosol Measurement Experiment Data for Advanced Modeling and Simulation of Smoke Generation in Micro-Gravity",
+          "relevance_score": 72.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Detection modeling and empirical data for Space Station / Transit Habitat (ISS / Lunar Gateway).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-115](https://psi.nasa.gov/physci/repo/data/investigations/PSI-115)"
+        },
+        {
+          "rank": 23,
+          "id": "PSI-21",
+          "name": "Advanced Combustion via Microgravity Experiments / Coflow Laminar Diffusion Flame(ACME CLD Flame)",
+          "relevance_score": 72.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Space Station / Transit Habitat (ISS / Lunar Gateway).",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-21](https://psi.nasa.gov/physci/repo/data/investigations/PSI-21)"
+        },
+        {
+          "rank": 24,
+          "id": "PSI-47",
+          "name": "Dust and Aerosol Measurement Feasibility Test / Dust and Aerosol Measurement Feasibility Test-2(DAFT / DAFT-2)",
+          "relevance_score": 72.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Sensor reliability: DAFT / DAFT-2 evaluated dust interference to prevent false fire alarms in planetary habitat air filters.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-47](https://psi.nasa.gov/physci/repo/data/investigations/PSI-47)"
+        }
+      ]
+    },
+    "mars_surface_habitat": {
+      "habitat_info": {
+        "name": "Mars Surface Habitat",
+        "oxygen_pct": 28.0,
+        "pressure_kpa": 65.0,
+        "gravity": "3/8 g",
+        "primary_pillar": "Suppression",
+        "critical_materials": [
+          "Solid",
+          "Liquid"
+        ],
+        "description": "Intermediate gravity regime (0.38 g) with weak natural convection and restricted CO2/N2 fire suppression resupply."
+      },
+      "top_investigations": [
+        {
+          "rank": 1,
+          "id": "PSI-25",
+          "name": "Burning and Suppression of Solids - II(BASS-II)",
+          "relevance_score": 98.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-25](https://psi.nasa.gov/physci/repo/data/investigations/PSI-25)"
+        },
+        {
+          "rank": 2,
+          "id": "PSI-26",
+          "name": "Burning and Suppression of Solids(BASS)",
+          "relevance_score": 98.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-26](https://psi.nasa.gov/physci/repo/data/investigations/PSI-26)"
+        },
+        {
+          "rank": 3,
+          "id": "PSI-69",
+          "name": "Flame Extinguishment Experiment(FLEX)",
+          "relevance_score": 88.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Liquid, Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Atmospheric suppression limits: FLEX / FLEX-2 identified extinction diameters and cooling flame behavior under CO2 / N2 dilution.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-69](https://psi.nasa.gov/physci/repo/data/investigations/PSI-69)"
+        },
+        {
+          "rank": 4,
+          "id": "PSI-117",
+          "name": "Effect of External Thermo-Convective Perturbation on Cool Flame Dynamics: A Multidimensional Multi-Physics CFD Analysis",
+          "relevance_score": 80.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Liquid",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Suppression modeling and empirical data for Mars Surface Habitat.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-117](https://psi.nasa.gov/physci/repo/data/investigations/PSI-117)"
+        },
+        {
+          "rank": 5,
+          "id": "PSI-98",
+          "name": "Spacecraft Fire Safety Experiment-I(SAFFIRE-I)",
+          "relevance_score": 73.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-98](https://psi.nasa.gov/physci/repo/data/investigations/PSI-98)"
+        }
+      ],
+      "full_ranking": [
+        {
+          "rank": 1,
+          "id": "PSI-25",
+          "name": "Burning and Suppression of Solids - II(BASS-II)",
+          "relevance_score": 98.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-25](https://psi.nasa.gov/physci/repo/data/investigations/PSI-25)"
+        },
+        {
+          "rank": 2,
+          "id": "PSI-26",
+          "name": "Burning and Suppression of Solids(BASS)",
+          "relevance_score": 98.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-26](https://psi.nasa.gov/physci/repo/data/investigations/PSI-26)"
+        },
+        {
+          "rank": 3,
+          "id": "PSI-69",
+          "name": "Flame Extinguishment Experiment(FLEX)",
+          "relevance_score": 88.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Liquid, Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Atmospheric suppression limits: FLEX / FLEX-2 identified extinction diameters and cooling flame behavior under CO2 / N2 dilution.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-69](https://psi.nasa.gov/physci/repo/data/investigations/PSI-69)"
+        },
+        {
+          "rank": 4,
+          "id": "PSI-117",
+          "name": "Effect of External Thermo-Convective Perturbation on Cool Flame Dynamics: A Multidimensional Multi-Physics CFD Analysis",
+          "relevance_score": 80.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Liquid",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Suppression modeling and empirical data for Mars Surface Habitat.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-117](https://psi.nasa.gov/physci/repo/data/investigations/PSI-117)"
+        },
+        {
+          "rank": 5,
+          "id": "PSI-98",
+          "name": "Spacecraft Fire Safety Experiment-I(SAFFIRE-I)",
+          "relevance_score": 73.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-98](https://psi.nasa.gov/physci/repo/data/investigations/PSI-98)"
+        },
+        {
+          "rank": 6,
+          "id": "PSI-68",
+          "name": "Flame Extinguishment Experiment - 2(FLEX-2)",
+          "relevance_score": 73.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Atmospheric suppression limits: FLEX / FLEX-2 identified extinction diameters and cooling flame behavior under CO2 / N2 dilution.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-68](https://psi.nasa.gov/physci/repo/data/investigations/PSI-68)"
+        },
+        {
+          "rank": 7,
+          "id": "PSI-142",
+          "name": "Quantitative Studies of Cool Flame Transitions at Radiation / Stretch Extinction Using Counterflow Flames",
+          "relevance_score": 70.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Suppression modeling and empirical data for Mars Surface Habitat.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-142](https://psi.nasa.gov/physci/repo/data/investigations/PSI-142)"
+        },
+        {
+          "rank": 8,
+          "id": "PSI-20",
+          "name": "Advanced Combustion via Microgravity Experiments - Burning Rate Emulator(ACME BRE)",
+          "relevance_score": 65.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Essential for Mars Surface Habitat: ACME BRE tested porous burners emulating solid plastics in 26.5% and 34% O2 Artemis exploration atmospheres.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-20](https://psi.nasa.gov/physci/repo/data/investigations/PSI-20)"
+        },
+        {
+          "rank": 9,
+          "id": "PSI-101",
+          "name": "Smoke Aerosol Measurement Experiment-Reflight(SAME-R)",
+          "relevance_score": 63.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Solid, Liquid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Crucial for early warning: SAME / SAME-R measured particle size distributions from overheated Kapton/Teflon wires before open flames appear.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-101](https://psi.nasa.gov/physci/repo/data/investigations/PSI-101)"
+        },
+        {
+          "rank": 10,
+          "id": "PSI-102",
+          "name": "Smoke and Aerosol Measurement Experiment(SAME)",
+          "relevance_score": 63.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Liquid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Crucial for early warning: SAME / SAME-R measured particle size distributions from overheated Kapton/Teflon wires before open flames appear.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-102](https://psi.nasa.gov/physci/repo/data/investigations/PSI-102)"
+        },
+        {
+          "rank": 11,
+          "id": "PSI-159",
+          "name": "Advanced Combustion via Microgravity Experiments / Cool Flames Investigation with Gases(ACME CFI-G)",
+          "relevance_score": 60.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Critical high-oxygen data: ACME CFI-G investigated gas diffusion flames with spherical burners in elevated oxygen environments up to 85% O2.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-159](https://psi.nasa.gov/physci/repo/data/investigations/PSI-159)"
+        },
+        {
+          "rank": 12,
+          "id": "PSI-39",
+          "name": "Cool Flames Investigation(CFI)",
+          "relevance_score": 55.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Liquid, Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Mars Surface Habitat.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-39](https://psi.nasa.gov/physci/repo/data/investigations/PSI-39)"
+        },
+        {
+          "rank": 13,
+          "id": "PSI-99",
+          "name": "Spacecraft Fire Experiment-II(SAFFIRE-II)",
+          "relevance_score": 53.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-99](https://psi.nasa.gov/physci/repo/data/investigations/PSI-99)"
+        },
+        {
+          "rank": 14,
+          "id": "PSI-100",
+          "name": "Spacecraft Fire Experiment-III(SAFFIRE-III)",
+          "relevance_score": 53.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-100](https://psi.nasa.gov/physci/repo/data/investigations/PSI-100)"
+        },
+        {
+          "rank": 15,
+          "id": "PSI-22",
+          "name": "Advanced Combustion via Microgravity Experiments Electric-Field Effects on Laminar Diffusion Flames(ACME E-FIELD Flames)",
+          "relevance_score": 53.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Electrostatic control: E-FIELD demonstrated ionic wind flame deflection and partial-gravity buoyancy emulation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-22](https://psi.nasa.gov/physci/repo/data/investigations/PSI-22)"
+        },
+        {
+          "rank": 16,
+          "id": "PSI-10",
+          "name": "Advanced Combustion via Microgravity Experiments / Flame Design(ACME/Flame Design)",
+          "relevance_score": 45.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Mars Surface Habitat.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-10](https://psi.nasa.gov/physci/repo/data/investigations/PSI-10)"
+        },
+        {
+          "rank": 17,
+          "id": "PSI-62",
+          "name": "Concurrent Flame Spread Modeling using Flamelet Generated Manifolds in Microgravity with Comparison to BASS Experiments using Two-Color Tomography",
+          "relevance_score": 45.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Mars Surface Habitat.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-62](https://psi.nasa.gov/physci/repo/data/investigations/PSI-62)"
+        },
+        {
+          "rank": 18,
+          "id": "PSI-60",
+          "name": "Computational and Experimental Analysis of SPICE Data Sets",
+          "relevance_score": 45.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Mars Surface Habitat.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-60](https://psi.nasa.gov/physci/repo/data/investigations/PSI-60)"
+        },
+        {
+          "rank": 19,
+          "id": "PSI-115",
+          "name": "Utilization of the Smoke Aerosol Measurement Experiment Data for Advanced Modeling and Simulation of Smoke Generation in Micro-Gravity",
+          "relevance_score": 45.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Detection modeling and empirical data for Mars Surface Habitat.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-115](https://psi.nasa.gov/physci/repo/data/investigations/PSI-115)"
+        },
+        {
+          "rank": 20,
+          "id": "PSI-21",
+          "name": "Advanced Combustion via Microgravity Experiments / Coflow Laminar Diffusion Flame(ACME CLD Flame)",
+          "relevance_score": 45.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Mars Surface Habitat.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-21](https://psi.nasa.gov/physci/repo/data/investigations/PSI-21)"
+        },
+        {
+          "rank": 21,
+          "id": "PSI-47",
+          "name": "Dust and Aerosol Measurement Feasibility Test / Dust and Aerosol Measurement Feasibility Test-2(DAFT / DAFT-2)",
+          "relevance_score": 45.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Sensor reliability: DAFT / DAFT-2 evaluated dust interference to prevent false fire alarms in planetary habitat air filters.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-47](https://psi.nasa.gov/physci/repo/data/investigations/PSI-47)"
+        },
+        {
+          "rank": 22,
+          "id": "PSI-106",
+          "name": "Structure and Liftoff In Combustion Experiment(SLICE)",
+          "relevance_score": 40.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Mars Surface Habitat.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-106](https://psi.nasa.gov/physci/repo/data/investigations/PSI-106)"
+        },
+        {
+          "rank": 23,
+          "id": "PSI-107",
+          "name": "Smoke Point In Co-flow Experiment(SPICE)",
+          "relevance_score": 40.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Detection modeling and empirical data for Mars Surface Habitat.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-107](https://psi.nasa.gov/physci/repo/data/investigations/PSI-107)"
+        },
+        {
+          "rank": 24,
+          "id": "PSI-23",
+          "name": "Advanced Combustion via Microgravity Experiments-Structure and Response of Spherical Diffusion Flames(ACME s-Flame)",
+          "relevance_score": 40.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Mars Surface Habitat.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-23](https://psi.nasa.gov/physci/repo/data/investigations/PSI-23)"
+        }
+      ]
+    },
+    "early_detection_sensor_design": {
+      "habitat_info": {
+        "name": "Early Warning Smoke & Aerosol Detection",
+        "oxygen_pct": 21.0,
+        "pressure_kpa": 101.3,
+        "gravity": "Microgravity",
+        "primary_pillar": "Detection",
+        "critical_materials": [
+          "Solid, Liquid",
+          "Liquid"
+        ],
+        "description": "Focus on particulate growth, wire overheating pyrolysis, and ionization chamber false alarm mitigation."
+      },
+      "top_investigations": [
+        {
+          "rank": 1,
+          "id": "PSI-101",
+          "name": "Smoke Aerosol Measurement Experiment-Reflight(SAME-R)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Solid, Liquid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Crucial for early warning: SAME / SAME-R measured particle size distributions from overheated Kapton/Teflon wires before open flames appear.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-101](https://psi.nasa.gov/physci/repo/data/investigations/PSI-101)"
+        },
+        {
+          "rank": 2,
+          "id": "PSI-102",
+          "name": "Smoke and Aerosol Measurement Experiment(SAME)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Liquid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Crucial for early warning: SAME / SAME-R measured particle size distributions from overheated Kapton/Teflon wires before open flames appear.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-102](https://psi.nasa.gov/physci/repo/data/investigations/PSI-102)"
+        },
+        {
+          "rank": 3,
+          "id": "PSI-115",
+          "name": "Utilization of the Smoke Aerosol Measurement Experiment Data for Advanced Modeling and Simulation of Smoke Generation in Micro-Gravity",
+          "relevance_score": 82.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Detection modeling and empirical data for Early Warning Smoke & Aerosol Detection.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-115](https://psi.nasa.gov/physci/repo/data/investigations/PSI-115)"
+        },
+        {
+          "rank": 4,
+          "id": "PSI-47",
+          "name": "Dust and Aerosol Measurement Feasibility Test / Dust and Aerosol Measurement Feasibility Test-2(DAFT / DAFT-2)",
+          "relevance_score": 82.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Sensor reliability: DAFT / DAFT-2 evaluated dust interference to prevent false fire alarms in planetary habitat air filters.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-47](https://psi.nasa.gov/physci/repo/data/investigations/PSI-47)"
+        },
+        {
+          "rank": 5,
+          "id": "PSI-107",
+          "name": "Smoke Point In Co-flow Experiment(SPICE)",
+          "relevance_score": 77.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Detection modeling and empirical data for Early Warning Smoke & Aerosol Detection.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-107](https://psi.nasa.gov/physci/repo/data/investigations/PSI-107)"
+        }
+      ],
+      "full_ranking": [
+        {
+          "rank": 1,
+          "id": "PSI-101",
+          "name": "Smoke Aerosol Measurement Experiment-Reflight(SAME-R)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Solid, Liquid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Crucial for early warning: SAME / SAME-R measured particle size distributions from overheated Kapton/Teflon wires before open flames appear.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-101](https://psi.nasa.gov/physci/repo/data/investigations/PSI-101)"
+        },
+        {
+          "rank": 2,
+          "id": "PSI-102",
+          "name": "Smoke and Aerosol Measurement Experiment(SAME)",
+          "relevance_score": 100.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Liquid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Crucial for early warning: SAME / SAME-R measured particle size distributions from overheated Kapton/Teflon wires before open flames appear.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-102](https://psi.nasa.gov/physci/repo/data/investigations/PSI-102)"
+        },
+        {
+          "rank": 3,
+          "id": "PSI-115",
+          "name": "Utilization of the Smoke Aerosol Measurement Experiment Data for Advanced Modeling and Simulation of Smoke Generation in Micro-Gravity",
+          "relevance_score": 82.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Detection modeling and empirical data for Early Warning Smoke & Aerosol Detection.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-115](https://psi.nasa.gov/physci/repo/data/investigations/PSI-115)"
+        },
+        {
+          "rank": 4,
+          "id": "PSI-47",
+          "name": "Dust and Aerosol Measurement Feasibility Test / Dust and Aerosol Measurement Feasibility Test-2(DAFT / DAFT-2)",
+          "relevance_score": 82.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Sensor reliability: DAFT / DAFT-2 evaluated dust interference to prevent false fire alarms in planetary habitat air filters.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-47](https://psi.nasa.gov/physci/repo/data/investigations/PSI-47)"
+        },
+        {
+          "rank": 5,
+          "id": "PSI-107",
+          "name": "Smoke Point In Co-flow Experiment(SPICE)",
+          "relevance_score": 77.0,
+          "safety_pillar": "Detection",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Detection modeling and empirical data for Early Warning Smoke & Aerosol Detection.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-107](https://psi.nasa.gov/physci/repo/data/investigations/PSI-107)"
+        },
+        {
+          "rank": 6,
+          "id": "PSI-69",
+          "name": "Flame Extinguishment Experiment(FLEX)",
+          "relevance_score": 60.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Liquid, Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Atmospheric suppression limits: FLEX / FLEX-2 identified extinction diameters and cooling flame behavior under CO2 / N2 dilution.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-69](https://psi.nasa.gov/physci/repo/data/investigations/PSI-69)"
+        },
+        {
+          "rank": 7,
+          "id": "PSI-117",
+          "name": "Effect of External Thermo-Convective Perturbation on Cool Flame Dynamics: A Multidimensional Multi-Physics CFD Analysis",
+          "relevance_score": 52.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Liquid",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Suppression modeling and empirical data for Early Warning Smoke & Aerosol Detection.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-117](https://psi.nasa.gov/physci/repo/data/investigations/PSI-117)"
+        },
+        {
+          "rank": 8,
+          "id": "PSI-39",
+          "name": "Cool Flames Investigation(CFI)",
+          "relevance_score": 52.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Liquid, Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Early Warning Smoke & Aerosol Detection.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-39](https://psi.nasa.gov/physci/repo/data/investigations/PSI-39)"
+        },
+        {
+          "rank": 9,
+          "id": "PSI-99",
+          "name": "Spacecraft Fire Experiment-II(SAFFIRE-II)",
+          "relevance_score": 50.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-99](https://psi.nasa.gov/physci/repo/data/investigations/PSI-99)"
+        },
+        {
+          "rank": 10,
+          "id": "PSI-100",
+          "name": "Spacecraft Fire Experiment-III(SAFFIRE-III)",
+          "relevance_score": 50.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-100](https://psi.nasa.gov/physci/repo/data/investigations/PSI-100)"
+        },
+        {
+          "rank": 11,
+          "id": "PSI-20",
+          "name": "Advanced Combustion via Microgravity Experiments - Burning Rate Emulator(ACME BRE)",
+          "relevance_score": 50.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Essential for Early Warning Smoke & Aerosol Detection: ACME BRE tested porous burners emulating solid plastics in 26.5% and 34% O2 Artemis exploration atmospheres.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-20](https://psi.nasa.gov/physci/repo/data/investigations/PSI-20)"
+        },
+        {
+          "rank": 12,
+          "id": "PSI-22",
+          "name": "Advanced Combustion via Microgravity Experiments Electric-Field Effects on Laminar Diffusion Flames(ACME E-FIELD Flames)",
+          "relevance_score": 50.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Electrostatic control: E-FIELD demonstrated ionic wind flame deflection and partial-gravity buoyancy emulation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-22](https://psi.nasa.gov/physci/repo/data/investigations/PSI-22)"
+        },
+        {
+          "rank": 13,
+          "id": "PSI-159",
+          "name": "Advanced Combustion via Microgravity Experiments / Cool Flames Investigation with Gases(ACME CFI-G)",
+          "relevance_score": 45.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Critical high-oxygen data: ACME CFI-G investigated gas diffusion flames with spherical burners in elevated oxygen environments up to 85% O2.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-159](https://psi.nasa.gov/physci/repo/data/investigations/PSI-159)"
+        },
+        {
+          "rank": 14,
+          "id": "PSI-98",
+          "name": "Spacecraft Fire Safety Experiment-I(SAFFIRE-I)",
+          "relevance_score": 45.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Realistic large-scale fire safety: SAFFIRE proved vehicle-scale fabric and polymer burn dynamics (0.4m x 1m) in Cygnus cargo spacecraft.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-98](https://psi.nasa.gov/physci/repo/data/investigations/PSI-98)"
+        },
+        {
+          "rank": 15,
+          "id": "PSI-25",
+          "name": "Burning and Suppression of Solids - II(BASS-II)",
+          "relevance_score": 45.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-25](https://psi.nasa.gov/physci/repo/data/investigations/PSI-25)"
+        },
+        {
+          "rank": 16,
+          "id": "PSI-68",
+          "name": "Flame Extinguishment Experiment - 2(FLEX-2)",
+          "relevance_score": 45.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Gas",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Atmospheric suppression limits: FLEX / FLEX-2 identified extinction diameters and cooling flame behavior under CO2 / N2 dilution.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-68](https://psi.nasa.gov/physci/repo/data/investigations/PSI-68)"
+        },
+        {
+          "rank": 17,
+          "id": "PSI-26",
+          "name": "Burning and Suppression of Solids(BASS)",
+          "relevance_score": 45.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Solid",
+          "priority_tier": "Core (Deep Data)",
+          "justification": "Foundational solids flammability: BASS / BASS-II evaluated thick acrylic (PMMA) slabs, fabrics, and suppression under forced ventilation.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-26](https://psi.nasa.gov/physci/repo/data/investigations/PSI-26)"
+        },
+        {
+          "rank": 18,
+          "id": "PSI-10",
+          "name": "Advanced Combustion via Microgravity Experiments / Flame Design(ACME/Flame Design)",
+          "relevance_score": 42.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Early Warning Smoke & Aerosol Detection.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-10](https://psi.nasa.gov/physci/repo/data/investigations/PSI-10)"
+        },
+        {
+          "rank": 19,
+          "id": "PSI-62",
+          "name": "Concurrent Flame Spread Modeling using Flamelet Generated Manifolds in Microgravity with Comparison to BASS Experiments using Two-Color Tomography",
+          "relevance_score": 42.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Early Warning Smoke & Aerosol Detection.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-62](https://psi.nasa.gov/physci/repo/data/investigations/PSI-62)"
+        },
+        {
+          "rank": 20,
+          "id": "PSI-60",
+          "name": "Computational and Experimental Analysis of SPICE Data Sets",
+          "relevance_score": 42.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Early Warning Smoke & Aerosol Detection.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-60](https://psi.nasa.gov/physci/repo/data/investigations/PSI-60)"
+        },
+        {
+          "rank": 21,
+          "id": "PSI-142",
+          "name": "Quantitative Studies of Cool Flame Transitions at Radiation / Stretch Extinction Using Counterflow Flames",
+          "relevance_score": 42.0,
+          "safety_pillar": "Suppression",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Suppression modeling and empirical data for Early Warning Smoke & Aerosol Detection.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-142](https://psi.nasa.gov/physci/repo/data/investigations/PSI-142)"
+        },
+        {
+          "rank": 22,
+          "id": "PSI-21",
+          "name": "Advanced Combustion via Microgravity Experiments / Coflow Laminar Diffusion Flame(ACME CLD Flame)",
+          "relevance_score": 42.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Not reported",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Early Warning Smoke & Aerosol Detection.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-21](https://psi.nasa.gov/physci/repo/data/investigations/PSI-21)"
+        },
+        {
+          "rank": 23,
+          "id": "PSI-106",
+          "name": "Structure and Liftoff In Combustion Experiment(SLICE)",
+          "relevance_score": 37.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Early Warning Smoke & Aerosol Detection.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-106](https://psi.nasa.gov/physci/repo/data/investigations/PSI-106)"
+        },
+        {
+          "rank": 24,
+          "id": "PSI-23",
+          "name": "Advanced Combustion via Microgravity Experiments-Structure and Response of Spherical Diffusion Flames(ACME s-Flame)",
+          "relevance_score": 37.0,
+          "safety_pillar": "Prevention & Flammability",
+          "fuel_category": "Gas",
+          "priority_tier": "Secondary (Catalog & Modeling)",
+          "justification": "Provides complementary Prevention & Flammability modeling and empirical data for Early Warning Smoke & Aerosol Detection.",
+          "source_url": "[https://psi.nasa.gov/physci/repo/data/investigations/PSI-23](https://psi.nasa.gov/physci/repo/data/investigations/PSI-23)"
+        }
+      ]
+    }
+  }
+}

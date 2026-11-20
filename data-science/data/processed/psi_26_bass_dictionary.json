@@ -1,0 +1,71 @@
+{
+  "dataset_name": "NASA PSI-26 Burning and Suppression of Solids (BASS)",
+  "source": "NASA Physical Sciences Informatics (PSI) & Microgravity Science Glovebox (MSG) aboard ISS",
+  "description": "Foundational space station solid materials flammability dataset examining opposed and concurrent flame spread on polymers, fabrics and spheres.",
+  "variables": {
+    "test_id": {
+      "type": "string",
+      "description": "Unique test run identifier (BASS-T001 to BASS-T129)",
+      "required": true
+    },
+    "investigation": {
+      "type": "string",
+      "description": "Campaign / project code (BASS)",
+      "required": true
+    },
+    "fuel": {
+      "type": "string",
+      "description": "Standardized solid material name and geometry",
+      "required": true
+    },
+    "oxygen_percentage": {
+      "type": "float",
+      "unit": "% volume",
+      "description": "Oxygen concentration in MSG cabin (converted from mole fraction)",
+      "required": true
+    },
+    "pressure_kpa": {
+      "type": "float",
+      "unit": "kPa",
+      "description": "Ambient pressure in MSG chamber in kPa (converted from raw atm readings: 1 atm = 101.325 kPa)",
+      "required": true
+    },
+    "flow_velocity_cms": {
+      "type": "float",
+      "unit": "cm/s",
+      "description": "Forced air flow velocity in duct (0.0 to 15.0 cm/s; null if unmeasured)",
+      "required": true
+    },
+    "gravity_level": {
+      "type": "string",
+      "description": "Gravity condition ('Microgravity')",
+      "required": true
+    },
+    "outcome": {
+      "type": "string",
+      "description": "Observed flame outcome ('sustained', 'unstable', 'extinguished')",
+      "required": true
+    },
+    "sample_geometry": {
+      "type": "string",
+      "description": "Sample geometry (sphere, slab, fabric sheet, candle)",
+      "required": false
+    },
+    "material_category": {
+      "type": "string",
+      "description": "Base polymer/material (PMMA, Cellulose / Cotton, Nomex, Ultem, Wax)",
+      "required": false
+    },
+    "test_date": {
+      "type": "date",
+      "unit": "YYYY-MM-DD",
+      "description": "Test execution date aboard ISS",
+      "required": false
+    },
+    "notes": {
+      "type": "string",
+      "description": "Original NASA observation logs and astronaut operational notes",
+      "required": false
+    }
+  }
+}

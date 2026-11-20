@@ -1,0 +1,19 @@
+session_id,test_day_code,test_date,investigation,burner_size_mm,fuel_raw,fuel,emulated_material,oxygen_percentages_tested,flames_ignited_total,flow_velocity_cms,gravity_level,notes
+BRE-S01,19039,2019-02-08,BRE,25,100% C2H4,Ethylene (100% C2H4),Polyethylene (PE) / Polypropylene (PP),"[21.0, 26.5, 40.0]",10,0.0,Microgravity,Oxygen Conc. (as diluted with nitrogen on a volume basis) was varied between tests where approximate concentrations for tests that ignited are listed. The chamber pressures were also varied but are not identified in this summary table.
+BRE-S02,19051,2019-02-20,BRE,25,100% C2H4,Ethylene (100% C2H4),Polyethylene (PE) / Polypropylene (PP),"[26.5, 34.0]",8,0.0,Microgravity,Flames Ignited is the number ignited on that day (neglecting the day change on ISS).
+BRE-S03,19056,2019-02-25,BRE,25,50% C2H4,Ethylene (50% C2H4 in N2),PMMA (Plexiglas) / Nylon,"[21.0, 26.5, 34.0, 40.0]",8,0.0,Microgravity,
+BRE-S04,19063,2019-03-04,BRE,25,50% C2H4,Ethylene (50% C2H4 in N2),PMMA (Plexiglas) / Nylon,"[26.5, 40.0]",6,0.0,Microgravity,
+BRE-S05,19066,2019-03-07,BRE,25,50% C2H4,Ethylene (50% C2H4 in N2),PMMA (Plexiglas) / Nylon,[34.0],6,0.0,Microgravity,
+BRE-S06,19070,2019-03-11,BRE,25,50% C2H4,Ethylene (50% C2H4 in N2),PMMA (Plexiglas) / Nylon,"[26.5, 34.0]",7,0.0,Microgravity,
+BRE-S07,19087,2019-03-28,BRE,25,100%C2H4,Ethylene (100% C2H4),Polyethylene (PE) / Polypropylene (PP),"[26.5, 34.0]",8,0.0,Microgravity,
+BRE-S08,19091,2019-04-01,BRE,25,100%C2H4,Ethylene (100% C2H4),Polyethylene (PE) / Polypropylene (PP),[21.0],0,0.0,Microgravity,
+BRE-S09,19094,2019-04-04,BRE,25,100%C2H4,Ethylene (100% C2H4),Polyethylene (PE) / Polypropylene (PP),"[21.0, 26.5, 34.0]",9,0.0,Microgravity,
+BRE-S10,20247,2020-09-03,BRE,50,100% C2H4,Ethylene (100% C2H4),Polyethylene (PE) / Polypropylene (PP),"[25.0, 34.0, 40.0]",13,0.0,Microgravity,
+BRE-S11,20291,2020-10-17,BRE,25,100% C2H4,Ethylene (100% C2H4),Polyethylene (PE) / Polypropylene (PP),"[26.5, 34.0]",13,0.0,Microgravity,
+BRE-S12,20340,2020-12-05,BRE,25,100% CH4,Methane (100% CH4),Baseline gaseous alkane,"[25.0, 34.0, 40.0]",21,0.0,Microgravity,
+BRE-S13,20339,2020-12-04,BRE,25,100% CH4,Methane (100% CH4),Baseline gaseous alkane,"[25.0, 40.0]",18,0.0,Microgravity,
+BRE-S14,20346,2020-12-11,BRE,25,50% C2H4,Ethylene (50% C2H4 in N2),PMMA (Plexiglas) / Nylon,"[25.0, 40.0]",12,0.0,Microgravity,
+BRE-S15,20352,2020-12-17,BRE,25,100% C2H4,Ethylene (100% C2H4),Polyethylene (PE) / Polypropylene (PP),"[34.0, 40.0]",10,0.0,Microgravity,
+BRE-S16,20358,2020-12-23,BRE,25,100% C2H4,Ethylene (100% C2H4),Polyethylene (PE) / Polypropylene (PP),"[25.0, 34.0, 40.0]",17,0.0,Microgravity,
+BRE-S17,21020,2021-01-20,BRE,25,100% C2H4,Ethylene (100% C2H4),Polyethylene (PE) / Polypropylene (PP),"[21.0, 26.5, 34.0]",15,0.0,Microgravity,
+BRE-S18,21028,2021-01-28,BRE,50,100% C2H4,Ethylene (100% C2H4),Polyethylene (PE) / Polypropylene (PP),"[25.0, 34.0, 40.0]",13,0.0,Microgravity,

@@ -1,0 +1,34 @@
+# Byte-compiled / cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Environment variables
+.env
+*.env
+
+# Large raw data files and multimedia
+data/raw/*.xlsx
+data/raw/*.xls
+data/raw/*.pdf
+data/raw/*.zip
+data/raw/*.tar.gz
+data/raw/*.7z
+data/raw/*.csv
+*.mp4
+*.tif
+*.tiff
+*.avi
+*.mov
+
+# Keep gitkeep files
+!data/raw/.gitkeep
+
+# Ensure processed data is tracked
+!data/processed/
+!data/processed/**

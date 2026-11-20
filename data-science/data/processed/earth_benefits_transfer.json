@@ -1,0 +1,44 @@
+{
+  "metadata": {
+    "title": "FireGuard Curie-X: Terrestrial Spin-offs & Earth Safety Benefits from NASA PSI",
+    "version": "1.0.0",
+    "description": "Direct mapping of NASA microgravity combustion research to terrestrial fire safety applications"
+  },
+  "earth_applications": [
+    {
+      "domain": "Wildland & Structural Firefighting Gear",
+      "nasa_investigations": ["PSI-25", "PSI-26", "PSI-98", "PSI-99"],
+      "investigation_names": "BASS, BASS-II, SAFFIRE I-II",
+      "terrestrial_technology": "Advanced Firefighter Bunker Gear & Flame-Resistant Textiles",
+      "impact_description": "Data on flame extinction and thermal thickness of PMMA and Cotton-Fiberglass (SIBAL) under forced drafts informed the NFPA 1971 standard for structural firefighting thermal protective clothing (Nomex/Kevlar blends)."
+    },
+    {
+      "domain": "Water-Mist Fire Suppression Systems",
+      "nasa_investigations": ["PSI-68", "PSI-69", "PSI-142"],
+      "investigation_names": "FLEX, FLEX-2, Radiation Suppression",
+      "terrestrial_technology": "High-Pressure Fine Water-Mist Extinguishers",
+      "impact_description": "Microgravity isolated droplet extinction studies revealed radiant heat absorption mechanisms by droplet clouds, replacing toxic Halon extinguishers in data centers, naval engine rooms, and heritage museums with eco-friendly fine-mist systems."
+    },
+    {
+      "domain": "Mine Safety & Industrial Aerosol Detection",
+      "nasa_investigations": ["PSI-101", "PSI-102", "PSI-47", "PSI-115"],
+      "investigation_names": "SAME, SAME-R, DAFT, DAFT-2",
+      "terrestrial_technology": "Ultra-Early Pyrolysis Smoke Particle Detectors",
+      "impact_description": "The Differential Mobility Spectrometer and Condensation Particle Counters developed for SAME detect sub-micron smoke particles from overheated electrical cables minutes before open flames erupt, preventing catastrophic coal mine conveyor fires."
+    },
+    {
+      "domain": "Clean Industrial Combustion & Low-Soot Burners",
+      "nasa_investigations": ["PSI-20", "PSI-22", "PSI-159", "PSI-107"],
+      "investigation_names": "ACME BRE, ACME E-FIELD, ACME CFI-G, SPICE",
+      "terrestrial_technology": "Electrostatic Soot Mitigation & Low-Emission Burners",
+      "impact_description": "ACME's electric-field ionic wind research and SPICE smoke-point benchmarks enabled industrial gas turbine manufacturers to design low-emission combustors, reducing atmospheric black carbon soot emissions by up to 35%."
+    },
+    {
+      "domain": "Hospital & Hyperbaric Chamber Safety",
+      "nasa_investigations": ["PSI-20", "PSI-159"],
+      "investigation_names": "ACME BRE, ACME CFI-G",
+      "terrestrial_technology": "High-Oxygen Critical Care Flammability Protocols",
+      "impact_description": "Flammability limits mapped for materials in 26.5% to 85% O2 environments directly improved safety protocols in hospital intensive care units (ICUs) and neonatal oxygen hyperbaric chambers to avoid flash fires."
+    }
+  ]
+}

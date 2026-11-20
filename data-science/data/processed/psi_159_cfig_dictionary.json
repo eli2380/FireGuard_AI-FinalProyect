@@ -1,0 +1,88 @@
+{
+  "dataset_name": "NASA PSI-159 ACME Cool Flames Investigation with Gases (CFI-G)",
+  "source": "NASA Physical Sciences Informatics (PSI) & Combustion Integrated Rack (CIR) aboard ISS",
+  "description": "Standardized microgravity cool flames and low-temperature combustion dataset for normal and inverse diffusion flames.",
+  "variables": {
+    "test_id": {
+      "type": "string",
+      "description": "Unique test run identifier (CFIG-NORM-... or CFIG-INV-...)",
+      "required": true
+    },
+    "investigation": {
+      "type": "string",
+      "description": "Campaign / project code (CFI-G)",
+      "required": true
+    },
+    "fuel": {
+      "type": "string",
+      "description": "Standardized gaseous alkane fuel (Propane, n-Butane, Ethane)",
+      "required": true
+    },
+    "oxygen_percentage": {
+      "type": "float",
+      "unit": "% volume",
+      "description": "Oxygen concentration in ambient (Normal) or oxidizer stream (Inverse)",
+      "required": true
+    },
+    "pressure_kpa": {
+      "type": "float",
+      "unit": "kPa",
+      "description": "Chamber pressure in kPa (converted from raw bar readings: 1 bar = 100 kPa)",
+      "required": true
+    },
+    "flow_velocity_cms": {
+      "type": "float",
+      "unit": "cm/s",
+      "description": "Forced cross-flow velocity (strictly 0.0 for quiescent CIR chamber)",
+      "required": true
+    },
+    "gravity_level": {
+      "type": "string",
+      "description": "Gravity condition ('Microgravity')",
+      "required": true
+    },
+    "outcome": {
+      "type": "string",
+      "description": "Observed flame outcome ('sustained', 'unstable', 'extinguished')",
+      "required": true
+    },
+    "flame_configuration": {
+      "type": "string",
+      "description": "Diffusion flame configuration ('Normal' or 'Inverse')",
+      "required": false
+    },
+    "cool_flame_observed": {
+      "type": "boolean",
+      "description": "Whether low-temperature cool flame combustion was verified",
+      "required": false
+    },
+    "reactant_mass_flow_mgs": {
+      "type": "float",
+      "unit": "mg/s",
+      "description": "Reactant mass flow rate through spherical burner outlet",
+      "required": false
+    },
+    "burn_time_s": {
+      "type": "float",
+      "unit": "seconds",
+      "description": "Total duration of flame burning",
+      "required": false
+    },
+    "extinction_mode": {
+      "type": "string",
+      "description": "Extinction cause ('Self-extinguished' vs 'Flow terminated')",
+      "required": false
+    },
+    "peak_burner_temp_c": {
+      "type": "float",
+      "unit": "\u00b0C",
+      "description": "Maximum temperature reached at burner surface",
+      "required": false
+    },
+    "notes": {
+      "type": "string",
+      "description": "Operator comments and thermal limit warnings",
+      "required": false
+    }
+  }
+}

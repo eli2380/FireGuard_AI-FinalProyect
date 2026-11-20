@@ -208,7 +208,7 @@ def download_executive_report_pdf(
             content=pdf_bytes,
             media_type="application/pdf",
             headers={
-                "Content-Disposition": f"attachment; filename=Reporte_Curie_NASA_FireGuard_{session_id[:8]}.pdf"
+                "Content-Disposition": f"attachment; filename=Reporte_Margaret_NASA_FireGuard_{session_id[:8]}.pdf"
             }
         )
     else:
@@ -217,7 +217,7 @@ def download_executive_report_pdf(
             content=pdf_bytes,
             media_type="text/html; charset=utf-8",
             headers={
-                "Content-Disposition": f"inline; filename=Reporte_Curie_NASA_FireGuard_{session_id[:8]}.html"
+                "Content-Disposition": f"inline; filename=Reporte_Margaret_NASA_FireGuard_{session_id[:8]}.html"
             }
         )
 

@@ -1457,6 +1457,8 @@ def ask_fireguard_assistant(
             "aplicación", "aplicacion", "relación", "relacion", "química", "quimica", "computación", "computacion"
         ])
     )
+    if is_career_active:
+        session["career_connection_requested"] = True
 
     # Manejo A: Saludo conversacional cordial sin consulta científica (¡Prioridad sobre declaraciones!)
     if intents.get("is_greeting") and not is_science:
@@ -4719,6 +4721,8 @@ def ask_fireguard_assistant(
             "aplicación", "aplicacion", "relación", "relacion", "química", "quimica", "computación", "computacion"
         ])
     )
+    if is_career_active:
+        session["career_connection_requested"] = True
 
     response = synthesize_with_gemini_fallback(
         question=request.question,

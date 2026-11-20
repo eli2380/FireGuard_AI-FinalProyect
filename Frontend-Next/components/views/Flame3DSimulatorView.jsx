@@ -461,6 +461,18 @@ export default function Flame3DSimulatorView() {
   const [handGesture, setHandGesture] = useState('Mano abierta (normal)');
   const [cameraError, setCameraError] = useState('');
 
+  // Lista de experimentos de catálogo NASA deduplicados para evitar claves repetidas
+  const uniqueCatalogExperiments = useMemo(() => {
+    if (!catalogExperiments || !Array.isArray(catalogExperiments)) return [];
+    const seen = new Set();
+    return catalogExperiments.filter((exp) => {
+      const key = exp.id || exp.name;
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, []);
+
   // Three.js Refs
   const containerRef = useRef(null);
   const sceneRef = useRef(null);
@@ -477,6 +489,14 @@ export default function Flame3DSimulatorView() {
   const particlesRef = useRef(null);
   const spaceFlameRef = useRef(null);
 
+  // Simulación 3D externa (public/llama3d) incrustada en el recuadro
+  const simFrameRef = useRef(null);
+  const sendToSim = useCallback((msg) => {
+    try {
+      simFrameRef.current?.contentWindow?.postMessage(msg, window.location.origin);
+    } catch (e) { /* iframe aún no listo */ }
+  }, []);
+
   // Mouse interaction state
   const isDraggingRef = useRef(false);
   const prevMouseRef = useRef({ x: 0, y: 0 });
@@ -488,32 +508,48 @@ export default function Flame3DSimulatorView() {
   const animFrameIdRef = useRef(null);
 
   // =========================================================================
-  // CARGA DE EXPERIMENTO DESDE SESSION STORAGE (transferido desde Curie)
+  // CARGA DE EXPERIMENTO DESDE SESSION STORAGE O EVENTO EN VIVO DESDE MARGARET
   // =========================================================================
   useEffect(() => {
+    const handleLoadExp = (parsed, source = 'Margaret') => {
+      if (parsed && (parsed.name || parsed.id || parsed.title || parsed.fuel)) {
+        setActiveExp(parsed);
+        if (parsed.o2 != null) setO2Level(parseFloat(parsed.o2));
+        if (parsed.pressure_kpa != null) setPressureKpa(parseFloat(parsed.pressure_kpa));
+        if (parsed.flow_cm_s != null) setFlowVelocity(parseFloat(parsed.flow_cm_s));
+        setIsExtinguishedManual(false);
+        setSimTime(6.0);
+        setIsPlaying(true);
+
+        setTransferredNotice({
+          name: parsed.title || parsed.name || parsed.id,
+          fuel: parsed.fuel || 'Combustible NASA',
+          source: source,
+        });
+      }
+    };
+
     try {
       const savedExpJson = sessionStorage.getItem('fg_sim_experiment');
       if (savedExpJson) {
         const parsed = JSON.parse(savedExpJson);
-        if (parsed && (parsed.name || parsed.id || parsed.title)) {
-          setActiveExp(parsed);
-          if (parsed.o2 != null) setO2Level(parseFloat(parsed.o2));
-          if (parsed.pressure_kpa != null) setPressureKpa(parseFloat(parsed.pressure_kpa));
-          if (parsed.flow_cm_s != null) setFlowVelocity(parseFloat(parsed.flow_cm_s));
-          setIsExtinguishedManual(false);
-          setSimTime(6.0);
-          setIsPlaying(true);
-
-          setTransferredNotice({
-            name: parsed.title || parsed.name || parsed.id,
-            fuel: parsed.fuel || 'Combustible NASA',
-            source: 'Margaret',
-          });
-        }
+        handleLoadExp(parsed, 'Margaret');
       }
     } catch (e) {
       console.warn('Error leyendo experimento guardado:', e);
     }
+
+    const handleCustomSimEvent = (e) => {
+      const expData = e.detail?.experiment || e.detail;
+      if (expData) {
+        handleLoadExp(expData, e.detail?.source || 'Margaret');
+      }
+    };
+
+    window.addEventListener('fg:simulate-experiment', handleCustomSimEvent);
+    return () => {
+      window.removeEventListener('fg:simulate-experiment', handleCustomSimEvent);
+    };
   }, []);
 
   // Seleccionar experimento directamente de la lista
@@ -531,13 +567,8 @@ export default function Flame3DSimulatorView() {
   // Cambiar ambiente gravitacional
   const handleSelectEnv = (envKey) => {
     setActiveEnv(envKey);
-    const env = ENVIRONMENTS[envKey];
-    if (env.gravity === 1.0) {
-      setO2Level(21.0);
-      setPressureKpa(101.3);
-    } else if (env.gravity === 0.0) {
-      setPressureKpa(activeExp?.pressure_kpa || 101.3);
-    }
+    // Las variables del experimento (o2, flujo, presión) NO se modifican:
+    // se mantienen fijadas por el experimento para observar su comportamiento en cada ambiente.
     setIsExtinguishedManual(false);
   };
 
@@ -1308,6 +1339,71 @@ export default function Flame3DSimulatorView() {
     };
   }, []);
 
+  // Sincroniza el recuadro 3D (iframe) con los controles de FireGuard (solo cuando cambian parámetros clave)
+  const syncSim = useCallback(() => {
+    sendToSim({ fgSim: 'world', value: activeEnv });
+    sendToSim({ fgSim: 'view', value: cameraMode });
+    sendToSim({ fgSim: 'pause', value: !isPlaying });
+    sendToSim({
+      fgSim: 'flame',
+      fuel: activeExp?.fuel,
+      fuelProfileKey: physics.fuelProfileKey,
+      colors: physics.colors,
+      rgbPalette: physics.rgbPalette,
+      scaleX: physics.scale.x / (physics.timeFactor || 1),
+      scaleY: physics.scale.y / (physics.timeFactor || 1),
+      scaleZ: physics.scale.z / (physics.timeFactor || 1),
+      o2: o2Level,
+      flow: flowVelocity,
+      pressure: pressureKpa,
+      luminousIntensity: physics.luminousIntensity,
+      sootAlpha: physics.sootAlpha,
+      isFinalOut: isExtinguishedManual || physics.isFinalOut,
+      flameColorHex: physics.profile.flameColorHex,
+    });
+  }, [sendToSim, activeEnv, cameraMode, isPlaying, activeExp?.fuel, physics.fuelProfileKey, physics.profile.flameColorHex, o2Level, flowVelocity, pressureKpa, isExtinguishedManual]);
+
+  // Sincronizaciones selectivas para evitar spam de mensajes y parones durante la reproducción
+  useEffect(() => {
+    sendToSim({ fgSim: 'world', value: activeEnv });
+  }, [activeEnv, sendToSim]);
+
+  useEffect(() => {
+    sendToSim({ fgSim: 'view', value: cameraMode });
+  }, [cameraMode, sendToSim]);
+
+  useEffect(() => {
+    sendToSim({ fgSim: 'pause', value: !isPlaying });
+  }, [isPlaying, sendToSim]);
+
+  useEffect(() => {
+    sendToSim({
+      fgSim: 'flame',
+      fuel: activeExp?.fuel,
+      fuelProfileKey: physics.fuelProfileKey,
+      colors: physics.colors,
+      rgbPalette: physics.rgbPalette,
+      scaleX: physics.scale.x / (physics.timeFactor || 1),
+      scaleY: physics.scale.y / (physics.timeFactor || 1),
+      scaleZ: physics.scale.z / (physics.timeFactor || 1),
+      o2: o2Level,
+      flow: flowVelocity,
+      pressure: pressureKpa,
+      luminousIntensity: physics.luminousIntensity,
+      sootAlpha: physics.sootAlpha,
+      isFinalOut: isExtinguishedManual || physics.isFinalOut,
+      flameColorHex: physics.profile.flameColorHex,
+    });
+  }, [sendToSim, activeExp?.fuel, physics.fuelProfileKey, physics.profile.flameColorHex, activeEnv, o2Level, flowVelocity, pressureKpa, isExtinguishedManual]);
+
+  useEffect(() => {
+    const onMsg = (e) => {
+      if (e.origin === window.location.origin && e.data?.fgSim === 'ready') syncSim();
+    };
+    window.addEventListener('message', onMsg);
+    return () => window.removeEventListener('message', onMsg);
+  }, [syncSim]);
+
   // Actualizador de tiempo continuo de la simulación
   useEffect(() => {
     if (!isPlaying) return;
@@ -1377,100 +1473,31 @@ export default function Flame3DSimulatorView() {
   };
 
   // =========================================================================
-  // 3. CONTROL POR WEBCAM / GESTOS CON MEDIAPIPE
+  // 3. CONTROL POR WEBCAM / GESTOS DE FUEGO (PODERES DE FUEGO)
   // =========================================================================
-  const startCameraTracking = async () => {
-    try {
-      setCameraStatus('loading');
-      setCameraError('');
+  const handleToggleCamera = useCallback(() => {
+    sendToSim({ fgSim: 'hand' });
+  }, [sendToSim]);
 
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+  useEffect(() => {
+    const handleSimMsg = (e) => {
+      const d = e.data;
+      if (!d || !d.fgSim) return;
+      if (d.fgSim === 'handActive') {
+        setIsCameraActive(!!d.active);
+        setCameraStatus(d.active ? 'active' : 'off');
+        if (!d.active) {
+          setHandDetected(false);
+          setHandGesture('Cámara inactiva');
+        }
+      } else if (d.fgSim === 'handInfo') {
+        setHandDetected(!!d.detected);
+        if (d.gesture) setHandGesture(d.gesture);
       }
-
-      const { HandLandmarker, FilesetResolver } = await import('@mediapipe/tasks-vision');
-      const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-      const landmarker = await HandLandmarker.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-          delegate: 'GPU',
-        },
-        runningMode: 'VIDEO',
-        numHands: 1,
-      });
-
-      handLandmarkerRef.current = landmarker;
-      setCameraStatus('active');
-      setIsCameraActive(true);
-
-      let lastVideoTime = -1;
-      const processVision = () => {
-        if (videoRef.current && handLandmarkerRef.current) {
-          const video = videoRef.current;
-          if (video.currentTime !== lastVideoTime) {
-            lastVideoTime = video.currentTime;
-            const detections = handLandmarkerRef.current.detectForVideo(video, performance.now());
-
-            if (detections.landmarks && detections.landmarks.length > 0) {
-              setHandDetected(true);
-              const landmarks = detections.landmarks[0];
-              const wrist = landmarks[0];
-              const dMiddle = Math.hypot(landmarks[12].x - wrist.x, landmarks[12].y - wrist.y);
-              const isFist = dMiddle < 0.24;
-
-              const palmX = 1.0 - landmarks[9].x;
-              const palmY = landmarks[9].y;
-
-              if (isFist) {
-                setHandGesture('✊ Puño cerrado: Llama sofocada / apagada');
-                setIsExtinguishedManual(true);
-              } else {
-                setHandGesture(`✋ Mano abierta: Órbita 3D (${Math.round(palmX * 100)}%)`);
-                setIsExtinguishedManual(false);
-
-                if (cameraRef.current) {
-                  cameraAngleRef.current.theta = (palmX - 0.5) * Math.PI * 1.5;
-                  cameraAngleRef.current.phi = Math.max(-0.2, Math.min(1.0, (0.5 - palmY) * 1.2));
-                  const { theta, phi, distance } = cameraAngleRef.current;
-                  cameraRef.current.position.x = distance * Math.sin(theta) * Math.cos(phi);
-                  cameraRef.current.position.y = distance * Math.sin(phi) + 1.2;
-                  cameraRef.current.position.z = distance * Math.cos(theta) * Math.cos(phi);
-                  cameraRef.current.lookAt(0, 1.2, 0);
-                }
-              }
-            } else {
-              setHandDetected(false);
-              setHandGesture('Buscando mano en el encuadre...');
-            }
-          }
-        }
-        if (isCameraActive) {
-          requestAnimationFrame(processVision);
-        }
-      };
-
-      requestAnimationFrame(processVision);
-    } catch (err) {
-      console.warn('Error iniciando cámara / MediaPipe:', err);
-      setCameraStatus('error');
-      setCameraError('No se pudo acceder a la cámara. Puedes controlar el modelo 3D con el mouse.');
-      setIsCameraActive(false);
-    }
-  };
-
-  const stopCameraTracking = () => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      videoRef.current.srcObject.getTracks().forEach((track) => track.stop());
-    }
-    if (handLandmarkerRef.current) {
-      handLandmarkerRef.current.close();
-    }
-    setIsCameraActive(false);
-    setCameraStatus('off');
-    setHandDetected(false);
-  };
+    };
+    window.addEventListener('message', handleSimMsg);
+    return () => window.removeEventListener('message', handleSimMsg);
+  }, []);
 
   return (
     <main
@@ -1549,48 +1576,28 @@ export default function Flame3DSimulatorView() {
 
         {/* ACCIONES SUPERIORES: CÁMARA WEB Y EXTINCIÓN */}
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          {!isCameraActive ? (
-            <button
-              type="button"
-              onClick={startCameraTracking}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '9px 16px',
-                background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-                color: '#ffffff',
-                border: '1px solid #38bdf8',
-                borderRadius: '10px',
-                fontWeight: 600,
-                fontSize: '13px',
-                cursor: 'pointer',
-                boxShadow: '0 4px 15px rgba(2, 132, 199, 0.35)',
-              }}
-            >
-              📹 {t('Control por Cámara')}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={stopCameraTracking}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '9px 16px',
-                background: 'rgba(239, 68, 68, 0.2)',
-                color: '#f87171',
-                border: '1px solid #ef4444',
-                borderRadius: '10px',
-                fontWeight: 600,
-                fontSize: '13px',
-                cursor: 'pointer',
-              }}
-            >
-              ⏹️ {t('Detener Cámara')}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={handleToggleCamera}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '9px 16px',
+              background: isCameraActive
+                ? 'rgba(239, 68, 68, 0.2)'
+                : 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+              color: isCameraActive ? '#f87171' : '#ffffff',
+              border: `1px solid ${isCameraActive ? '#ef4444' : '#38bdf8'}`,
+              borderRadius: '10px',
+              fontWeight: 600,
+              fontSize: '13px',
+              cursor: 'pointer',
+              boxShadow: isCameraActive ? 'none' : '0 4px 15px rgba(2, 132, 199, 0.35)',
+            }}
+          >
+            {isCameraActive ? '⏹️ ' + t('Detener Cámara') : '📹 ' + t('Control por Cámara (Poderes de Fuego)')}
+          </button>
 
           <button
             type="button"
@@ -1629,18 +1636,46 @@ export default function Flame3DSimulatorView() {
               Experimentos de Referencia NASA PSI (Selecciona para ver su llama real)
             </b>
           </div>
-          <span style={{ fontSize: '12px', color: '#94a3b8' }}>
-            Experimento Activo: <b style={{ color: physics.profile.flameColorHex }}>{activeExp?.name || activeExp?.id}</b> ({physics.profile.baseColorName})
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            {uniqueCatalogExperiments && uniqueCatalogExperiments.length > 0 && (
+              <select
+                value={activeExp?.id || ''}
+                onChange={(e) => {
+                  const found = uniqueCatalogExperiments.find((x) => x.id === e.target.value) || catalogExperiments.find((x) => x.id === e.target.value);
+                  if (found) handleSelectBenchmark(found);
+                }}
+                style={{
+                  background: '#091122',
+                  color: '#38bdf8',
+                  border: '1px solid rgba(0, 240, 255, 0.4)',
+                  borderRadius: '8px',
+                  padding: '5px 10px',
+                  fontSize: '12px',
+                  cursor: 'pointer',
+                  maxWidth: '300px',
+                }}
+              >
+                <option value="">-- Catálogo NASA ({uniqueCatalogExperiments.length} ensayos) --</option>
+                {uniqueCatalogExperiments.map((x, idx) => (
+                  <option key={`${x.id || 'exp'}-${idx}`} value={x.id}>
+                    {x.name || x.id} ({x.fuel || 'NASA'}, {x.o2}% O₂)
+                  </option>
+                ))}
+              </select>
+            )}
+            <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+              Experimento Activo: <b style={{ color: physics.profile.flameColorHex }}>{activeExp?.name || activeExp?.id}</b> ({physics.profile.baseColorName})
+            </span>
+          </div>
         </div>
 
         {/* Chips de los experimentos con su color representativo */}
         <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
-          {BENCHMARK_EXPERIMENTS.map((bench) => {
+          {BENCHMARK_EXPERIMENTS.map((bench, idx) => {
             const isSelected = activeExp?.id === bench.id || activeExp?.name === bench.name;
             return (
               <button
-                key={bench.id}
+                key={`${bench.id || 'bench'}-${idx}`}
                 type="button"
                 onClick={() => handleSelectBenchmark(bench)}
                 style={{
@@ -1748,8 +1783,15 @@ export default function Flame3DSimulatorView() {
           onMouseUp={handleMouseUp}
           onWheel={handleWheel}
         >
-          {/* Canvas Three.js */}
-          <div ref={containerRef} style={{ width: '100%', height: '100%', minHeight: '580px', cursor: 'grab' }} />
+          {/* Simulación Llama 3D (Tierra / Espacio / Luna / Marte) */}
+          <iframe
+            ref={simFrameRef}
+            src="/llama3d/index.html?embed=1"
+            title="Simulación Llama 3D"
+            allow="camera; fullscreen"
+            onLoad={syncSim}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, display: 'block', background: 'transparent' }}
+          />
 
           {/* OVERLAY: BOTONES DE PERSPECTIVA Y MODO TÉRMICO */}
           <div
@@ -1973,34 +2015,7 @@ export default function Flame3DSimulatorView() {
             </div>
           </div>
 
-          {/* MINI PREVIEW WEBCAM SI ESTÁ ACTIVA */}
-          {isCameraActive && (
-            <div
-              style={{
-                position: 'absolute',
-                top: '16px',
-                right: '16px',
-                width: '180px',
-                background: 'rgba(6, 12, 24, 0.95)',
-                border: `2px solid ${handDetected ? '#25f08a' : '#f59e0b'}`,
-                borderRadius: '12px',
-                overflow: 'hidden',
-                zIndex: 20,
-              }}
-            >
-              <div style={{ position: 'relative', width: '100%', height: '135px' }}>
-                <video
-                  ref={videoRef}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }}
-                  playsInline
-                  muted
-                />
-              </div>
-              <div style={{ padding: '6px 8px', fontSize: '11px', color: '#cbd5e1' }}>
-                {handGesture}
-              </div>
-            </div>
-          )}
+
 
           {/* Ayuda mouse */}
           <div
@@ -2063,7 +2078,7 @@ export default function Flame3DSimulatorView() {
             </div>
           </div>
 
-          {/* SLIDERS DE VARIABLES EXPERIMENTALES */}
+          {/* SLIDERS DE VARIABLES EXPERIMENTALES (SOLO LECTURA) */}
           <div
             style={{
               padding: '16px 18px',
@@ -2072,15 +2087,15 @@ export default function Flame3DSimulatorView() {
               borderRadius: '14px',
             }}
           >
-            <h4 style={{ margin: '0 0 12px 0', fontSize: '13px', color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
+            <h4 style={{ margin: '0 0 14px 0', fontSize: '13px', color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.8px' }}>
               {t('Variables de Cámara y Flujo')}
             </h4>
 
             {/* Concentración de Oxígeno */}
             <div style={{ marginBottom: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '4px' }}>
-                <span style={{ color: '#cbd5e1' }}>💨 Concentración de Oxígeno (% O₂)</span>
-                <b style={{ color: '#00f0ff' }}>{o2Level}%</b>
+                <span style={{ color: '#94a3b8' }}>💨 Concentración de Oxígeno (% O₂)</span>
+                <b style={{ color: '#cbd5e1' }}>{o2Level}%</b>
               </div>
               <input
                 type="range"
@@ -2088,8 +2103,9 @@ export default function Flame3DSimulatorView() {
                 max="40"
                 step="0.5"
                 value={o2Level}
-                onChange={(e) => setO2Level(parseFloat(e.target.value))}
-                style={{ width: '100%', accentColor: '#00f0ff' }}
+                disabled
+                readOnly
+                style={{ width: '100%', filter: 'grayscale(1)', opacity: 0.55, cursor: 'not-allowed' }}
               />
               <span style={{ fontSize: '10.5px', color: '#64748b' }}>Límite de extinción en microgravedad: ≤ 21% O₂</span>
             </div>
@@ -2097,8 +2113,8 @@ export default function Flame3DSimulatorView() {
             {/* Flujo de aire / ventilación forzada */}
             <div style={{ marginBottom: '14px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '4px' }}>
-                <span style={{ color: '#cbd5e1' }}>🌀 Flujo de Aire (Deformación)</span>
-                <b style={{ color: '#ff9a4a' }}>{flowVelocity} cm/s</b>
+                <span style={{ color: '#94a3b8' }}>🌀 Flujo de Aire (Deformación)</span>
+                <b style={{ color: '#cbd5e1' }}>{flowVelocity} cm/s</b>
               </div>
               <input
                 type="range"
@@ -2106,8 +2122,9 @@ export default function Flame3DSimulatorView() {
                 max="30"
                 step="0.5"
                 value={flowVelocity}
-                onChange={(e) => setFlowVelocity(parseFloat(e.target.value))}
-                style={{ width: '100%', accentColor: '#ff9a4a' }}
+                disabled
+                readOnly
+                style={{ width: '100%', filter: 'grayscale(1)', opacity: 0.55, cursor: 'not-allowed' }}
               />
               <span style={{ fontSize: '10.5px', color: '#64748b' }}>0 = Esfera pura · &gt;0 = Estela inclinada por viento</span>
             </div>
@@ -2115,8 +2132,8 @@ export default function Flame3DSimulatorView() {
             {/* Presión de Cabina */}
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', marginBottom: '4px' }}>
-                <span style={{ color: '#cbd5e1' }}>🗜️ Presión Atmosférica (kPa)</span>
-                <b style={{ color: '#25f08a' }}>{pressureKpa} kPa</b>
+                <span style={{ color: '#94a3b8' }}>🗜️ Presión Atmosférica (kPa)</span>
+                <b style={{ color: '#cbd5e1' }}>{pressureKpa} kPa</b>
               </div>
               <input
                 type="range"
@@ -2124,19 +2141,20 @@ export default function Flame3DSimulatorView() {
                 max="150"
                 step="1"
                 value={pressureKpa}
-                onChange={(e) => setPressureKpa(parseFloat(e.target.value))}
-                style={{ width: '100%', accentColor: '#25f08a' }}
+                disabled
+                readOnly
+                style={{ width: '100%', filter: 'grayscale(1)', opacity: 0.55, cursor: 'not-allowed' }}
               />
             </div>
           </div>
 
-          {/* ACCIÓN: CONSULTAR A MARIE CURIE */}
+          {/* ACCIÓN: CONSULTAR A MARGARET HAMILTON */}
           <button
             type="button"
             onClick={() => {
               const query = `Explícame por qué la llama de ${activeExp?.fuel || physics.profile.name} en ${currentEnv.name} (${currentEnv.gravityLabel}) adopta ese color (${physics.profile.baseColorName}) y comportamiento a ${o2Level}% O2.`;
               if (typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query } }));
+                window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query, preserveCatalog: true, isConsultation: true } }));
               }
             }}
             style={{

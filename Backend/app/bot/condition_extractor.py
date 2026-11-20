@@ -138,12 +138,33 @@ NASA_PSI_PROJECTS = {
     "psi 69": ("FLEX", "PSI-69", "Flame Extinguishment Experiment (FLEX-I)"),
     "flex": ("FLEX", "PSI-69", "Flame Extinguishment Experiment (FLEX-I)"),
 
+    "98": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "psi-98": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "psi 98": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "saffire-i": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "saffire i": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "saffire-1": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "saffire 1": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+    "saffire1": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"),
+
     "99": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
     "psi-99": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
     "psi 99": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
-    "saffire": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety (SAFFIRE)"),
     "saffire-ii": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
     "saffire ii": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
+    "saffire-2": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
+    "saffire 2": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
+    "saffire2": ("SAFFIRE-II", "PSI-99", "Spacecraft Fire Safety - II (SAFFIRE-II)"),
+
+    "100": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "psi-100": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "psi 100": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "saffire-iii": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "saffire iii": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "saffire-3": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "saffire 3": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "saffire3": ("SAFFIRE-III", "PSI-100", "Spacecraft Fire Safety Experiment-III (SAFFIRE-III)"),
+    "saffire": ("SAFFIRE-I", "PSI-98", "Spacecraft Fire Safety (SAFFIRE)"),
 
     "101": ("SAME-R", "PSI-101", "Smoke Aerosol Measurement Experiment - Reflight (SAME-R)"),
     "psi-101": ("SAME-R", "PSI-101", "Smoke Aerosol Measurement Experiment - Reflight (SAME-R)"),
@@ -154,17 +175,88 @@ NASA_PSI_PROJECTS = {
     "102": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)"),
     "psi-102": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)"),
     "psi 102": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)"),
-    "same": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)")
+    "same": ("SAME", "PSI-102", "Smoke Aerosol Measurement Experiment (SAME)"),
+
+    "39": ("CFI", "PSI-39", "Cool Flames Investigation (CFI)"),
+    "psi-39": ("CFI", "PSI-39", "Cool Flames Investigation (CFI)"),
+    "psi 39": ("CFI", "PSI-39", "Cool Flames Investigation (CFI)"),
+    "cfi": ("CFI", "PSI-39", "Cool Flames Investigation (CFI)"),
+
+    "117": ("CFD-CF", "PSI-117", "Effect of External Thermo-Convective Perturbation on Cool Flame Dynamics"),
+    "psi-117": ("CFD-CF", "PSI-117", "Effect of External Thermo-Convective Perturbation on Cool Flame Dynamics"),
+    "psi 117": ("CFD-CF", "PSI-117", "Effect of External Thermo-Convective Perturbation on Cool Flame Dynamics"),
+
+    "106": ("SLICE", "PSI-106", "Structure and Liftoff In Combustion Experiment (SLICE)"),
+    "psi-106": ("SLICE", "PSI-106", "Structure and Liftoff In Combustion Experiment (SLICE)"),
+    "psi 106": ("SLICE", "PSI-106", "Structure and Liftoff In Combustion Experiment (SLICE)"),
+    "slice": ("SLICE", "PSI-106", "Structure and Liftoff In Combustion Experiment (SLICE)"),
+
+    "23": ("s-Flame", "PSI-23", "ACME Structure and Response of Spherical Diffusion Flames (s-Flame)"),
+    "psi-23": ("s-Flame", "PSI-23", "ACME Structure and Response of Spherical Diffusion Flames (s-Flame)"),
+    "psi 23": ("s-Flame", "PSI-23", "ACME Structure and Response of Spherical Diffusion Flames (s-Flame)"),
+    "s-flame": ("s-Flame", "PSI-23", "ACME Structure and Response of Spherical Diffusion Flames (s-Flame)"),
+    "sflame": ("s-Flame", "PSI-23", "ACME Structure and Response of Spherical Diffusion Flames (s-Flame)"),
+
+    "10": ("Flame Design", "PSI-10", "ACME Flame Design"),
+    "psi-10": ("Flame Design", "PSI-10", "ACME Flame Design"),
+    "psi 10": ("Flame Design", "PSI-10", "ACME Flame Design"),
+    "flame design": ("Flame Design", "PSI-10", "ACME Flame Design"),
+
+    "21": ("CLD Flame", "PSI-21", "ACME Coflow Laminar Diffusion Flame (CLD Flame)"),
+    "psi-21": ("CLD Flame", "PSI-21", "ACME Coflow Laminar Diffusion Flame (CLD Flame)"),
+    "psi 21": ("CLD Flame", "PSI-21", "ACME Coflow Laminar Diffusion Flame (CLD Flame)"),
+    "cld flame": ("CLD Flame", "PSI-21", "ACME Coflow Laminar Diffusion Flame (CLD Flame)"),
+    "cld": ("CLD Flame", "PSI-21", "ACME Coflow Laminar Diffusion Flame (CLD Flame)"),
+
+    "62": ("BASS-FGM", "PSI-62", "Concurrent Flame Spread Modeling using FGM with BASS"),
+    "psi-62": ("BASS-FGM", "PSI-62", "Concurrent Flame Spread Modeling using FGM with BASS"),
+    "psi 62": ("BASS-FGM", "PSI-62", "Concurrent Flame Spread Modeling using FGM with BASS"),
+
+    "60": ("SPICE-Analysis", "PSI-60", "Computational and Experimental Analysis of SPICE Data Sets"),
+    "psi-60": ("SPICE-Analysis", "PSI-60", "Computational and Experimental Analysis of SPICE Data Sets"),
+    "psi 60": ("SPICE-Analysis", "PSI-60", "Computational and Experimental Analysis of SPICE Data Sets"),
+
+    "107": ("SPICE", "PSI-107", "Smoke Point In Co-flow Experiment (SPICE)"),
+    "psi-107": ("SPICE", "PSI-107", "Smoke Point In Co-flow Experiment (SPICE)"),
+    "psi 107": ("SPICE", "PSI-107", "Smoke Point In Co-flow Experiment (SPICE)"),
+    "spice": ("SPICE", "PSI-107", "Smoke Point In Co-flow Experiment (SPICE)"),
+
+    "142": ("FLEX-Extinction", "PSI-142", "Quantitative Studies of Cool Flame Transitions at Radiation / Stretch Extinction"),
+    "psi-142": ("FLEX-Extinction", "PSI-142", "Quantitative Studies of Cool Flame Transitions at Radiation / Stretch Extinction"),
+    "psi 142": ("FLEX-Extinction", "PSI-142", "Quantitative Studies of Cool Flame Transitions at Radiation / Stretch Extinction"),
+
+    "47": ("DAFT", "PSI-47", "Dust and Aerosol Measurement Feasibility Test (DAFT / DAFT-2)"),
+    "psi-47": ("DAFT", "PSI-47", "Dust and Aerosol Measurement Feasibility Test (DAFT / DAFT-2)"),
+    "psi 47": ("DAFT", "PSI-47", "Dust and Aerosol Measurement Feasibility Test (DAFT / DAFT-2)"),
+    "daft": ("DAFT", "PSI-47", "Dust and Aerosol Measurement Feasibility Test (DAFT / DAFT-2)"),
+    "daft-2": ("DAFT", "PSI-47", "Dust and Aerosol Measurement Feasibility Test (DAFT / DAFT-2)"),
+    "daft 2": ("DAFT", "PSI-47", "Dust and Aerosol Measurement Feasibility Test (DAFT / DAFT-2)"),
+
+    "115": ("SAME-Sim", "PSI-115", "Simulation of Smoke Generation in Micro-Gravity using SAME Data"),
+    "psi-115": ("SAME-Sim", "PSI-115", "Simulation of Smoke Generation in Micro-Gravity using SAME Data"),
+    "psi 115": ("SAME-Sim", "PSI-115", "Simulation of Smoke Generation in Micro-Gravity using SAME Data")
 }
 
 SPANISH_SPOKEN_NUMBERS = {
     "ciento cincuenta y nueve": "159",
     "ciento cincuenta y ocho": "158",
+    "ciento cuarenta y dos": "142",
+    "ciento diecisiete": "117",
+    "ciento quince": "115",
+    "ciento siete": "107",
+    "ciento seis": "106",
     "ciento dos": "102",
     "ciento uno": "101",
+    "ciento": "100",
+    "cien": "100",
     "noventa y nueve": "99",
+    "noventa y ocho": "98",
     "sesenta y nueve": "69",
     "sesenta y ocho": "68",
+    "sesenta y dos": "62",
+    "sesenta": "60",
+    "cuarenta y siete": "47",
+    "treinta y nueve": "39",
     "veintiséis": "26",
     "veintiseis": "26",
     "veinticinco": "25",
@@ -224,6 +316,11 @@ def normalize_speech_query(text: str) -> str:
     t = re.sub(r"\b(\d+|tres|dos|cuatro|cinco|seis)\s+d[ií]as\b", r"\1 de ellas", t)
     t = re.sub(r"\bmu[eé]strame\s+(\d+|tres|dos|cuatro|cinco|seis)?\s*d[ií]as\b", r"muéstrame \1 de ellas", t)
     t = re.sub(r"\bexpl[ií]came\s+(\d+|tres|dos|cuatro|cinco|seis)?\s*d[ií]as\b", r"explícame \1 de ellas", t)
+
+    # Normalizar "ds" / "d s" (typo o error de transcripción de "de los" o "de estos")
+    t = re.sub(r"\b(\d+|tres|dos|cuatro|cinco|seis)\s+d\s*s\s+(?:experimento\w*|ensayo\w*|prueba\w*)\b", r"\1 de los experimentos", t, flags=re.I)
+    t = re.sub(r"\bd\s*s\s+(?:experimento\w*|ensayo\w*|prueba\w*)\b", "de los experimentos", t, flags=re.I)
+    t = re.sub(r"\b(\d+|tres|dos|cuatro|cinco|seis)\s+d\s*s\b", r"\1 de los", t, flags=re.I)
 
     return t
 
@@ -308,30 +405,67 @@ DISCIPLINE_PATTERNS = {
 
 
 def detect_user_discipline(text: str) -> Optional[str]:
-    """Identifica el área o disciplina de trabajo/estudio del usuario."""
-    text_lower = text.lower()
+    """Identifica el área o disciplina de trabajo/estudio del usuario SOLO si se declara explícitamente."""
+    if not text:
+        return None
+    text_lower = text.lower().strip()
 
-    # 1. Detección por declaraciones explícitas ("soy de química", "soy estudiante de computación", etc.)
-    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)(?:la\s+)?qu[ií]mic[ao]s?\b", text_lower):
+    # Si es una consulta científica, sobre investigaciones o términos como 'seguridad aeroespacial', NO es autodeclaración
+    text_for_discipline = re.sub(
+        r"\b(?:para\s+la\s+|sobre\s+la\s+|en\s+la\s+|de\s+la\s+)?(?:seguridad|misi[oó]n(?:es)?|sector|industria|ciencia|f[ií]sica|qu[ií]mica)\s+aeroespacial(?:es)?\b",
+        "",
+        text_lower
+    )
+
+    # 1. Detección por declaraciones explícitas ("soy de química", "soy estudiante de computación", "estudio...", etc.)
+    if re.search(r"\b(?:soy\s+(?:de\s+|un[a]?\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+|mi\s+especialidad\s+es\s+|trabajo\s+(?:como|en)\s+)(?:la\s+)?qu[ií]mic[ao]s?\b", text_for_discipline):
         return "Química y Cinética"
-    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)(?:ingenier[ií]a\s+en\s+)?(?:computaci[oó]n|sistemas|inform[aá]tica|software|ia)\b", text_lower):
+    if re.search(r"\b(?:soy\s+(?:de\s+|un[a]?\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+|mi\s+especialidad\s+es\s+|trabajo\s+(?:como|en)\s+)(?:ingenier[ií]a\s+en\s+)?(?:computaci[oó]n|sistemas|inform[aá]tica|software|ia|inteligencia\s+artificial)\b", text_for_discipline):
         return "Ingeniería en Computación / IA"
-    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)(?:ciencia\s+de\s+)?materiales?\b", text_lower):
+    if re.search(r"\b(?:soy\s+(?:de\s+|un[a]?\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+|mi\s+especialidad\s+es\s+|trabajo\s+(?:como|en)\s+)(?:ciencia\s+de\s+)?materiales?\b", text_for_discipline):
         return "Ciencia de Materiales e Ingeniería"
-    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)f[ií]sic[ao]s?\b", text_lower):
+    if re.search(r"\b(?:soy\s+(?:de\s+|un[a]?\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+|mi\s+especialidad\s+es\s+|trabajo\s+(?:como|en)\s+)f[ií]sic[ao]s?\b", text_for_discipline):
         return "Física y Astrofísica"
-    if re.search(r"\b(?:soy\s+(?:de\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+)(?:docente|profesor[a]?|maestr[ao]|educaci[oó]n)\b", text_lower):
+    if re.search(r"\b(?:soy\s+(?:de\s+|un[a]?\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+|mi\s+especialidad\s+es\s+|trabajo\s+(?:como|en)\s+)(?:docente|profesor[a]?|maestr[ao]|educador[a]?|educaci[oó]n)\b", text_for_discipline):
         return "Docencia y Educación"
-
-    # 2. Búsqueda por prioridades en el diccionario temático
-    for area_name, keywords in DISCIPLINE_PATTERNS.items():
-        for kw in keywords:
-            if re.search(r"\b" + re.escape(kw) + r"\b", text_lower):
-                return area_name
-
-    # 3. Mención de 'investigación' solo si se refiere a sí mismo, no a un proyecto de la NASA
-    if re.search(r"\b(?:hago|en\s+mi|trabajo\s+en)\s+investigaci[oó]n\b", text_lower):
+    if re.search(r"\b(?:soy\s+(?:de\s+|un[a]?\s+)?|estudio\s+|mi\s+campo\s+es\s+|mi\s+carrera\s+es\s+|mi\s+especialidad\s+es\s+|trabajo\s+(?:como|en)\s+)(?:ingenier[ií]a\s+)?(?:aeroespacial|aeron[aá]utica|astronautica|astronáutica)\b", text_for_discipline):
+        return "Carrera Profesional / Aeroespacial"
+    if re.search(r"\b(?:soy\s+(?:un[a]?\s+)?|trabajo\s+como\s+)(?:ingenier[ao]|profesional)\b", text_for_discipline):
+        return "Carrera Profesional / Aeroespacial"
+    if re.search(r"\b(?:soy\s+(?:un[a]?\s+)?|estudio\s+en\s+el\s+)(?:estudiante|alumno|alumna|colegio|secundaria|bachillerato|universidad)\b", text_for_discipline):
+        return "Área Estudiantil"
+    if re.search(r"\b(?:soy\s+(?:un[a]?\s+)?|trabajo\s+en\s+)(?:investigador[a]?|posgrado|postgrado|phd|doctorado|maestr[ií]a|tesis)\b", text_for_discipline):
         return "Investigación Científica"
+
+    # Declaraciones aisladas exactas (ej. selecciones directas de onboarding o botones de perfil)
+    EXACT_AREA_NAMES = {
+        "química y cinética": "Química y Cinética",
+        "quimica y cinetica": "Química y Cinética",
+        "química": "Química y Cinética",
+        "quimica": "Química y Cinética",
+        "ingeniería en computación / ia": "Ingeniería en Computación / IA",
+        "computación": "Ingeniería en Computación / IA",
+        "computacion": "Ingeniería en Computación / IA",
+        "ciencia de materiales e ingeniería": "Ciencia de Materiales e Ingeniería",
+        "ciencia de materiales": "Ciencia de Materiales e Ingeniería",
+        "materiales": "Ciencia de Materiales e Ingeniería",
+        "física y astrofísica": "Física y Astrofísica",
+        "fisica y astrofisica": "Física y Astrofísica",
+        "física": "Física y Astrofísica",
+        "fisica": "Física y Astrofísica",
+        "docencia y educación": "Docencia y Educación",
+        "docencia": "Docencia y Educación",
+        "educación": "Docencia y Educación",
+        "carrera profesional / aeroespacial": "Carrera Profesional / Aeroespacial",
+        "aeroespacial": "Carrera Profesional / Aeroespacial",
+        "ingeniería aeroespacial": "Carrera Profesional / Aeroespacial",
+        "investigación científica": "Investigación Científica",
+        "investigación": "Investigación Científica",
+        "área estudiantil": "Área Estudiantil",
+        "estudiante": "Área Estudiantil",
+    }
+    if text_lower in EXACT_AREA_NAMES:
+        return EXACT_AREA_NAMES[text_lower]
 
     return None
 
@@ -364,13 +498,106 @@ def is_career_or_discipline_connection_requested(question: str) -> bool:
     return False
 
 
+def is_investigation_classification_inquiry(text: str) -> Optional[dict[str, Any]]:
+    """
+    Detecta si el usuario pregunta en qué prioridad, tier o pilar de seguridad se clasifica
+    una investigación específica o un conjunto de investigaciones consultadas/activas.
+    Soporta formas singulares y plurales (ej. "se clasifica" / "se clasifican", "esta investigación" / "estas investigaciones").
+    Ejemplos:
+      - "¿En qué prioridad y Pilar se clasifica a esta investigación?"
+      - "¿En qué nivel de prioridad y Pilar se clasifican estas investigaciones?"
+      - "¿A qué pilar pertenecen estas investigaciones?"
+      - "¿Cuáles son las prioridades y pilares de estas investigaciones?"
+      - "¿Cuál es la prioridad de esta investigación?"
+      - "¿En qué pilar está SAME-R?"
+      - "What priority and pillar are these investigations classified under?"
+    """
+    if not text:
+        return None
+
+    t = normalize_speech_query(text).lower()
+
+    pats = [
+        # Español
+        r"\b(?:en\s+qu[eé]|a\s+qu[eé]|cu[aá]l(?:es)?\s+(?:es|son)\s+(?:el|la|los|las|su|sus)?|qu[eé])\s+(?:nivel(?:es)?\s+de\s+)?(?:prioridad(?:es)?|pilar(?:es)?|clasificaci[oó]n(?:es)?|categor[ií]a(?:s)?|ranking(?:s)?|score(?:s)?|puntuaci[oó]n(?:es)?)\b.*?\b(?:se\s+clasifica[n]?|pertenece[n]?|est[aá][n]?|corresponde[n]?|tiene[n]?|ubica[n]?|encuentra[n]?|asigna[n]?)\b",
+        r"\ben\s+qu[eé]\s+(?:nivel(?:es)?\s+de\s+)?(?:prioridad\s+(?:y\s+)?pilar|pilar\s+(?:y\s+)?prioridad)\b.*?\b(?:se\s+clasifica[n]?|pertenece[n]?|est[aá][n]?|corresponde[n]?|tiene[n]?|ubica[n]?|encuentra[n]?)\b",
+        r"\ben\s+qu[eé]\s+(?:prioridad\s+(?:y\s+)?pilar|pilar\s+(?:y\s+)?prioridad)\b",
+        r"\b(?:a\s+qu[eé]|en\s+qu[eé])\s+(?:pilar(?:es)?|prioridad(?:es)?|categor[ií]a(?:s)?)\s+(?:pertenece[n]?|corresponde[n]?|se\s+asigna[n]?|se\s+clasifica[n]?|se\s+ubica[n]?|est[aá][n]?)\b",
+        r"\bqu[eé]\s+(?:prioridad|pilar)\s+tiene[n]?\s+(?:esta|esa|estas|esas|dicha|dichas|la|las)?\s*(?:investigaci[oó]n|investigaciones)?\b",
+        r"\bc[oó]mo\s+est[aá][n]?\s+clasificada?s?\s+(?:esta|esa|estas|esas|dicha|dichas|la|las)?\s*(?:investigaci[oó]n|investigaciones)?\b",
+        r"\bcu[aá]l(?:es)?\s+es\s+(?:su\s+pilar|su\s+prioridad|su\s+nivel\s+de\s+prioridad|su\s+clasificaci[oó]n)\b",
+        r"\bcu[aá]les\s+son\s+(?:sus\s+pilares|sus\s+prioridades|los\s+pilares|las\s+prioridades|sus\s+niveles|sus\s+clasificaciones)\b",
+        r"\bcu[aá]l(?:es)?\s+(?:es|son)\s+(?:el\s+pilar|la\s+prioridad|el\s+nivel\s+de\s+prioridad|el\s+ranking|los\s+pilares|las\s+prioridades)\s+(?:de\s+)?(?:esta|esa|estas|esas|dicha|dichas|las)?\s*(?:investigaci[oó]n|investigaciones|[a-z0-9_-]+)\b",
+        # Inglés
+        r"\b(?:what|which)\s+(?:priority|pillar|tier|rank|classification)s?\b.*?\b(?:classified|belong|under|is\s+this|are\s+these|assigned)\b",
+        r"\b(?:what|which)\s+(?:is|are)\s+(?:the|its|their)\s+(?:priority|pillar|ranking|tier|classification)s?\b",
+        r"\bwhat\s+(?:is|are)\s+the\s+(?:priority|pillar|tier|rank)s?\s+of\s+[a-z0-9_-]+\b",
+        r"\b(?:what|which)\s+pillar(?:s)?\s+(?:and|&)\s+priority\b",
+        r"\b(?:what|which)\s+priority\s+(?:and|&)\s+pillar(?:s)?\b",
+        r"\b(?:which\s+pillar|what\s+priority)\s+do(?:es)?\s+(?:this|that|these|those)\s+investigations?\s+belong\s+to\b"
+    ]
+
+    matched = any(bool(re.search(p, t)) for p in pats)
+    if not matched:
+        return None
+
+    # Excluir preguntas generales sobre el funcionamiento de la plataforma si no mencionan investigaciones
+    is_general_platform = bool(
+        re.search(r"\b(?:c[oó]mo\s+funciona\s+(?:el\s+nivel\s+de\s+)?prioridad|qu[eé]\s+es\s+(?:el\s+)?pilar|qu[eé]\s+significan?\s+los\s+(?:3\s+)?pilares|qu[eé]\s+son\s+los\s+pilares)\b", t)
+    ) and not bool(re.search(r"\b(?:esta|esa|estas|esas|dicha|dichas|misma|mismas|this|that|these|those)\s+(?:investigaci[oó]n|investigaciones|investigation|investigations|misi[oó]n|misiones|project|projects)\b", t))
+
+    if is_general_platform:
+        return None
+
+    wants_pillar = bool(re.search(r"\bpilar\w*|pillar\w*\b", t))
+    wants_priority = bool(re.search(r"\b(?:prioridad\w*|priority|ranking|tier|score|puntuaci[oó]n|nivel|level)\b", t))
+    if not wants_pillar and not wants_priority:
+        wants_pillar = True
+        wants_priority = True
+
+    is_anaphoric = bool(
+        re.search(r"\b(?:esta|esa|estas|esas|dicha|dichas|misma|mismas|ella|ellas|ambas|this|that|these|those|it|them)\b", t) or
+        re.search(r"\b(?:su|sus|its|their)\s+(?:pilar|pillar|prioridad|priority|clasificaci[oó]n|classification)s?\b", t)
+    )
+
+    is_plural = bool(
+        re.search(r"\b(?:estas|esas|dichas|ambas|las|todas|these|those|both|all)\s+(?:investigaciones|pruebas|misiones|investigations|projects)?\b", t) or
+        re.search(r"\b(?:sus|their)\s+(?:pilares|prioridades|niveles|clasificaciones|pillars|priorities)\b", t) or
+        re.search(r"\b(?:se\s+clasifican|pertenecen|est[aá]n|corresponden|tienen|are\s+classified)\b", t)
+    )
+
+    explicit_inv = None
+    for kw, (inv_name, psi_code, _) in sorted(
+        [(k, v) for k, v in NASA_PSI_PROJECTS.items() if not k.isdigit()],
+        key=lambda x: len(x[0]),
+        reverse=True
+    ):
+        if re.search(r"\b" + re.escape(kw) + r"\b", t):
+            explicit_inv = (inv_name, psi_code)
+            break
+
+    return {
+        "wants_pillar": wants_pillar,
+        "wants_priority": wants_priority,
+        "is_anaphoric": is_anaphoric,
+        "is_plural": is_plural,
+        "explicit_inv_name": explicit_inv[0] if explicit_inv else None,
+        "explicit_psi_id": explicit_inv[1] if explicit_inv else None
+    }
+
+
 def is_pillars_explanation_request(text: str) -> bool:
     """Detecta si el usuario pregunta qué es o qué significa un Pilar de Seguridad (Prevención, Detección, Supresión)."""
-    # Si la consulta solicita listar, ver o detallar investigaciones del pilar (ej. "muéstrame 3 de ellas"), NO es una definición genérica de pilares
-    if is_pillar_investigations_request(text):
+    # Si la consulta solicita listar, ver o detallar investigaciones del pilar, o la clasificación de una investigación, NO es una definición genérica de pilares
+    if is_pillar_investigations_request(text) or is_investigation_classification_inquiry(text):
         return False
 
     t = normalize_speech_query(text).lower()
+
+    # Si se refiere a investigaciones (esta, estas, su, etc.), NO es la explicación genérica de la plataforma
+    if re.search(r"\b(?:esta|esa|estas|esas|dicha|dichas|ambas|las|su|sus|cada)\s+(?:investigaci[oó]n|investigaciones|proyecto|proyectos|misi[oó]n|misiones)\b", t):
+        return False
+
     # Casos explícitos: "qué es pilar", "qué significa pilar", "eso de pilar", "supresión detección y lo otro", "pilares de seguridad"
     if re.search(r"\b(?:qu[eé]\s+es|qu[eé]\s+significa|c[oó]mo\s+es|expl[ií]came|cu[eé]ntame|eso\s+de|qu[eé]\s+quiere\s+decir)\s+(?:eso\s+del?\s+)?pilare?s?\b", t):
         return True
@@ -386,8 +613,9 @@ def is_pillars_explanation_request(text: str) -> bool:
         return True
     if re.search(r"\bpilares?\s+de\s+seguridad\b", t):
         return True
-    if "pilar" in t and any(w in t for w in ["significa", "qué es", "que es", "lado", "prioridad", "supresión", "supresion", "detección", "deteccion", "prevención", "prevencion", "lo otro", "otro", "contiene"]):
+    if "pilar" in t and any(w in t for w in ["significa", "qué es", "que es", "lado", "supresión", "supresion", "detección", "deteccion", "prevención", "prevencion", "lo otro", "otro", "contiene"]):
         return True
+    return False
     return False
 
 
@@ -409,6 +637,56 @@ def is_filters_explanation_request(text: str) -> bool:
     return False
 
 
+def is_each_investigation_experiment_request(text: str) -> bool:
+    """
+    Detecta si el usuario solicita uno o varios experimentos de cada una de las investigaciones
+    previamente listadas, discutidas o pertenecientes al pilar activo
+    (ej. "Muéstrame un experimento de cada una", "un ensayo de cada una", "1 de cada una",
+         "muéstrame un experimento de cada investigación", "show me one experiment from each").
+    """
+    if not text:
+        return False
+    t = normalize_speech_query(text).lower()
+    return bool(
+        re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?|ensé[ñn]ame|ponme|quiero)\b.*?\b(?:(?:un|1|dos|2|tres|3)?\s*(?:experimento\w*|ensayo\w*|prueba\w*))\b.*?\bde\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\b", t) or
+        re.search(r"\b(?:un|1|dos|2|tres|3)?\s*(?:experimento\w*|ensayo\w*|prueba\w*)\s+de\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\b", t) or
+        re.search(r"\b(?:un[oa]?|1)\s+de\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\b", t) or
+        re.search(r"\bde\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\s+(?:mu[eé]str\w*|dame|ensé[ñn]ame|ponme)\b", t) or
+        re.search(r"\b(?:one|1|two|2)\s+(?:experiment|trial)\s+(?:from|of)\s+each\b", t) or
+        re.search(r"\bshow\s+(?:me\s+)?(?:one|1)\s+(?:from|of)\s+each\b", t)
+    )
+
+
+def is_which_investigations_belong_inquiry(text: str) -> bool:
+    """
+    Detecta si el usuario pregunta a qué investigación o investigaciones pertenecen
+    los experimentos previamente mostrados, filtrados o activos en pantalla
+    (ej. "¿A qué investigación pertenecen?", "¿De qué investigación son?",
+         "¿A qué investigaciones corresponden?", "¿A qué proyectos pertenecen?",
+         "Which investigations do these belong to?").
+    """
+    if not text:
+        return False
+    t = normalize_speech_query(text).lower()
+
+    # Si pregunta específicamente por pilares o prioridades, excluir (lo maneja is_investigation_classification_inquiry)
+    if any(w in t for w in ["pilar", "pilares", "prioridad", "prioridades", "ranking", "tier"]):
+        return False
+
+    patterns = [
+        r"\b(?:a|de|en)\s+qu[eé]\s+(?:investigaci[oó]n|investigaciones|proyectos?|misi[oó]n|misiones)\b.*?\b(?:pertenece[n]?|corresponde[n]?|son|provienen?|est[aá][n]?|vienen?)\b",
+        r"\b(?:a|de|en)\s+qu[eé]\s+(?:investigaci[oó]n|investigaciones|proyectos?)\b",
+        r"\b(?:cu[aá]l(?:es)?)\s+(?:es|son)\s+(?:la|las)?\s*(?:investigaci[oó]n|investigaciones|proyectos?)\b.*?\b(?:de\s+(?:estos?|estas?|dichos?|los\s+experimentos|los\s+ensayos)|a\s+las?\s+que\s+pertenecen?|que\s+los\s+contienen?)\b",
+        r"\bde\s+qu[eé]\s+(?:investigaci[oó]n|investigaciones|proyectos?)\s+son\b",
+        r"\ba\s+qu[eé]\s+(?:investigaci[oó]n|investigaciones|proyectos?)\s+pertenece[n]?\b",
+        r"\ba\s+qu[eé]\s+(?:investigaci[oó]n|investigaciones|proyectos?)\s+corresponde[n]?\b",
+        r"\bqu[eé]\s+investigaci[oó]n\s+(?:es|son|pertenecen?)\b",
+        r"\b(?:which|what)\s+investigations?\s+do\s+(?:these|they|the\s+experiments)\s+belong\s+to\b",
+        r"\b(?:which|what)\s+investigations?\s+are\s+(?:these|they)\b"
+    ]
+    return any(bool(re.search(p, t)) for p in patterns)
+
+
 def detect_pillar_experiments_request(text: str) -> Optional[dict[str, Any]]:
     """
     Detecta si el usuario solicita experimentos o ensayos de un pilar de seguridad de la NASA
@@ -419,17 +697,41 @@ def detect_pillar_experiments_request(text: str) -> Optional[dict[str, Any]]:
         return None
     t = normalize_speech_query(text).lower()
 
-    # Identificar pilar solicitado
-    target_pillar = None
-    if re.search(r"\b(supresi[oó]n|extinci[oó]n)\b", t):
-        target_pillar = "Suppression"
-    elif re.search(r"\b(prevenci[oó]n|inflamab\w*)\b", t):
-        target_pillar = "Prevention & Flammability"
-    elif re.search(r"\b(detecci[oó]n|humo|aerosol\w*)\b", t):
-        target_pillar = "Detection"
+    # Si el usuario solicita analizar, explicar o consultar un experimento o ensayo específico,
+    # O si el texto contiene el código de un ensayo específico (ej: SAFFIRE1-S1, BRE-19039-01, BASS-T037),
+    # NO es una solicitud genérica de listar ensayos de un pilar.
+    if re.search(r"\b(?:analicemos|analizar?|expl[ií]came|explica|cu[eé]ntame|h[aá]blame|qu[eé]\s+ocurri[oó]|de\s+qu[eé]\s+trata)\b", t):
+        return None
+
+    if re.search(r"\b[A-Za-z0-9]+-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?\b", t):
+        return None
+
+    # Detectar cantidad explícita de ensayos (ej. "4 experimentos", "2 ensayos")
+    has_explicit_count = bool(
+        re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?:de\s+(?:los\s+|estos\s+|sus\s+|ellas\s+|ellos\s+)?)?(?:experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b", t)
+    )
+
+    # Requiere intención explícita de listado, búsqueda, despliegue de múltiples ensayos o mención directa de cantidad + experimentos
+    has_list_intent = has_explicit_count or bool(
+        re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|ense[ñn]\w*|listar?|busc\w*|cu[aá]les|cu[aá]ntos|filtr\w*|quiero|necesito|ponme|dime)\b", t)
+    )
+    if not has_list_intent:
+        return None
 
     has_exp_keyword = bool(re.search(r"\b(experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b", t))
-    if not target_pillar or not has_exp_keyword:
+    if not has_exp_keyword:
+        return None
+
+    # Identificar pilar solicitado con precisión: no confundir "mecanismo de extinción" con el pilar de supresión
+    target_pillar = None
+    if re.search(r"\b(?:pilar\s+(?:de\s+)?|investigaci[oó]n(?:es)?\s+de\s+|ensayos?\s+de\s+|experimentos?\s+de\s+|pruebas?\s+de\s+)?(?:supresi[oó]n)\b|\b(?:pilar\s+(?:de\s+)?extinci[oó]n)\b", t):
+        target_pillar = "Suppression"
+    elif re.search(r"\b(?:pilar\s+(?:de\s+)?|investigaci[oó]n(?:es)?\s+de\s+|ensayos?\s+de\s+|experimentos?\s+de\s+|pruebas?\s+de\s+)?(?:prevenci[oó]n|inflamab\w*)\b", t):
+        target_pillar = "Prevention & Flammability"
+    elif re.search(r"\b(?:pilar\s+(?:de\s+)?|investigaci[oó]n(?:es)?\s+de\s+|ensayos?\s+de\s+|experimentos?\s+de\s+|pruebas?\s+de\s+)?(?:detecci[oó]n|humo|aerosol\w*)\b", t):
+        target_pillar = "Detection"
+
+    if not target_pillar:
         return None
 
     words_to_num = {
@@ -467,13 +769,22 @@ def is_pillar_investigations_request(text: str) -> Optional[dict[str, Any]]:
         return None
     t = normalize_speech_query(text).lower()
 
-    # Identificar pilar solicitado
+    # Si el usuario solicita analizar o explicar un ensayo o experimento específico,
+    # O si el texto contiene el código de un ensayo específico (ej: SAFFIRE1-S1, BRE-19039-01),
+    # NO es una solicitud de investigaciones de un pilar.
+    if re.search(r"\b(?:analicemos|analizar?)\s+(?:el\s+)?(?:experimento|ensayo|caso|prueba)\b", t):
+        return None
+
+    if re.search(r"\b[A-Za-z0-9]+-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?\b", t):
+        return None
+
+    # Identificar pilar solicitado con precisión
     target_pillar = None
-    if re.search(r"\b(supresi[oó]n|extinci[oó]n)\b", t):
+    if re.search(r"\b(?:pilar\s+(?:de\s+)?|investigaci[oó]n(?:es)?\s+de\s+|ensayos?\s+de\s+|experimentos?\s+de\s+|pruebas?\s+de\s+)?(?:supresi[oó]n)\b|\b(?:pilar\s+(?:de\s+)?extinci[oó]n)\b", t):
         target_pillar = "Suppression"
-    elif re.search(r"\b(prevenci[oó]n|inflamab\w*)\b", t):
+    elif re.search(r"\b(?:pilar\s+(?:de\s+)?|investigaci[oó]n(?:es)?\s+de\s+|ensayos?\s+de\s+|experimentos?\s+de\s+|pruebas?\s+de\s+)?(?:prevenci[oó]n|inflamab\w*)\b", t):
         target_pillar = "Prevention & Flammability"
-    elif re.search(r"\b(detecci[oó]n|humo|aerosol\w*)\b", t):
+    elif re.search(r"\b(?:pilar\s+(?:de\s+)?|investigaci[oó]n(?:es)?\s+de\s+|ensayos?\s+de\s+|experimentos?\s+de\s+|pruebas?\s+de\s+)?(?:detecci[oó]n|humo|aerosol\w*)\b", t):
         target_pillar = "Detection"
 
     # Detectar si es una corrección conversacional o seguimiento de cantidad (ej: "sólo te pedí que me mostraras dos", "eran dos", "te dije dos", "solo 2")
@@ -487,8 +798,11 @@ def is_pillar_investigations_request(text: str) -> Optional[dict[str, Any]]:
     if not target_pillar and not is_count_correction:
         return None
 
-    # Verbos de acción o solicitud de despliegue
-    has_action_verb = bool(re.search(r"\b(mu[eé]str\w*|mostr\w*|muestra|ense[ñn]\w*|dame|quiero\s+ver|puedo\s+ver|ver|expl[ií]c\w*|cu[eé]nt\w*|h[aá]bl\w*|detall\w*|dime|cu[aá]les\s+son|cu[aá]les\s+hay|cu[aá]les\s+tiene|ped[ií]|dije|eran)\b", t))
+    # Verbos de acción o solicitud de despliegue (o mención explícita de cantidad de investigaciones)
+    has_explicit_inv_count = bool(
+        re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?:investigaci\w+|estudio\w*|proyecto\w*)\b", t)
+    )
+    has_action_verb = has_explicit_inv_count or bool(re.search(r"\b(mu[eé]str\w*|mostr\w*|muestra|ense[ñn]\w*|dame|quiero\s+ver|puedo\s+ver|ver|expl[ií]c\w*|cu[eé]nt\w*|h[aá]bl\w*|detall\w*|dime|cu[aá]les\s+son|cu[aá]les\s+hay|cu[aá]les\s+tiene|ped[ií]|dije|eran|quiero|necesito)\b", t))
     has_count_or_ref = bool(re.search(r"\b(\d+|una?|uno?|tres|dos|cuatro|cinco|seis|algunas?|varias?|de\s+ellas?|de\s+ellos?|de\s+esas?|de\s+esos?|las\s+de|los\s+de)\b", t))
     has_item_noun = bool(re.search(r"\b(investigaci\w+|experimento\w*|ensayo\w*|proyecto\w*)\b", t))
 
@@ -561,9 +875,88 @@ def is_app_guide_request(text: str) -> bool:
     return False
 
 
-def is_priority_explanation_request(text: str) -> bool:
-    """Detecta si el usuario pregunta sobre el Nivel de Prioridad (#1 al #24), Core Flight, o cálculo de ranking."""
+def detect_tier_investigations_request(text: str) -> Optional[dict[str, Any]]:
+    """Detecta si el usuario solicita investigaciones de un nivel de prioridad o tier específico
+
+    (ej. "Ahora muéstrame dos investigaciones de prioridad dos",
+         "muéstrame 3 investigaciones de prioridad 1",
+         "dame dos de prioridad 2",
+         "muéstrame 2 investigaciones de core flight",
+         "ver 3 de prioridad dos").
+    """
+    if not text:
+        return None
     t = normalize_speech_query(text).lower()
+
+    # Si la consulta solicita ensayos o experimentos individuales exclusivamente, no es de investigaciones
+    if re.search(r"\b(?:experimento|ensayo|prueba|corrida)s?\b", t) and not re.search(r"\binvestigaci\w*\b", t):
+        return None
+
+    # Detectar el nivel de prioridad o tier solicitado
+    target_tier = None
+    if re.search(r"\b(?:prioridad\s+(?:1|uno|alta|primera|1:?\s*core)|tier\s*(?:1|uno)|core\s*flight|vuelos?\s+reales?|orbital(?:es)?)\b", t):
+        target_tier = "CORE"
+    elif re.search(r"\b(?:prioridad\s+(?:2|dos|segunda|2:?\s*modelado)|tier\s*(?:2|dos)|modelado(?:\s+y\s+cat[aá]logo)?|cat[aá]logo|secundaria\w*)\b", t):
+        target_tier = "SECONDARY"
+
+    if not target_tier:
+        return None
+
+    # Requiere verbos de acción / solicitud / despliegue O presencia de cantidad / sustantivo de investigación
+    has_action_verb = bool(
+        re.search(r"\b(mu[eé]str\w*|mostr\w*|muestra|ense[ñn]\w*|dame|quiero\s+ver|puedo\s+ver|ver|expl[ií]c\w*|cu[eé]nt\w*|h[aá]bl\w*|detall\w*|dime|cu[aá]les\s+son|cu[aá]les\s+hay|cu[aá]les\s+tiene|ped[ií]|dije|eran|listar?|buscar?)\b", t)
+    )
+    has_count_or_inv = bool(
+        re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis|algunas?|varias?|investigaci\w+|estudio\w*|proyecto\w*)\b", t)
+    )
+
+    # Descartar si es una pregunta puramente conceptual de qué es la prioridad
+    is_pure_explanation = bool(
+        re.search(r"\b(?:c[oó]mo\s+funciona|qu[eé]\s+es|qu[eé]\s+significa|c[oó]mo\s+se\s+calcula)\s+(?:el\s+)?(?:nivel\s+de\s+)?prioridad\b", t) and
+        not has_action_verb
+    )
+    if is_pure_explanation:
+        return None
+
+    if not has_action_verb and not has_count_or_inv:
+        return None
+
+    words_to_num = {
+        "un": 1, "una": 1, "uno": 1,
+        "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8
+    }
+
+    count = 2
+    count_match = (
+        re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis|siete|ocho)\s+(?:de\s+)?investigaci\w*\b", t) or
+        re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|ense[ñn]\w*|ped[ií]|dije|eran)\s+(\d+|una?|uno?|dos|tres|cuatro|cinco|seis)\b", t) or
+        re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis)\s+de\s+prioridad\b", t)
+    )
+    if count_match:
+        val = count_match.group(1).lower().strip()
+        count = words_to_num.get(val, int(val) if val.isdigit() else 2)
+
+    return {
+        "tier": target_tier,
+        "count": count,
+        "target_type": "investigations"
+    }
+
+
+def is_priority_explanation_request(text: str) -> bool:
+    """Detecta si el usuario pregunta conceptualmente sobre el Nivel de Prioridad (#1 al #24), Core Flight, o cálculo de ranking."""
+    if not text:
+        return False
+    # Si la consulta solicita investigaciones de un nivel de prioridad o la clasificación de una investigación, NO es una explicación
+    if detect_tier_investigations_request(text) or is_investigation_classification_inquiry(text):
+        return False
+
+    t = normalize_speech_query(text).lower()
+
+    # Si hay verbos de solicitud con sustantivo de investigaciones/ensayos, no es explicación
+    if re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?|ense[ñn]\w*)\b", t) and re.search(r"\b(?:investigaci\w*|ensayo\w*|experimento\w*)\b", t):
+        return False
+
     # Si la mención de prioridad es meramente una referencia espacial para ubicar el pilar
     # (ej. "¿y eso de pilar, que sale al lado del nivel de prioridad, qué significa?")
     # y NO se pregunta activamente cómo funciona la prioridad ni se usa una conjunción copulativa ("y"):
@@ -571,14 +964,14 @@ def is_priority_explanation_request(text: str) -> bool:
         re.search(r"\b(?:al\s+lado|junto|cerca)\s+(?:a|del?)\s+(?:nivel\s+de\s+)?prioridad\b", t)
     )
     is_asking_priority = bool(
-        re.search(r"\b(?:c[oó]mo\s+funciona|qu[eé]\s+es|qu[eé]\s+significa|c[oó]mo\s+se\s+calcula|expl[ií]came|cu[eé]ntame)\s+(?:eso\s+)?(?:a|del?|el)?\s*nivel\s+de\s+prioridad\b", t)
+        re.search(r"\b(?:c[oó]mo\s+funciona|qu[eé]\s+es|qu[eé]\s+significa|c[oó]mo\s+se\s+calcula|expl[ií]came|cu[eé]ntame)\s+(?:eso\s+)?(?:a|del?|el)?\s*(?:nivel\s+de\s+)?prioridad\b", t)
     )
 
     if is_spatial_landmark and not is_asking_priority and not re.search(r"\b(y|adem[aá]s|tambi[eé]n)\s+(?:el\s+)?(?:nivel\s+de\s+)?prioridad\b", t):
         return False
 
     return bool(
-        re.search(r"\b(nivel(?:es)?\s+de\s+prioridad|prioridad|prioridades|por\s+qu[eé]\s+(?:es\s+)?#?\d+|c[oó]mo\s+(?:se\s+calcula|funciona)\s+(?:eso\s+de\s+)?(?:el\s+)?prioridad|core\s+flight|ranking\s+de\s+investigaciones|orden\s+de\s+las\s+investigaciones|qu[eé]\s+significa\s+prioridad)\b", t)
+        re.search(r"\b(c[oó]mo\s+(?:se\s+calcula|funciona)\s+(?:eso\s+de\s+)?(?:el|la)?\s*(?:nivel\s+de\s+)?prioridad\w*|qu[eé]\s+(?:es|significa)\s+(?:eso\s+de\s+)?(?:el|la)?\s*(?:nivel\s+de\s+)?prioridad\w*|criterios?\s+de\s+prioridad|por\s+qu[eé]\s+(?:es\s+)?#?\d+|qu[eé]\s+es\s+core\s+flight|ranking\s+de\s+investigaciones|orden\s+de\s+las\s+investigaciones|escala\s+de\s+prioridad|en\s+qu[eé]\s+se\s+basa\s+la\s+prioridad)\b", t)
     )
 
 
@@ -588,6 +981,9 @@ def detect_pedagogical_or_ordinal_clarification(text: str) -> Optional[dict[str,
     o explicación intuitiva de un elemento ordinal (ej: 'el segundo', 'la primera').
     """
     if not text:
+        return None
+    # Si es una consulta conceptual de prioridad, pilares o filtros, NO es una analogía pedagógica de un ensayo
+    if is_priority_explanation_request(text) or is_pillars_explanation_request(text) or is_filters_explanation_request(text):
         return None
     t = normalize_speech_query(text).lower()
 
@@ -638,13 +1034,135 @@ def detect_pedagogical_or_ordinal_clarification(text: str) -> Optional[dict[str,
     return None
 
 
+def extract_all_investigations_from_text(text: str) -> list[tuple[str, str]]:
+    """
+    Extrae todas las investigaciones de la NASA mencionadas en el texto de forma desambiguada.
+    Retorna una lista de tuplas (investigation_name, psi_code).
+    """
+    if not text:
+        return []
+    normalized_text = normalize_speech_query(text).lower()
+    sorted_projects = sorted(
+        [(k, v) for k, v in NASA_PSI_PROJECTS.items() if not k.isdigit()],
+        key=lambda x: len(x[0]),
+        reverse=True
+    )
+    detected: list[tuple[str, str]] = []
+    seen_names = set()
+    for kw, (inv_name, psi_code, inv_desc) in sorted_projects:
+        if re.search(r"\b" + re.escape(kw) + r"\b", normalized_text):
+            if inv_name not in seen_names:
+                seen_names.add(inv_name)
+                detected.append((inv_name, psi_code))
+
+    # Filtrar sub-alias (ej. BASS si BASS-II está presente; CFI si CFI-G está presente; etc.)
+    final_detected = []
+    for inv_name, psi_code in detected:
+        if inv_name == "BASS" and "BASS-II" in seen_names:
+            continue
+        if inv_name == "CFI" and "CFI-G" in seen_names:
+            continue
+        if inv_name == "FLEX" and "FLEX-2" in seen_names:
+            continue
+        if inv_name == "SAFFIRE" and any(s.startswith("SAFFIRE-") for s in seen_names):
+            continue
+        if inv_name == "SAME" and "SAME-R" in seen_names:
+            continue
+        final_detected.append((inv_name, psi_code))
+
+    return final_detected
+
+
+def detect_inter_investigation_comparison(text: str) -> tuple[bool, list[str], str]:
+    """
+    Determina si la consulta pide una comparación entre diferentes investigaciones.
+    Retorna (is_inter_comparison, detected_inv_names, comparison_mode)
+    donde comparison_mode puede ser:
+    - 'EXPLICIT_MULTIPLE': Cuando se nombran 2 o más investigaciones explícitamente (ej. BASS-II vs BRE).
+    - 'CONTRAST_ALL': Cuando se pide comparar la investigación actual con otra/otras/las demás/el resto/una diferente
+                      (comparativa general frente al catálogo de NASA PSI).
+    - 'NONE': No es comparativa entre diferentes investigaciones.
+    """
+    if not text:
+        return False, [], "NONE"
+
+    q_lower = normalize_speech_query(text).lower()
+
+    # 1. ¿Menciona explícitamente dos o más investigaciones distintas?
+    all_invs = extract_all_investigations_from_text(q_lower)
+    inv_names = [name for name, _ in all_invs]
+    has_comparison_keywords = bool(re.search(
+        r"\b(compara|comparar|comparacion|comparación|comparativa|diferencia|diferencias|versus|vs|frente\s+a|contraste|contrastar)\b",
+        q_lower
+    ))
+    has_join_keywords = bool(re.search(r"\b(?:y|e|con|contra)\b", q_lower))
+
+    if len(inv_names) >= 2 and (has_comparison_keywords or has_join_keywords):
+        return True, inv_names, "EXPLICIT_MULTIPLE"
+
+    # 2. ¿Pide comparar / contrastar la investigación actual con otra / otras / las demás / el resto / una diferente?
+    is_contrast_others = bool(
+        re.search(r"\b(?:entre\s+esta(?:\s+investigaci[oó]n)?\s+y\s+(?:otra[s]?|las\s+otra[s]?|las\s+dem[aá]s|el\s+resto|una\s+diferente|una\s+distinta))\b", q_lower) or
+        re.search(r"\b(?:con|de|frente\s+a|vs)\s+(?:otra[s]?|las\s+otra[s]?|las\s+dem[aá]s|el\s+resto|una\s+diferente|una\s+distinta)(?:\s+investigaci[oó]n|\s+investigaciones)?\b", q_lower) or
+        re.search(r"\b(?:esta(?:\s+investigaci[oó]n)?\s+(?:y|con|frente\s+a|vs)\s+(?:otra[s]?|las\s+otra[s]?|las\s+dem[aá]s|el\s+resto|una\s+diferente|una\s+distinta))\b", q_lower) or
+        re.search(r"\b(?:diferencia[s]?|compar\w*)\s+(?:entre\s+)?esta(?:\s+investigaci[oó]n)?\s+(?:y\s+)?(?:otra[s]?|las\s+dem[aá]s|las\s+otras)(?:\s+investigaci[oó]n|\s+investigaciones)?\b", q_lower) or
+        re.search(r"\bcu[aá]l\s+es\s+la\s+diferencia\s+entre\s+esta(?:\s+investigaci[oó]n)?\s+y\s+(?:las\s+otras|las\s+dem[aá]s|otra[s]?|el\s+resto)\b", q_lower) or
+        re.search(r"\bcomparar?\s+(?:esta\s+investigaci[oó]n\s+)?con\s+(?:las\s+dem[aá]s|las\s+otras|otra[s]?|el\s+resto|una\s+diferente)\b", q_lower) or
+        re.search(r"\b(?:gr[aá]fica\s+comparativa|comparativa|compara|comparar)\s+(?:entre\s+esta\s+investigaci[oó]n\s+y\s+una\s+diferente|con\s+otra\s+investigaci[oó]n|con\s+una\s+diferente|con\s+otra\s+distinta|con\s+otra)\b", q_lower) or
+        re.search(r"\b(?:diferencia|diferencias)\s+con\s+otra\s+investigaci[oó]n\b", q_lower)
+    )
+
+    if has_comparison_keywords and is_contrast_others:
+        return True, inv_names, "CONTRAST_ALL"
+
+    return False, inv_names, "NONE"
+
+
+def is_anaphoric_experiment_chart_request(text: str) -> bool:
+    """
+    Detecta si el usuario pide una gráfica comparativa o visualización
+    específicamente de los experimentos o ensayos actualmente mostrados en pantalla / contexto previo.
+    Ejemplos:
+      - "Una gráfica comparativa de los experimentos."
+      - "Haz una gráfica comparativa de los experimentos"
+      - "Gráfica comparativa de los ensayos."
+      - "Gráfica de estos experimentos."
+      - "Compara estos experimentos en una gráfica."
+      - "Muéstrame una gráfica de ellos."
+    """
+    if not text:
+        return False
+    t = normalize_speech_query(text).lower()
+    has_chart_or_comp = bool(re.search(r"\b(grafica|gráfica|grafico|gráfico|chart|plot|diagrama|visualiza|curva|comparativa|comparar)\b", t))
+    if not has_chart_or_comp:
+        return False
+
+    # Excluir si pide comparar entre investigaciones completas (ej. 'entre esta investigación y otra')
+    if re.search(r"\b(?:entre\s+(?:esta|dos)\s+investigaci|con\s+otra\s+investigaci|frente\s+a\s+otra\s+investigaci|otra\s+investigaci[oó]n|investigaciones)\b", t):
+        return False
+
+    return bool(
+        re.search(r"\b(?:de|entre)\s+(?:los|estos|dichos|esos)?\s*(?:experimentos|ensayos|pruebas|corridas|datos)\b", t) or
+        re.search(r"\b(?:de\s+)?(?:ellos|ellas|estos|los\s+mismos|los\s+anteriores)\b", t) or
+        re.search(r"\b(?:gr[aá]fica\s+comparativa|comparativa\s+en\s+gr[aá]fica)\s+de\s+(?:los|estos|dichos)?\s*(?:experimentos|ensayos|pruebas)\b", t)
+    )
+
+
 def extract_user_intents(question: str) -> dict[str, Any]:
     """Extrae las intenciones interactivas del usuario."""
     q_norm = normalize_speech_query(question)
     q_lower = q_norm.lower()
+    is_inter_comp, comp_invs, comp_mode = detect_inter_investigation_comparison(question)
     return {
+        "is_inter_investigation_comparison": is_inter_comp,
+        "inter_comparison_invs": comp_invs,
+        "inter_comparison_mode": comp_mode,
+        "is_anaphoric_experiment_chart_request": is_anaphoric_experiment_chart_request(question),
+        "investigation_classification_inquiry": is_investigation_classification_inquiry(question),
+        "is_each_investigation_experiment_request": is_each_investigation_experiment_request(question),
         "pillar_experiments_request": detect_pillar_experiments_request(question),
         "pillar_investigations_request": is_pillar_investigations_request(question),
+        "tier_investigations_request": detect_tier_investigations_request(question),
         "pedagogical_clarification": detect_pedagogical_or_ordinal_clarification(question),
         "is_pillars_explanation_request": is_pillars_explanation_request(question),
         "is_filters_explanation_request": is_filters_explanation_request(question),
@@ -681,7 +1199,7 @@ def extract_user_intents(question: str) -> dict[str, Any]:
             not re.search(r"\b(pero|aunque|quiero\s+que|explica|resumen|experimento|ensayo)\b", q_lower)
         ) or bool(re.search(r"\b(generar\s+pdf|dame\s+el\s+pdf|quiero\s+el\s+pdf|descargar\s+reporte|crea\s+el\s+reporte)\b", q_lower)),
         "is_report_declined": bool(re.search(r"\b(no|no gracias|paso|as[ií] est[aá] bien|cerrar|cancelar|adi[oó]s|bye|para nada|ninguno)\b", q_lower)),
-        "is_simulation_request": bool(re.search(r"\b(simul(?:a|ar|aci[oó]n|ador|emos)?|3d|llama\s*3d|ver\s+fuego|ver\s+llama|como\s+arde|c[oó]mo\s+arde)\b", q_lower)),
+        "is_simulation_request": bool(re.search(r"\b(simul(?:a|ar|aci[oó]n|ador|emos)?|3d|llama\s*3d|ver\s+fuego|ver\s+llamas?|mostr\w*\s+(?:la\s+|las\s+|una\s+)?llamas?|como\s+arde|c[oó]mo\s+arde)\b", q_lower)),
         "is_greeting": is_greeting_only(question),
         "is_area_declaration": is_area_or_onboarding_declaration(question),
         "is_fragment_or_noise": is_fragment_or_noise(question)
@@ -714,6 +1232,10 @@ def is_area_or_onboarding_declaration(text: str) -> bool:
         "me gustaría saber", "quisiera saber", "podría", "podria", "puede", "sirve",
         "aporta", "aportar", "útil", "util", "explica", "cuéntame", "dime", "háblame"
     ]):
+        return False
+
+    # Si contiene verbos de acción ("muéstrame", "ver", "listar") o menciona experimentos/ensayos/proyectos, NO es onboarding
+    if re.search(r"\b(mu[eé]str\w*|mostr\w*|dame|ver|listar?|busc\w*|filtr\w*|experimento\w*|ensayo\w*|prueba\w*|corrida\w*|cat[aá]logo|grafic\w*|simul\w*)\b", t):
         return False
 
     # Si el usuario está solicitando conectar o relacionar experimentos con su área, NO es onboarding
@@ -769,6 +1291,9 @@ def is_fragment_or_noise(text: str) -> bool:
 
 def is_combustion_science_inquiry(text: str, conditions: DetectedConditions) -> bool:
     """Verifica si el mensaje contiene una consulta de combustión, física, seguridad o experimentos NASA."""
+    if detect_tier_investigations_request(text):
+        return True
+
     # Si es una consulta conceptual de la plataforma (pilares, filtros, prioridades), NO forzar búsqueda de ensayos cuantitativos
     if is_pillars_explanation_request(text) or is_filters_explanation_request(text) or is_priority_explanation_request(text):
         return False
@@ -836,10 +1361,19 @@ def extract_conditions_from_text(
             detected_investigation = inv_name
             detected_psi_id = psi_code
             items.append(ConditionItem(variable="investigation", value=f"{inv_name} ({psi_code})", source="user"))
+        else:
+            detected_investigation = f"PSI-{num}"
+            detected_psi_id = f"PSI-{num}"
+            items.append(ConditionItem(variable="investigation", value=f"PSI-{num}", source="user"))
 
     if not detected_investigation:
-        for kw, (inv_name, psi_code, inv_desc) in NASA_PSI_PROJECTS.items():
-            if not kw.isdigit() and re.search(r"\b" + re.escape(kw) + r"\b", normalized_text):
+        sorted_projects = sorted(
+            [(k, v) for k, v in NASA_PSI_PROJECTS.items() if not k.isdigit()],
+            key=lambda x: len(x[0]),
+            reverse=True
+        )
+        for kw, (inv_name, psi_code, inv_desc) in sorted_projects:
+            if re.search(r"\b" + re.escape(kw) + r"\b", normalized_text):
                 detected_investigation = inv_name
                 detected_psi_id = psi_code
                 items.append(ConditionItem(variable="investigation", value=f"{inv_name} ({psi_code})", source="user"))
@@ -863,9 +1397,14 @@ def extract_conditions_from_text(
             break
 
     # 2. Detección de Concentración de Oxígeno (% O2) - Numérico o Cualitativo
-    o2_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|por ciento)\s*(?:de\s*)?(?:o2|ox[ií]geno|oxygen)?", normalized_text)
+    # Priorizar coincidencia explícitamente vinculada a oxígeno/O2
+    o2_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|por ciento)?\s*(?:de\s*)?(?:o2|ox[ií]geno|oxygen)\b", normalized_text)
     if not o2_match:
-        o2_match = re.search(r"(?:o2|ox[ií]geno|oxygen)\s*(?:al|de|:)?\s*(\d+(?:\.\d+)?)\s*%?", normalized_text)
+        o2_match = re.search(r"\b(?:o2|ox[ií]geno|oxygen)\s*(?:al|de|:|del)?\s*(\d+(?:\.\d+)?)\s*%", normalized_text)
+    if not o2_match:
+        o2_match = re.search(r"\b(?:o2|ox[ií]geno|oxygen)\s*(?:al|de|:|del)?\s*(\d+(?:\.\d+)?)\b", normalized_text)
+    if not o2_match:
+        o2_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|por ciento)\s*(?:de\s*)?(?:o2|ox[ií]geno|oxygen)?", normalized_text)
 
     if o2_match:
         try:
@@ -985,10 +1524,22 @@ def extract_conditions_from_text(
         detected_outcome = "unstable"
         items.append(ConditionItem(variable="outcome_filter", value="unstable", source="user"))
 
-    # 7. Detección de Pilar de Seguridad (solo si no es pregunta conceptual sobre pilares)
-    if not is_pillars_explanation_request(question):
+    # 7. Detección de Pilar de Seguridad
+    if detected_investigation:
+        inv_up = detected_investigation.upper()
+        if any(x in inv_up for x in ["BASS", "FLEX", "PSI-25", "PSI-26", "PSI-68", "PSI-69"]):
+            detected_pillar = "Suppression"
+        elif any(x in inv_up for x in ["SAME", "DAFT", "SPICE", "PSI-101", "PSI-102"]):
+            detected_pillar = "Detection"
+        else:
+            detected_pillar = "Prevention & Flammability"
+        items.append(ConditionItem(variable="safety_pillar", value=detected_pillar, source="derived"))
+    elif not is_pillars_explanation_request(question):
         for term, pillar in SAFETY_PILLAR_MAP.items():
             if re.search(r"\b" + re.escape(term) + r"\b", normalized_text):
+                if term in ("fuego", "flama", "llama", "incendio", "extinción", "extinguir", "humo"):
+                    if not re.search(r"\b(?:pilar|seguridad|categor[ií]a|eje|investigaci[oó]n)\b", normalized_text):
+                        continue
                 detected_pillar = pillar
                 items.append(ConditionItem(variable="safety_pillar", value=pillar, source="user"))
                 break
@@ -1035,7 +1586,10 @@ def extract_conditions_from_text(
     req_exp_req = detect_pillar_experiments_request(question)
     req_count = req_exp_req.get("count") if req_exp_req else None
     if not req_count:
-        count_m = re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?:experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b", normalized_text)
+        count_m = (
+            re.search(r"\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+(?:de\s+(?:los\s+|estos\s+|sus\s+|ellas\s+|ellos\s+)?)?(?:experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b", normalized_text) or
+            re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|ense[ñn]\w*)\s+(\d+|una?|uno?|dos|tres|cuatro|cinco|seis)\b", normalized_text)
+        )
         if count_m:
             w2n = {"un": 1, "una": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10}
             val_s = count_m.group(1).lower().strip()

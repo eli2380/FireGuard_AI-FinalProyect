@@ -1,99 +1,50 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { SUPPORTED_LANGUAGES, TRANSLATIONS } from '@/lib/data/i18nData';
+import React, { createContext, useContext, useEffect } from 'react';
 
 const I18nContext = createContext(null);
 
+const SPANISH_LANG = {
+  code: 'es',
+  name: 'Español',
+  short: 'ES',
+  flag: '🇪🇸',
+  agency: 'NASA en Español / ESA',
+};
+
 export function I18nProvider({ children }) {
-  const [lang, setLangState] = useState('es');
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [anchorRect, setAnchorRect] = useState(null);
+  const lang = 'es';
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('fg_lang');
-      const isValid = SUPPORTED_LANGUAGES.some((item) => item.code === saved);
-      if (saved && isValid) {
-        setLangState(saved);
-        document.documentElement.lang = saved;
-      } else {
-        setLangState('es');
-        document.documentElement.lang = 'es';
-        localStorage.setItem('fg_lang', 'es');
-      }
+      localStorage.setItem('fg_lang', 'es');
+      document.documentElement.lang = 'es';
     } catch (e) {
       // ignore
     }
   }, []);
 
-  const setLang = (l) => {
-    const targetLang = SUPPORTED_LANGUAGES.some((item) => item.code === l) ? l : 'en';
-    setLangState(targetLang);
-    try {
-      localStorage.setItem('fg_lang', targetLang);
-    } catch (e) {
-      // ignore
-    }
-    document.documentElement.lang = targetLang;
-  };
+  const setLang = () => {};
 
   const t = (key, fallback) => {
     if (!key && key !== 0) return '';
     const strKey = String(key).trim();
-    if (lang === 'es') return strKey;
-
-    const currentDict = TRANSLATIONS[lang];
-    if (currentDict && currentDict[strKey]) {
-      return currentDict[strKey];
-    }
-
-    // Fallback al inglés si no existe en el idioma seleccionado
-    if (TRANSLATIONS.en && TRANSLATIONS.en[strKey]) {
-      return TRANSLATIONS.en[strKey];
-    }
-
-    return fallback !== undefined ? fallback : strKey;
-  };
-
-  const currentLanguage =
-    SUPPORTED_LANGUAGES.find((item) => item.code === lang) || SUPPORTED_LANGUAGES[0];
-
-  const openMenu = (anchorElement) => {
-    if (anchorElement && anchorElement.getBoundingClientRect) {
-      setAnchorRect(anchorElement.getBoundingClientRect());
-    } else {
-      setAnchorRect(null);
-    }
-    setIsMenuOpen(true);
-  };
-
-  const closeMenu = () => {
-    setIsMenuOpen(false);
-    setAnchorRect(null);
-  };
-
-  const toggleMenu = (anchorElement) => {
-    if (isMenuOpen) {
-      closeMenu();
-    } else {
-      openMenu(anchorElement);
-    }
+    return fallback !== undefined && !strKey ? fallback : strKey;
   };
 
   return (
     <I18nContext.Provider
       value={{
-        lang,
+        lang: 'es',
         setLang,
         t,
-        languages: SUPPORTED_LANGUAGES,
-        currentLanguage,
-        isMenuOpen,
-        anchorRect,
-        openMenu,
-        closeMenu,
-        toggleMenu,
+        languages: [SPANISH_LANG],
+        currentLanguage: SPANISH_LANG,
+        isMenuOpen: false,
+        anchorRect: null,
+        openMenu: () => {},
+        closeMenu: () => {},
+        toggleMenu: () => {},
       }}
     >
       {children}

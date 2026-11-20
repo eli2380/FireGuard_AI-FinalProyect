@@ -532,7 +532,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       title: exp.title || exp.experiment_name || exp.name,
       fuel: rawData.fuel || exp.key_variables?.fuel || exp.fuel || 'Combustible NASA',
       fuel_type: rawData.fuel_type || exp.fuel_type || 'Gas',
-      o2: rawData.o2 ?? exp.key_variables?.o2 ?? exp.o2 ?? 25.0,
+      o2: rawData.o2 ?? exp.key_variables?.o2 ?? exp.key_variables?.oxygen_percentage ?? exp.o2 ?? 25.0,
       pressure_kpa: rawData.pressure_kpa ?? exp.key_variables?.pressure_kpa ?? exp.pressure_kpa ?? 101.3,
       flow_cm_s: rawData.flow_cm_s ?? exp.key_variables?.flow_cm_s ?? exp.flow_cm_s ?? 0.0,
       temp_c: rawData.temp_c ?? exp.temp_c ?? 1200,
@@ -544,11 +544,21 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       sessionStorage.setItem('fg_sim_experiment', JSON.stringify(expPayload));
     } catch (e) {}
 
+    // Emitir evento para actualización en tiempo real si el simulador 3D está montado
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('fg:simulate-experiment', { detail: expPayload }));
+    }
+
     // Detener voz activa de Curie
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
     setIsCurieSpeaking(false);
+
+    // Si ya estamos en /sim3d, no cerramos abruptamente el chat modal para permitirle al usuario seguir interactuando
+    if (typeof window !== 'undefined' && (window.location.pathname.includes('/sim3d') || window.location.pathname.includes('/llama3d'))) {
+      return;
+    }
     setIsOpen(false);
     go('sim3d');
   };
@@ -564,7 +574,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   };
 
   // Enviar mensaje al backend de Curie
-  const handleSend = async (textToSend) => {
+  const handleSend = async (textToSend, options = {}) => {
     const query = (textToSend || inputValue).trim();
     if (!query || isSending) return;
 
@@ -616,39 +626,88 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         const activeFilters = res.active_filters || {};
         const explicitInvs = Array.isArray(activeFilters.investigations) ? activeFilters.investigations : [];
         const filterPillar = activeFilters.pillar || null;
+        const filterTier = activeFilters.tier || null;
+
+        const isConsultationInquiry = Boolean(
+          options?.preserveCatalog ||
+          options?.isConsultation ||
+          (/\b(analicemos|analizar|expl[ií]came|cu[eé]ntame|h[aá]blame|qu[eé]\s+es|informaci[oó]n|fenomenolog[ií]a|mecanismo\s+de\s+extinci[oó]n|relevancia)\b/i.test(queryLower) &&
+            !/\b(mu[eé]str\w*|mostr\w*|dame|listar?|busc\w*|filtr\w*)\b/i.test(queryLower)) ||
+          /\b(?:el\s+experimento|el\s+ensayo)\s+[A-Za-z0-9_-]+\b/i.test(queryLower)
+        );
+
+        const isInvRequest = Boolean(
+          res.active_filters?.is_investigations_request ||
+          res.active_filters?.target_type === 'investigations' ||
+          (/\b(?:investigaci\w*|estudio\w*|proyecto\w*)\b/i.test(queryLower) && !/\b(?:experimento|ensayo|prueba|corrida)\b/i.test(queryLower))
+        );
 
         let evidenceList = res.evidence_used || [];
-        if (!evidenceList || evidenceList.length === 0) {
+        // NUNCA buscar experimentos heurísticos si la petición del usuario fue explícitamente de investigaciones o consulta de análisis
+        if (!isInvRequest && !isConsultationInquiry && (!evidenceList || evidenceList.length === 0)) {
           const clientMatches = searchExperimentsByVariables(query, res.detected_conditions);
           if (clientMatches && clientMatches.length > 0) {
             evidenceList = clientMatches;
           }
         }
 
-        const reqCount = res.detected_conditions?.requested_count || res.active_filters?.count;
-        if (reqCount && reqCount > 0 && evidenceList.length > reqCount) {
+        const reqCount = res.active_filters?.count ?? res.detected_conditions?.requested_count;
+        if (!res.active_filters?.exact_count_mode && reqCount && reqCount > 0 && evidenceList.length > reqCount) {
           evidenceList = evidenceList.slice(0, reqCount);
         }
 
-        const showExperiments = shouldShowExperimentsList(query, res.detected_conditions, res.ui_action);
+        const showExperiments = !isInvRequest && !isConsultationInquiry && shouldShowExperimentsList(query, res.detected_conditions, res.ui_action);
 
         const isResetOrShowAll = /\b(todas?\s+las?\s+investigaciones|ver\s+todas?|mostrar\s+todas?|todas\s+las\s+24|todas\s+las\s+pruebas|limpiar\s+filtros?|quitar\s+filtros?|sin\s+filtros?|restablecer|reset(?:ear)?\s+filtros?)\b/i.test(queryLower);
 
+        const isSingleInvInquiry = /\b(cu[eé]ntame\s+sobre\s+la\s+investigaci[oó]n|qu[eé]\s+es\s+la\s+investigaci[oó]n|h[aá]blame\s+de\s+la\s+investigaci[oó]n|expl[ií]came\s+la\s+investigaci[oó]n|informaci[oó]n\s+de\s+la\s+investigaci[oó]n)\b/i.test(queryLower);
+        const shouldPreserveCatalog = Boolean(options?.preserveCatalog) || isSingleInvInquiry || isConsultationInquiry;
+
+        const isInvFilter = !shouldPreserveCatalog && ((explicitInvs && explicitInvs.length > 0) || filterPillar || filterTier || res.active_filters?.is_investigations_request);
+        const shouldApplyFilter = !shouldPreserveCatalog && (showExperiments || isInvFilter);
+
         if (isResetOrShowAll) {
           clearCurieFilter();
-        } else if (showExperiments && ((explicitInvs && explicitInvs.length > 0) || filterPillar || (evidenceList && evidenceList.length > 0))) {
+        } else if (shouldApplyFilter && ((explicitInvs && explicitInvs.length > 0) || filterPillar || filterTier || (evidenceList && evidenceList.length > 0))) {
+          const isInvOnly = res.active_filters?.target_type === 'investigations_with_experiments'
+            ? false
+            : (!showExperiments || res.active_filters?.is_investigations_request || (explicitInvs.length > 0 && (!evidenceList || evidenceList.length === 0)));
           // Sincronizar inmediatamente el catálogo con la nueva petición del usuario
-          applyCurieFilterToFrontend({
-            query: filterPillar && explicitInvs.length > 0
-              ? `Pilar: ${filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención'} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`
-              : query,
+          let filterLabel = query;
+          if (isInvOnly) {
+            if (filterTier && explicitInvs.length > 0) {
+              const tName = filterTier === 'CORE' ? 'Prioridad 1 (Core Flight)' : 'Prioridad 2 (Modelado & Catálogo)';
+              filterLabel = `${tName} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`;
+            } else if (filterPillar && explicitInvs.length > 0) {
+              const pName = filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención';
+              filterLabel = `Pilar: ${pName} (${explicitInvs.length} ${explicitInvs.length > 1 ? 'investigaciones' : 'investigación'})`;
+            }
+          } else {
+            const expCount = evidenceList.length || res.active_filters?.count || 0;
+            if (filterPillar) {
+              const pName = filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención';
+              filterLabel = `Pilar: ${pName} (${expCount} ${expCount === 1 ? 'experimento' : 'experimentos'})`;
+            } else if (filterTier) {
+              const tName = filterTier === 'CORE' ? 'Prioridad 1' : 'Prioridad 2';
+              filterLabel = `${tName} (${expCount} ${expCount === 1 ? 'experimento' : 'experimentos'})`;
+            }
+          }
+
+          const filterPayload = applyCurieFilterToFrontend({
+            query: filterLabel,
             detectedConditions: res.detected_conditions,
-            experiments: evidenceList,
+            experiments: isInvOnly ? [] : evidenceList,
             investigations: explicitInvs,
             pillar: filterPillar,
-            count: res.active_filters?.count || res.detected_conditions?.requested_count,
+            tier: filterTier,
+            count: isInvOnly ? explicitInvs.length : (res.active_filters?.count || res.detected_conditions?.requested_count),
             exact_count_mode: res.active_filters?.exact_count_mode || false,
+            is_investigations_request: isInvOnly,
+            target_type: isInvOnly ? 'investigations' : (res.active_filters?.target_type || 'experiments'),
           });
+          if (!isInvOnly && filterPayload && Array.isArray(filterPayload.experiments) && filterPayload.experiments.length > 0) {
+            evidenceList = filterPayload.experiments;
+          }
         }
 
         let simExp = null;
@@ -675,6 +734,48 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           simExp = BENCHMARK_EXPERIMENTS[0];
         }
 
+        let simExpPayload = null;
+        if (simExp) {
+          const rawData = simExp.raw_data || simExp;
+          simExpPayload = {
+            id: simExp.experiment_name || simExp.id || 'EXP-NASA',
+            name: simExp.experiment_name || simExp.name || simExp.id,
+            title: simExp.title || simExp.experiment_name || simExp.name,
+            fuel: rawData.fuel || simExp.key_variables?.fuel || simExp.fuel || 'Combustible NASA',
+            fuel_type: rawData.fuel_type || simExp.fuel_type || 'Gas',
+            o2: rawData.o2 ?? simExp.key_variables?.o2 ?? simExp.key_variables?.oxygen_percentage ?? simExp.o2 ?? (res.detected_conditions?.oxygen_percentage ?? 25.0),
+            pressure_kpa: rawData.pressure_kpa ?? simExp.key_variables?.pressure_kpa ?? (res.detected_conditions?.pressure_kpa ?? 101.3),
+            flow_cm_s: rawData.flow_cm_s ?? simExp.key_variables?.flow_cm_s ?? (res.detected_conditions?.flow_cm_s ?? 0.0),
+            temp_c: rawData.temp_c ?? simExp.temp_c ?? 1200,
+            outcome: rawData.outcome || simExp.outcome || 'sustained',
+          };
+
+          // Si el usuario preguntó por llamas o simulación, emitir para el visor 3D en tiempo real
+          if (isSimulationQuery && typeof window !== 'undefined') {
+            try {
+              sessionStorage.setItem('fg_sim_experiment', JSON.stringify(simExpPayload));
+            } catch (e) {}
+            window.dispatchEvent(new CustomEvent('fg:simulate-experiment', { detail: simExpPayload }));
+          }
+        }
+
+        const matchingFlames = (evidenceList && evidenceList.length > 0)
+          ? evidenceList.slice(0, 6).map((e) => {
+              const raw = e.raw_data || e;
+              return {
+                id: e.experiment_name || e.id,
+                name: e.experiment_name || e.name || e.id,
+                title: e.title || e.experiment_name || e.name,
+                fuel: raw.fuel || e.key_variables?.fuel || e.fuel || 'NASA',
+                fuel_type: raw.fuel_type || e.fuel_type || 'Gas',
+                o2: raw.o2 ?? e.key_variables?.oxygen_percentage ?? e.key_variables?.o2 ?? e.o2 ?? 21.0,
+                pressure_kpa: raw.pressure_kpa ?? e.key_variables?.pressure_kpa ?? 101.3,
+                flow_cm_s: raw.flow_cm_s ?? e.key_variables?.flow_cm_s ?? 0.0,
+                outcome: raw.outcome || e.outcome || 'sustained',
+              };
+            })
+          : [];
+
         const botMsgId = Date.now() + 1;
         const botMsg = {
           id: botMsgId,
@@ -684,12 +785,14 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           speech: res.speech || res.text,
           pose: res.pose || 'explicando',
           ui_action: res.ui_action,
-          evidence_used: evidenceList,
+          evidence_used: (isInvRequest || isConsultationInquiry) ? [] : evidenceList,
           should_show_experiments: showExperiments,
           detected_conditions: res.detected_conditions,
           active_filters: res.active_filters || null,
           sufficiency_status: res.sufficiency_status,
-          sim_experiment: isNoData ? null : simExp,
+          sim_experiment: isNoData ? null : (simExpPayload || simExp),
+          matching_flames: matchingFlames,
+          is_simulation_query: isSimulationQuery,
           time: timeStr,
           isStreaming: true,
         };
@@ -769,10 +872,12 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   useEffect(() => {
     const handleCurieAskEvent = (e) => {
       const prompt = e.detail?.prompt || e.detail?.text;
+      const preserveCatalog = Boolean(e.detail?.preserveCatalog);
+      const isConsultation = Boolean(e.detail?.isConsultation);
       setIsOpen(true);
       if (prompt) {
         setTimeout(() => {
-          handleSend(prompt);
+          handleSend(prompt, { preserveCatalog, isConsultation });
         }, 150);
       }
     };
@@ -1104,11 +1209,98 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                     </div>
                   )}
 
+                  {/* Tarjeta Interactiva de Llama 3D Configurada */}
+                  {!msg.isStreaming && msg.sim_experiment && (msg.is_simulation_query || msg.ui_action?.action_type === 'SHOW_SIMULATION') && (
+                    <div
+                      className="curie-flame-sim-card curie-natural-enter"
+                      style={{
+                        marginTop: '10px',
+                        padding: '12px 14px',
+                        borderRadius: '12px',
+                        background: 'linear-gradient(135deg, rgba(255, 118, 46, 0.15) 0%, rgba(9, 17, 34, 0.95) 100%)',
+                        border: '1px solid rgba(255, 118, 46, 0.45)',
+                        boxShadow: '0 6px 20px rgba(0, 0, 0, 0.5)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '18px' }}>🔥</span>
+                          <div>
+                            <b style={{ fontSize: '12.5px', color: '#ff9a4a', letterSpacing: '-0.2px' }}>
+                              Llama 3D Configurada: {msg.sim_experiment.name || msg.sim_experiment.id}
+                            </b>
+                            <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                              {msg.sim_experiment.fuel || 'Combustible NASA'} · O₂: <b>{msg.sim_experiment.o2}%</b> · P: <b>{msg.sim_experiment.pressure_kpa || 101.3} kPa</b>
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleLaunch3DSimulation(msg.sim_experiment)}
+                          style={{
+                            padding: '6px 14px',
+                            background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '8px',
+                            fontWeight: 700,
+                            fontSize: '11.5px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            boxShadow: '0 0 12px rgba(249, 115, 22, 0.4)',
+                            transition: 'transform 0.15s',
+                          }}
+                        >
+                          <span>🔥</span>
+                          <span>{t('Simular Llama 3D')}</span>
+                        </button>
+                      </div>
+
+                      {/* Selector de Otras Llamas Coincidentes */}
+                      {msg.matching_flames && msg.matching_flames.length > 1 && (
+                        <div style={{ borderTop: '1px solid rgba(255, 118, 46, 0.2)', paddingTop: '8px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '10.5px', color: '#cbd5e1', fontWeight: 600 }}>
+                            {t('Otras llamas coincidentes:')}
+                          </span>
+                          {msg.matching_flames.map((fExp, fIdx) => {
+                            const isCurr = (msg.sim_experiment?.id === fExp.id || msg.sim_experiment?.name === fExp.name);
+                            return (
+                              <button
+                                key={`${fExp.id || 'fexp'}-${fIdx}`}
+                                type="button"
+                                onClick={() => handleLaunch3DSimulation(fExp)}
+                                style={{
+                                  padding: '2px 8px',
+                                  fontSize: '10px',
+                                  borderRadius: '6px',
+                                  background: isCurr ? 'rgba(255, 118, 46, 0.35)' : 'rgba(255, 255, 255, 0.06)',
+                                  border: `1px solid ${isCurr ? '#ff762e' : 'rgba(255, 255, 255, 0.15)'}`,
+                                  color: isCurr ? '#ffffff' : '#94a3b8',
+                                  cursor: 'pointer',
+                                  fontWeight: isCurr ? 700 : 500,
+                                }}
+                              >
+                                {fExp.name || fExp.id} ({fExp.fuel || 'NASA'}, {fExp.o2}% O₂)
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Experimentos Encontrados / Evidencia con Origen de Investigación y Variables */}
                   {!msg.isStreaming && msg.should_show_experiments && msg.evidence_used && msg.evidence_used.length > 0 && (
                     <CurieMatchedExperiments
                       experiments={msg.evidence_used}
                       detectedConditions={msg.detected_conditions}
+                      onSimulate={handleLaunch3DSimulation}
                     />
                   )}
 

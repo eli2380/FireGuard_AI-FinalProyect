@@ -1786,11 +1786,20 @@ export function getExperimentsForInvestigation(invId, invName = '') {
   }
 
   const primaryMatches = experimentsData.filter((e) => {
-    const invField = (e.investigation || '').toUpperCase();
-    const facField = (e.facility || '').toUpperCase();
+    const invField = (e.investigation || '').toUpperCase().trim();
+    const facField = (e.facility || '').toUpperCase().trim();
     return aliases.some((a) => {
-      const up = a.toUpperCase();
-      return invField.includes(up) || facField.includes(up);
+      const up = a.toUpperCase().trim();
+      if (invField === up || facField === up) return true;
+      // Prevenir colisiones de prefijos cruzados entre investigaciones distintas
+      if (up === 'CFI' && (invField.includes('CFI-G') || invField.includes('CFIG'))) return false;
+      if (up === 'BASS' && (invField.includes('BASS-II') || invField.includes('BASS2') || invField.includes('BASS-2'))) return false;
+      if (up === 'FLEX' && (invField.includes('FLEX-2') || invField.includes('FLEX2'))) return false;
+      if (up === 'SAME' && (invField.includes('SAME-R') || invField.includes('SAMER'))) return false;
+      if ((up === 'SAFFIRE' || up === 'SAFFIRE-I' || up === 'SAFFIRE 1') && (invField.includes('SAFFIRE-II') || invField.includes('SAFFIRE 2') || invField.includes('SAFFIRE-III') || invField.includes('SAFFIRE 3'))) return false;
+      if ((up === 'SAFFIRE-II' || up === 'SAFFIRE 2') && (invField.includes('SAFFIRE-I') || invField.includes('SAFFIRE-III') || invField.includes('SAFFIRE 3'))) return false;
+      if (invField.includes(up) || facField.includes(up)) return true;
+      return false;
     });
   });
 

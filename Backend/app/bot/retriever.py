@@ -1,4 +1,5 @@
 import csv
+import json
 import logging
 from pathlib import Path
 from typing import Optional
@@ -17,6 +18,7 @@ from app.schemas.assistant import (
 
 logger = logging.getLogger(__name__)
 
+ALL_EXPS_JSON_PATH = Path(__file__).resolve().parent / "all_psi_experiments.json"
 MASTER_CSV_PATH = Path(__file__).resolve().parents[3] / "data-science" / "data" / "processed" / "fireguard_master_experiments.csv"
 _CACHED_MASTER_EVIDENCES = None
 
@@ -26,6 +28,50 @@ def get_fallback_master_evidences() -> list[Evidence]:
         return _CACHED_MASTER_EVIDENCES
 
     ev_list = []
+    # 1. Priorizar catálogo completo de las 24 investigaciones oficiales NASA PSI
+    if ALL_EXPS_JSON_PATH.exists():
+        try:
+            with open(ALL_EXPS_JSON_PATH, encoding="utf-8") as f:
+                items = json.load(f)
+                for idx, row in enumerate(items):
+                    o2_val = None
+                    if row.get("o2") is not None and str(row["o2"]).strip() not in ("None", "", "nan"):
+                        try: o2_val = float(row["o2"])
+                        except ValueError: pass
+
+                    p_val = None
+                    if row.get("pressure_kpa") is not None and str(row["pressure_kpa"]).strip() not in ("None", "", "nan"):
+                        try: p_val = float(row["pressure_kpa"])
+                        except ValueError: pass
+
+                    flow_val = 0.0
+                    if row.get("flow_cm_s") is not None and str(row["flow_cm_s"]).strip() not in ("None", "", "nan"):
+                        try: flow_val = float(row["flow_cm_s"])
+                        except ValueError: pass
+
+                    e_obj = Evidence(
+                        id=idx + 1,
+                        dataset_file_id=1,
+                        source_row_index=idx,
+                        experiment_name=row.get("name") or row.get("id") or f"EXP-{idx+1}",
+                        investigation=row.get("investigation") or row.get("investigation_id") or "NASA",
+                        epistemic_status=row.get("epistemic_status") or "OBSERVED",
+                        fuel=row.get("fuel"),
+                        oxygen_percentage=o2_val,
+                        pressure_kpa=p_val,
+                        flow_velocity_cms=flow_val,
+                        gravity_level=row.get("gravity") or "Microgravity",
+                        outcome=row.get("outcome") or "sustained",
+                        raw_data=dict(row)
+                    )
+                    ev_list.append(e_obj)
+            if ev_list:
+                _CACHED_MASTER_EVIDENCES = ev_list
+                return _CACHED_MASTER_EVIDENCES
+        except Exception as e:
+            logger.warning(f"Error cargando fallback de all_psi_experiments.json: {e}")
+
+    # 2. Respaldo sobre CSV procesado si JSON no estuviera disponible
     if MASTER_CSV_PATH.exists():
         try:
             with open(MASTER_CSV_PATH, encoding="utf-8") as f:
@@ -97,31 +143,50 @@ def build_chart_payload(
         return None
 
     q_lower = question.lower()
-    is_chart_requested = any(w in q_lower for w in ["grafica", "gráfica", "grafico", "gráfico", "chart", "plot", "comparar", "diferencia", "oxigeno", "oxígeno"])
+    is_chart_requested = any(w in q_lower for w in [
+        "grafica", "gráfica", "grafico", "gráfico", "chart", "plot",
+        "comparar", "comparativa", "diferencia", "diferencias", "versus", " vs ", "contrasta", "contrastar"
+    ])
+
+    if not is_chart_requested:
+        return None
 
     # 1. Gráfica de comparación de Oxígeno
-    if "oxigeno" in q_lower or "oxígeno" in q_lower or "o2" in q_lower or is_chart_requested:
+    if "oxigeno" in q_lower or "oxígeno" in q_lower or "o2" in q_lower:
+        inv_set = {ev.investigation for ev in evidences if getattr(ev, "investigation", None)}
+        has_multi_inv = len(inv_set) >= 2 or (" vs " in str(conditions.investigation))
         data_points = []
         for ev in evidences:
             o2_val = ev.key_variables.get("oxygen_percentage")
             if o2_val is not None:
+                inv_tag = f" ({ev.investigation})" if has_multi_inv and ev.investigation and not str(ev.experiment_name).endswith(f"({ev.investigation})") else ""
                 data_points.append(
                     ChartDataPoint(
-                        label=ev.experiment_name,
+                        label=f"{ev.experiment_name}{inv_tag}",
                         value=float(o2_val),
                         secondary_value=ev.key_variables.get("pressure_kpa"),
                         category=str(ev.key_variables.get("outcome") or "desconocido"),
                         experiment_id=getattr(ev, "evidence_id", getattr(ev, "id", None)),
-                        notes=f"Combustible: {ev.key_variables.get('fuel')}, Gravedad: {ev.key_variables.get('gravity_level')}"
+                        notes=f"Inv: {ev.investigation or 'NASA PSI'} | Combustible: {ev.key_variables.get('fuel')}, Gravedad: {ev.key_variables.get('gravity_level')}"
                     )
                 )
         if data_points:
+            if has_multi_inv:
+                chart_title = f"Comparativa: {' vs '.join(sorted(list(inv_set))[:3])}" if inv_set else f"Comparativa: {conditions.investigation}"
+                chart_desc = f"Contraste entre investigaciones ({', '.join(sorted(list(inv_set))[:3]) if inv_set else conditions.investigation}) en microgravedad."
+            elif conditions.investigation:
+                chart_title = f"Comparativa de Ensayos: {conditions.investigation}"
+                chart_desc = "Muestra los niveles de oxígeno probados y el desenlace de la llama en cada experimento análogo."
+            else:
+                chart_title = "Comparación de Concentración de Oxígeno (% O2)"
+                chart_desc = "Muestra los niveles de oxígeno probados y el desenlace de la llama en cada experimento análogo."
+
             return UIAction(
                 action_type="SHOW_CHART",
                 chart_type="BAR_COMPARISON",
-                title="Comparación de Concentración de Oxígeno (% O2) en Ensayos",
-                description="Muestra los niveles de oxígeno probados y el desenlace de la llama en cada experimento análogo.",
-                x_label="Experimento NASA",
+                title=chart_title,
+                description=chart_desc,
+                x_label="Experimento / Investigación",
                 y_label="Concentración de Oxígeno (% O2)",
                 data_points=data_points,
                 applied_filters={
@@ -165,26 +230,39 @@ def build_chart_payload(
 
     # 3. Gráfica comparativa automática cuando se recuperan 2 o más experimentos
     if len(evidences) >= 2:
+        inv_set = {ev.investigation for ev in evidences if getattr(ev, "investigation", None)}
+        has_multi_inv = len(inv_set) >= 2 or (" vs " in str(conditions.investigation))
         data_points = []
         for ev in evidences:
             o2_val = ev.key_variables.get("oxygen_percentage")
             p_val = ev.key_variables.get("pressure_kpa")
+            inv_tag = f" ({ev.investigation})" if has_multi_inv and ev.investigation and not str(ev.experiment_name).endswith(f"({ev.investigation})") else ""
             data_points.append(
                 ChartDataPoint(
-                    label=ev.experiment_name,
+                    label=f"{ev.experiment_name}{inv_tag}",
                     value=float(o2_val) if o2_val is not None else 21.0,
                     secondary_value=float(p_val) if p_val is not None else 101.35,
                     category=str(ev.key_variables.get("outcome") or "observado"),
                     experiment_id=getattr(ev, "evidence_id", getattr(ev, "id", None)),
-                    notes=f"Combustible: {ev.key_variables.get('fuel')}, Gravedad: {ev.key_variables.get('gravity_level')}"
+                    notes=f"Inv: {ev.investigation or 'NASA PSI'} | Combustible: {ev.key_variables.get('fuel')}, Gravedad: {ev.key_variables.get('gravity_level')}"
                 )
             )
+        if has_multi_inv:
+            chart_title = f"Comparativa: {' vs '.join(sorted(list(inv_set))[:3])}" if inv_set else f"Comparativa: {conditions.investigation}"
+            chart_desc = f"Contraste entre investigaciones ({', '.join(sorted(list(inv_set))[:3]) if inv_set else conditions.investigation}) en microgravedad."
+        elif conditions.investigation:
+            chart_title = f"Comparativa de Ensayos: {conditions.investigation}"
+            chart_desc = "Muestra los niveles de oxígeno (% O2), presión de cámara (kPa) y desenlace de llama observados."
+        else:
+            chart_title = "Comparativa de Ensayos Relevantes de la NASA"
+            chart_desc = "Muestra los niveles de oxígeno (% O2), presión de cámara (kPa) y desenlace de llama observados."
+
         return UIAction(
             action_type="SHOW_CHART",
             chart_type="BAR_COMPARISON",
-            title="Comparativa de Ensayos Relevantes de la NASA",
-            description="Muestra los niveles de oxígeno (% O2), presión de cámara (kPa) y desenlace de llama observados.",
-            x_label="Experimento NASA",
+            title=chart_title,
+            description=chart_desc,
+            x_label="Experimento / Investigación",
             y_label="Oxígeno (% O2)",
             data_points=data_points,
             applied_filters={
@@ -274,14 +352,19 @@ def retrieve_relevant_evidences(
     for ev in all_evidences:
         score = 0.0
 
-        # -1. Filtro estricto por Pilar de Seguridad (si fue especificado en la consulta)
-        if allowed_pillar_invs:
+        # -1. Filtro estricto por Pilar de Seguridad (solo si no se especificó una investigación concreta)
+        if allowed_pillar_invs and not (conditions.investigation or conditions.investigation_psi_id):
             ev_inv_up = str(ev.investigation or "").upper()
             if not any(a in ev_inv_up for a in allowed_pillar_invs):
                 continue  # Aislamiento estricto: descartar tajantemente experimentos de otros pilares
             score += 40.0
 
-        # 0. Coincidencia de Investigación / Proyecto NASA (peso prioritario)
+        # 0. Coincidencia directa de nombre o código de experimento (peso supremo: 80 puntos)
+        ev_exp_name = str(ev.experiment_name or "").lower()
+        if ev_exp_name and (ev_exp_name in question.lower() or ev_exp_name.replace("-", "") in question.lower().replace("-", "")):
+            score += 80.0
+
+        # 0.1. Coincidencia de Investigación / Proyecto NASA (peso prioritario)
         if conditions.investigation and ev.investigation:
             if conditions.investigation.lower() == ev.investigation.lower():
                 score += 50.0

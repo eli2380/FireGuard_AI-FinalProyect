@@ -24,7 +24,7 @@ export default function CurieCollapsibleChart({ uiAction }) {
       >
         <div className="curie-chart-toggle-left">
           <span className="chart-icon">📊</span>
-          <span className="chart-title-text">{t(title)}</span>
+          <span className="chart-title-text" title={title}>{t(title)}</span>
           <span className="chart-count-badge">{dataPoints.length} {t('datos')}</span>
         </div>
 
@@ -44,11 +44,20 @@ export default function CurieCollapsibleChart({ uiAction }) {
               const widthPct = Math.min(Math.max((dp.value / 40) * 100, 18), 100);
               const outcomeLabel = isExt ? t('Autoextinción') : isSust ? t('Combustión Sostenida') : t(dp.category);
 
+              const invMatch = dp.label?.match(/\(([^)]+)\)$/);
+              const cleanExpName = invMatch ? dp.label.replace(/\s*\([^)]+\)$/, '').trim() : dp.label;
+              const invBadge = invMatch ? invMatch[1] : null;
+
               return (
                 <div key={idx} className="curie-chart-row">
                   <div className="curie-chart-row-header">
                     <span className="curie-chart-exp-label" title={dp.label}>
-                      {dp.label}
+                      <span className="curie-chart-exp-name">{cleanExpName}</span>
+                      {invBadge && (
+                        <span className="curie-chart-inv-tag" title={`${t('Investigación')}: ${invBadge}`}>
+                          {invBadge}
+                        </span>
+                      )}
                     </span>
                     <span className="curie-chart-outcome" style={{ color: barColor }}>
                       {outcomeLabel}
@@ -197,7 +206,28 @@ export default function CurieCollapsibleChart({ uiAction }) {
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
-          max-width: 65%;
+          max-width: 70%;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .curie-chart-exp-name {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .curie-chart-inv-tag {
+          font-size: 9px;
+          font-weight: 700;
+          color: #38bdf8;
+          background: rgba(56, 189, 248, 0.16);
+          border: 1px solid rgba(56, 189, 248, 0.4);
+          padding: 1px 5px;
+          border-radius: 4px;
+          flex-shrink: 0;
+          letter-spacing: 0.2px;
         }
 
         .curie-chart-outcome {

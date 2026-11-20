@@ -1,11 +1,23 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useI18n } from '@/context/I18nContext';
 import { catalogExperiments } from '@/lib/api';
 
 export default function ComparatorView() {
   const { t } = useI18n();
+
+  // Deduplicar experimentos del catálogo para evitar IDs repetidos en los botones
+  const uniqueExperiments = useMemo(() => {
+    if (!catalogExperiments || !Array.isArray(catalogExperiments)) return [];
+    const seen = new Set();
+    return catalogExperiments.filter((exp) => {
+      const key = exp.id || exp.name;
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, []);
 
   // Selected IDs (2 to 4 experiments) - Usar experimentos reales de NASA PSI
   const [selectedIds, setSelectedIds] = useState(() => {
@@ -121,11 +133,11 @@ export default function ComparatorView() {
 
         <h3>{t('Elige 2 a 4 experimentos para comparar')}</h3>
         <div className="fgp">
-          {catalogExperiments.map((e) => {
+          {uniqueExperiments.map((e, idx) => {
             const isSel = selectedIds.includes(e.id);
             return (
               <button
-                key={e.id}
+                key={`${e.id || 'exp'}-${idx}`}
                 type="button"
                 className={`fgc2 ${isSel ? 'on' : ''}`}
                 data-id={e.id}

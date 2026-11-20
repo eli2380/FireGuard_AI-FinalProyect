@@ -796,7 +796,14 @@ def is_pillar_investigations_request(text: str) -> Optional[dict[str, Any]]:
         re.search(r"^(?:s[oó]lo|solo|eran|dije)?\s*(\d+|una?|uno?|dos|tres)\s*(?:nada\s+m[aá]s|por\s+favor)?\s*$", t)
     )
 
-    if not target_pillar and not is_count_correction:
+    # Si no hay pilar explícito en el texto, ÚNICAMENTE clasificar como solicitud de investigaciones de pilar
+    # si el texto menciona explícitamente "pilar", "investigación" o "investigaciones".
+    # Las consultas como "muéstrame sólo los 3 principales" o que mencionan "experimentos" NO son de pilar.
+    has_pillar_or_inv_mention = bool(re.search(r"\b(?:pilar\w*|investigaci[oó]n|investigaciones|estudios?|proyectos?)\b", t))
+    if not target_pillar and not has_pillar_or_inv_mention:
+        return None
+
+    if re.search(r"\b(?:experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b", t) and not has_pillar_or_inv_mention:
         return None
 
     # Verbos de acción o solicitud de despliegue (o mención explícita de cantidad de investigaciones)
@@ -1334,6 +1341,83 @@ def detect_contrast_current_vs_previous_experiments(text: str) -> bool:
     return has_contrast and (has_current_ref and has_previous_ref)
 
 
+def detect_anaphoric_count_refinement(text: str) -> Optional[dict[str, Any]]:
+    """
+    Detecta si el usuario está realizando un refinamiento de cantidad o solicitud anafórica de los N principales
+    sobre los resultados mostrados previamente (experimentos o investigaciones).
+    Ejemplos:
+      - "Muéstrame sólo los 3 principales."
+      - "Muéstrame los 3 principales"
+      - "Solo los 3 principales"
+      - "Sólo los 3 principales"
+      - "Los 3 principales"
+      - "Solo los 3 mejores"
+      - "Dame solo 3"
+      - "Solo 3"
+      - "Sólo 3"
+      - "Muestra 3"
+      - "Muéstrame 3"
+      - "Solo quiero ver 3"
+      - "Eran 3"
+      - "Te pedí 3"
+      - "Sólo te pedí dos"
+      - "Solo 3 experimentos"
+      - "Muéstrame 3 de ellos"
+    """
+    if not text:
+        return None
+    t = normalize_speech_query(text).lower()
+
+    # Si menciona explícitamente un pilar (prevención, supresión, detección), delegar al extractor de pilares
+    if re.search(r"\b(?:prevenci[oó]n|supresi[oó]n|detecci[oó]n|inflamab\w*)\b", t):
+        return None
+
+    # Si la consulta contiene condiciones físicas numéricas (ej. "10% de oxígeno", "101 kPa"),
+    # se trata de una búsqueda de parámetros, NO de un refinamiento anafórico de cantidad.
+    if re.search(r"\b\d+(?:\.\d+)?\s*%\s*(?:o2|ox[ií]geno|de\s+ox[ií]geno)?\b", t):
+        return None
+    if re.search(r"\b\d+(?:\.\d+)?\s*(?:kpa|atm|bar|psia|cm/s)\b", t):
+        return None
+
+    # Detectar cantidad
+    match = (
+        re.search(r"\b(?:s[oó]lo|solo|mu[eé]strame|muestra|dame|ver|enseña|ens[eé]ñame)?\s*(?:s[oó]lo|solo)?\s*(?:los|las)?\s*(\d+|una?|uno?|dos|tres|cuatro|cinco|seis)\s*(?:principales|mejores|m[aá]s\s+relevantes|primeros?|clave)?\b", t) or
+        re.search(r"\b(?:te\s+ped[ií]|dije|te\s+dije|eran|quer[ií]a|ped[ií])\b.*?\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis)\b", t) or
+        re.search(r"^(?:s[oó]lo|solo|eran|dije)?\s*(\d+|una?|uno?|dos|tres|cuatro|cinco|seis)\s*(?:nada\s+m[aá]s|por\s+favor)?\s*$", t)
+    )
+    if not match:
+        return None
+
+    words_to_num = {
+        "un": 1, "una": 1, "uno": 1,
+        "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6
+    }
+    raw_num = match.group(1).strip().lower()
+    count = words_to_num.get(raw_num, int(raw_num) if raw_num.isdigit() else 3)
+
+    target_type = None
+    if re.search(r"\b(?:experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b", t):
+        target_type = "experiments"
+    elif re.search(r"\b(?:investigaci\w+|estudio\w*|proyecto\w*)\b", t):
+        target_type = "investigations"
+
+    # Verificar que haya una señal clara de refinamiento/selección anafórica
+    is_refinement = bool(
+        re.search(r"\b(s[oó]lo|solo|principal\w*|mejor\w*|relevante\w*|primero\w*|clave|de\s+ellos|de\s+ellas|de\s+esos|de\s+esas|ped[ií]|dije|eran)\b", t) or
+        re.search(r"^(?:mu[eé]strame|muestra|dame|ver)\s+(?:s[oó]lo|solo|los|las)?\s*\d+\b", t) or
+        re.search(r"^(?:los|las)\s+\d+\s+(?:principales|mejores)\b", t)
+    )
+
+    if not is_refinement and not target_type:
+        return None
+
+    return {
+        "count": count,
+        "is_refinement": True,
+        "target_type": target_type
+    }
+
+
 def extract_user_intents(question: str) -> dict[str, Any]:
     """Extrae las intenciones interactivas del usuario."""
     q_norm = normalize_speech_query(question)
@@ -1345,6 +1429,7 @@ def extract_user_intents(question: str) -> dict[str, Any]:
         "inter_comparison_mode": comp_mode,
         "is_anaphoric_experiment_chart_request": is_anaphoric_experiment_chart_request(question),
         "is_contrast_current_vs_previous_experiments": detect_contrast_current_vs_previous_experiments(question),
+        "anaphoric_count_refinement": detect_anaphoric_count_refinement(question),
         "investigation_classification_inquiry": is_investigation_classification_inquiry(question),
         "is_each_investigation_experiment_request": is_each_investigation_experiment_request(question),
         "pillar_experiments_request": detect_pillar_experiments_request(question),

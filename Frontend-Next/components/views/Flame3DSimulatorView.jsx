@@ -1323,7 +1323,7 @@ export default function Flame3DSimulatorView() {
     };
   }, []);
 
-  // Sincroniza el recuadro 3D (iframe) con los controles de FireGuard
+  // Sincroniza el recuadro 3D (iframe) con los controles de FireGuard (solo cuando cambian parámetros clave)
   const syncSim = useCallback(() => {
     sendToSim({ fgSim: 'world', value: activeEnv });
     sendToSim({ fgSim: 'view', value: cameraMode });
@@ -1342,12 +1342,43 @@ export default function Flame3DSimulatorView() {
       pressure: pressureKpa,
       luminousIntensity: physics.luminousIntensity,
       sootAlpha: physics.sootAlpha,
-      isFinalOut: physics.isFinalOut,
+      isFinalOut: isExtinguishedManual || physics.isFinalOut,
       flameColorHex: physics.profile.flameColorHex,
     });
-  }, [sendToSim, activeEnv, cameraMode, isPlaying, activeExp, physics, o2Level, flowVelocity, pressureKpa]);
+  }, [sendToSim, activeEnv, cameraMode, isPlaying, activeExp?.fuel, physics.fuelProfileKey, physics.profile.flameColorHex, o2Level, flowVelocity, pressureKpa, isExtinguishedManual]);
 
-  useEffect(() => { syncSim(); }, [syncSim]);
+  // Sincronizaciones selectivas para evitar spam de mensajes y parones durante la reproducción
+  useEffect(() => {
+    sendToSim({ fgSim: 'world', value: activeEnv });
+  }, [activeEnv, sendToSim]);
+
+  useEffect(() => {
+    sendToSim({ fgSim: 'view', value: cameraMode });
+  }, [cameraMode, sendToSim]);
+
+  useEffect(() => {
+    sendToSim({ fgSim: 'pause', value: !isPlaying });
+  }, [isPlaying, sendToSim]);
+
+  useEffect(() => {
+    sendToSim({
+      fgSim: 'flame',
+      fuel: activeExp?.fuel,
+      fuelProfileKey: physics.fuelProfileKey,
+      colors: physics.colors,
+      rgbPalette: physics.rgbPalette,
+      scaleX: physics.scale.x / (physics.timeFactor || 1),
+      scaleY: physics.scale.y / (physics.timeFactor || 1),
+      scaleZ: physics.scale.z / (physics.timeFactor || 1),
+      o2: o2Level,
+      flow: flowVelocity,
+      pressure: pressureKpa,
+      luminousIntensity: physics.luminousIntensity,
+      sootAlpha: physics.sootAlpha,
+      isFinalOut: isExtinguishedManual || physics.isFinalOut,
+      flameColorHex: physics.profile.flameColorHex,
+    });
+  }, [sendToSim, activeExp?.fuel, physics.fuelProfileKey, physics.profile.flameColorHex, activeEnv, o2Level, flowVelocity, pressureKpa, isExtinguishedManual]);
 
   useEffect(() => {
     const onMsg = (e) => {
@@ -1968,34 +1999,7 @@ export default function Flame3DSimulatorView() {
             </div>
           </div>
 
-          {/* HUD SUPERIOR DE PODERES DE FUEGO / GESTO */}
-          {isCameraActive && (
-            <div
-              style={{
-                position: 'absolute',
-                top: '16px',
-                left: '50%',
-                transform: 'translateX(-50%)',
-                background: 'rgba(6, 12, 24, 0.92)',
-                border: `1px solid ${handDetected ? '#00f0ff' : '#f59e0b'}`,
-                borderRadius: '24px',
-                padding: '6px 18px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                zIndex: 25,
-                boxShadow: '0 4px 20px rgba(0,0,0,0.6)',
-                backdropFilter: 'blur(8px)',
-                fontSize: '12px',
-                color: '#ffffff',
-                fontWeight: 600,
-                pointerEvents: 'none',
-              }}
-            >
-              <span style={{ fontSize: '15px' }}>{handDetected ? '🔥' : '🔍'}</span>
-              <span>{handGesture}</span>
-            </div>
-          )}
+
 
           {/* Ayuda mouse */}
           <div

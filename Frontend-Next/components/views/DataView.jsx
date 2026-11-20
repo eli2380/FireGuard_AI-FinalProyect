@@ -7,7 +7,6 @@ import { useI18n } from '@/context/I18nContext';
 import { useToast } from '@/context/ToastContext';
 import { computeStats } from '@/lib/evidence';
 import { correlations } from '@/lib/trendModel';
-import DataAuditPanel from '@/components/views/DataAuditPanel';
 
 export const REAL_REPORTS_FIGURES = [
   {
@@ -206,10 +205,22 @@ export default function DataView() {
   const { t, lang } = useI18n();
   const { showToast } = useToast();
 
-  const [activeTab, setActiveTab] = useState(0); // 0: Gráficos Reales NASA, 1: KPIs y Estadísticas, 2: Mapa de Vacíos, 3: Correlaciones, 4: Glosario, 5: Auditoría
+  const [activeTab, setActiveTab] = useState(0); // 0: Gráficos Reales NASA, 1: Métricas Maestras, 2: Mapa de Vacíos, 3: Correlaciones
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [modalFigure, setModalFigure] = useState(null);
   const [mounted, setMounted] = useState(false);
+  const [selectedGapCell, setSelectedGapCell] = useState({
+    row: 3,
+    col: 3,
+    pLabel: '0.5–0.8 atm',
+    pDesc: '50–80 kPa (Presión Reducida Hábitats)',
+    o2Label: '30–40% O₂',
+    o2Desc: 'Atmósfera Enriquecida Artemis',
+    count: 64,
+    isArtemis: true,
+    title: 'Zona de Hábitats Lunares Artemis (Base Camp & Gateway)',
+    desc: 'Atmósfera hipobárica enriquecida en oxígeno seleccionada por la NASA para reducir el tiempo de descompresión en caminatas lunares (EVA). En este régimen, los polímeros sólidos y telas arden con menor energía de ignición.',
+  });
 
   useEffect(() => {
     setMounted(true);
@@ -221,16 +232,26 @@ export default function DataView() {
     t('📊 Gráficos Científicos Reales (21 Figuras)'),
     t('📈 Métricas Maestras (1,219 Ensayos)'),
     t('🗺️ Mapa de Vacíos de Datos'),
-    t('⚖️ Correlaciones'),
-    t('📖 Glosario & Preguntas'),
-    t('🔍 Auditoría de Datos'),
+    t('⚖️ Correlaciones Físicas'),
   ];
 
   // Correlation heatmap matrix data
   const cor = correlations();
   const matrix = cor.matrix;
-  const rowLabels = cor.labels;
-  const colLabels = cor.labels.map((l) => l.slice(0, 5) + '.');
+  const rowLabels = [
+    t('Oxígeno (% O₂)'),
+    t('Presión (atm)'),
+    t('Flujo (cm/s)'),
+    t('Año Misión'),
+    t('Gravedad (g) [Invariante 0 g]'),
+  ];
+  const colLabels = [
+    t('Oxígeno (% O₂)'),
+    t('Presión (atm)'),
+    t('Flujo (cm/s)'),
+    t('Año Misión'),
+    t('Gravedad (g)'),
+  ];
 
   const categories = useMemo(() => {
     return ['ALL', ...new Set(REAL_REPORTS_FIGURES.map((f) => f.category))];
@@ -268,28 +289,6 @@ export default function DataView() {
             <p style={{ margin: '4px 0 0 0', color: '#8fa0b8', fontSize: '14.5px' }}>
               {t('Análisis riguroso de 1,219 ensayos de vuelo y 21 figuras científicas extraídas de los reportes oficiales de la NASA.')}
             </p>
-          </div>
-
-          <div className="dtb" id="dtb">
-            <button type="button" onClick={() => go('home')}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 3a9 9 0 0 0 0 18M12 3a9 9 0 0 1 0 18M3 12h18" />
-              </svg>
-              {t('24 Investigaciones')}
-            </button>
-            <button type="button" onClick={() => go('lib')}>
-              <svg viewBox="0 0 24 24">
-                <path d="M9 3h6M10 3v7l-5 9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2l-5-9V3" />
-              </svg>
-              {t('1,219 Ensayos')}
-            </button>
-            <button type="button" onClick={() => go('set')}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-10z" fill="rgba(255,122,46,0.3)" />
-              </svg>
-              {t('Simulación 3D')}
-            </button>
           </div>
         </div>
 
@@ -558,61 +557,208 @@ export default function DataView() {
           </div>
         )}
 
-        {/* ==============================================================
+                {/* ==============================================================
             TAB 1: MÉTRICAS MAESTRAS REALES (1,219 ENSAYOS)
            ============================================================== */}
         {activeTab === 1 && (
           <>
-            <div className="dk">
-              <div className="dc kp">
-                <div className="ki" style={{ color: '#ff7a2e', borderColor: '#ff7a2e66' }}>
-                  <svg viewBox="0 0 24 24">
-                    <path d="M9 3h6M10 3v7l-5 9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2l-5-9V3" />
-                  </svg>
+            {/* 4 CARDS GLASSMORPHIC SIN TRUNCADO */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginBottom: '22px' }}>
+              {/* Card 1: 1,219 Ensayos */}
+              <div style={{
+                background: 'linear-gradient(135deg, rgba(13, 24, 48, 0.9) 0%, rgba(8, 14, 28, 0.95) 100%)',
+                border: '1px solid rgba(255, 122, 46, 0.35)',
+                borderRadius: '16px',
+                padding: '20px',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    {t('Total Ensayos de Vuelo')}
+                  </span>
+                  <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(255, 122, 46, 0.15)', border: '1px solid rgba(255, 122, 46, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ff7a2e' }}>
+                    <svg viewBox="0 0 24 24" style={{ width: '20px', height: '20px', fill: 'none', stroke: 'currentColor', strokeWidth: '2' }}>
+                      <path d="M9 3h6M10 3v7l-5 9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2l-5-9V3" />
+                    </svg>
+                  </div>
                 </div>
-                <div className="kt">
-                  <small>{t('Total de Ensayos Reales de Vuelo')}</small>
-                  <b>1,219</b>
+                <div>
+                  <div style={{ fontSize: '32px', fontWeight: 800, color: '#ffffff', lineHeight: 1.1 }}>
+                    1,219
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginTop: '6px' }}>
+                    Corridas orbitales validadas a bordo de la ISS y Cygnus
+                  </div>
+                </div>
+                <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '11px', color: '#ff9856', fontWeight: 700, background: 'rgba(255, 122, 46, 0.12)', padding: '2px 8px', borderRadius: '12px' }}>
+                    100% Datos Empíricos
+                  </span>
+                  <span style={{ fontSize: '11px', color: '#64748b' }}>Microgravedad pura (0 g)</span>
                 </div>
               </div>
 
-              <div className="dc kp">
-                <div className="ki" style={{ color: '#4c9eff', borderColor: '#4c9eff66' }}>
-                  <svg viewBox="0 0 24 24">
-                    <ellipse cx="12" cy="6" rx="7" ry="3" />
-                    <path d="M5 6v6c0 1.700 3 3 7 3s7-1.300 7-3V6M5 12v6c0 1.700 3 3 7 3s7-1.300 7-3v-6" />
-                  </svg>
+              {/* Card 2: 12 Investigaciones */}
+              <div style={{
+                background: 'linear-gradient(135deg, rgba(13, 24, 48, 0.9) 0%, rgba(8, 14, 28, 0.95) 100%)',
+                border: '1px solid rgba(56, 189, 248, 0.35)',
+                borderRadius: '16px',
+                padding: '20px',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    {t('Investigaciones Curadas')}
+                  </span>
+                  <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(56, 189, 248, 0.15)', border: '1px solid rgba(56, 189, 248, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#38bdf8' }}>
+                    <svg viewBox="0 0 24 24" style={{ width: '20px', height: '20px', fill: 'none', stroke: 'currentColor', strokeWidth: '2' }}>
+                      <ellipse cx="12" cy="6" rx="7" ry="3" />
+                      <path d="M5 6v6c0 1.700 3 3 7 3s7-1.300 7-3V6M5 12v6c0 1.700 3 3 7 3s7-1.300 7-3v-6" />
+                    </svg>
+                  </div>
                 </div>
-                <div className="kt">
-                  <small>{t('Proyectos de Vuelo Curados')}</small>
-                  <b>12 Investigaciones</b>
+                <div>
+                  <div style={{ fontSize: '32px', fontWeight: 800, color: '#ffffff', lineHeight: 1.1 }}>
+                    12 Proyectos
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginTop: '6px' }}>
+                    CFI-G, FLEX, BASS-II, SAFFIRE, BRE, E-FIELD, SAME...
+                  </div>
+                </div>
+                <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 700, background: 'rgba(56, 189, 248, 0.12)', padding: '2px 8px', borderRadius: '12px' }}>
+                    NASA PSI Repository
+                  </span>
+                  <span style={{ fontSize: '11px', color: '#64748b' }}>CIR, MSG, Cygnus</span>
                 </div>
               </div>
 
-              <div className="dc kp">
-                <div className="ki" style={{ color: '#25c28a', borderColor: '#25c28a66' }}>
-                  <svg viewBox="0 0 24 24">
-                    <path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z" />
-                    <path d="M8 12l3 3 5-6" />
-                  </svg>
+              {/* Card 3: 57.4 % Llamas Sostenidas */}
+              <div style={{
+                background: 'linear-gradient(135deg, rgba(13, 24, 48, 0.9) 0%, rgba(8, 14, 28, 0.95) 100%)',
+                border: '1px solid rgba(37, 240, 138, 0.35)',
+                borderRadius: '16px',
+                padding: '20px',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    {t('Llamas Sostenidas')}
+                  </span>
+                  <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(37, 240, 138, 0.15)', border: '1px solid rgba(37, 240, 138, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#25f08a' }}>
+                    <svg viewBox="0 0 24 24" style={{ width: '20px', height: '20px', fill: 'none', stroke: 'currentColor', strokeWidth: '2' }}>
+                      <path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z" />
+                      <path d="M8 12l3 3 5-6" />
+                    </svg>
+                  </div>
                 </div>
-                <div className="kt">
-                  <small>{t('Llamas Sostenidas en Órbita')}</small>
-                  <b>57.4 % (699 corridas)</b>
+                <div>
+                  <div style={{ fontSize: '32px', fontWeight: 800, color: '#ffffff', lineHeight: 1.1 }}>
+                    57.4 % <span style={{ fontSize: '16px', fontWeight: 500, color: '#25f08a' }}>(699 corridas)</span>
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginTop: '6px' }}>
+                    Combustión persistente inducida por ventilación forzada o O₂ enriquecido
+                  </div>
+                </div>
+                <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '11px', color: '#25f08a', fontWeight: 700, background: 'rgba(37, 240, 138, 0.12)', padding: '2px 8px', borderRadius: '12px' }}>
+                    Mayor Riesgo Operacional
+                  </span>
+                  <span style={{ fontSize: '11px', color: '#64748b' }}>Requiere Flujo o &gt;21% O₂</span>
                 </div>
               </div>
 
-              <div className="dc kp">
-                <div className="ki" style={{ color: '#f59e0b', borderColor: '#f59e0b66' }}>
-                  <svg viewBox="0 0 24 24">
-                    <path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-10z" />
-                  </svg>
+              {/* Card 4: 42.6 % Autoextinción */}
+              <div style={{
+                background: 'linear-gradient(135deg, rgba(13, 24, 48, 0.9) 0%, rgba(8, 14, 28, 0.95) 100%)',
+                border: '1px solid rgba(245, 158, 11, 0.35)',
+                borderRadius: '16px',
+                padding: '20px',
+                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    {t('Autoextinción por Radiación')}
+                  </span>
+                  <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f59e0b' }}>
+                    <svg viewBox="0 0 24 24" style={{ width: '20px', height: '20px', fill: 'none', stroke: 'currentColor', strokeWidth: '2' }}>
+                      <path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-10z" />
+                    </svg>
+                  </div>
                 </div>
-                <div className="kt">
-                  <small>{t('Autoextinción por Radiación')}</small>
-                  <b>42.6 % (520 corridas)</b>
+                <div>
+                  <div style={{ fontSize: '32px', fontWeight: 800, color: '#ffffff', lineHeight: 1.1 }}>
+                    42.6 % <span style={{ fontSize: '16px', fontWeight: 500, color: '#f59e0b' }}>(520 corridas)</span>
+                  </div>
+                  <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginTop: '6px' }}>
+                    Asfixia por acumulación de CO₂ y pérdida térmica infrarroja en 0 g
+                  </div>
+                </div>
+                <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '11px', color: '#f59e0b', fontWeight: 700, background: 'rgba(245, 158, 11, 0.12)', padding: '2px 8px', borderRadius: '12px' }}>
+                    Fenómeno Puro Espacial
+                  </span>
+                  <span style={{ fontSize: '11px', color: '#64748b' }}>Sin convección boyante</span>
                 </div>
               </div>
+            </div>
+
+            {/* BANNER PREGUNTAR A MARGARET SOBRE MÉTRICAS MAESTRAS */}
+            <div style={{
+              background: 'linear-gradient(90deg, rgba(2, 132, 199, 0.18) 0%, rgba(13, 24, 48, 0.6) 100%)',
+              border: '1px solid rgba(56, 189, 248, 0.4)',
+              borderRadius: '14px',
+              padding: '16px 20px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '12px',
+              marginBottom: '22px',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '42px', height: '42px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'top center', border: '2px solid #00e5ff' }} />
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: '15px', color: '#ffffff' }}>¿Quieres comprender el significado físico de estas métricas?</div>
+                  <div style={{ fontSize: '13px', color: '#94a3b8' }}>Margaret Hamilton puede explicarte por qué se autoextinguen el 42.6% de las llamas y cómo afecta a las misiones espaciales.</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const prompt = 'Explícame qué significan las Métricas Maestras de 1,219 ensayos orbitales, el 57.4% de llamas sostenidas y el 42.6% de autoextinción por radiación.';
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt, preserveCatalog: true, isConsultation: true } }));
+                  }
+                }}
+                style={{
+                  padding: '10px 18px',
+                  background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+                  color: '#ffffff',
+                  border: '1px solid #38bdf8',
+                  borderRadius: '10px',
+                  fontWeight: 600,
+                  fontSize: '13.5px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                }}
+              >
+                <span>💬</span> Consultar a Margaret sobre Métricas
+              </button>
             </div>
 
             {/* DESGLOSE POR PROYECTO */}
@@ -657,97 +803,318 @@ export default function DataView() {
         {activeTab === 2 && (
           <div className="dc" style={{ padding: '24px', background: 'rgba(9, 17, 34, 0.9)', border: '1px solid rgba(0, 229, 255, 0.25)', borderRadius: '14px' }}>
             <div className="dhd" style={{ marginBottom: '16px' }}>
-              <h3 style={{ margin: 0, fontSize: '18px', color: '#ffffff' }}>
-                <svg viewBox="0 0 24 24" style={{ width: '22px', height: '22px', color: '#00e5ff', verticalAlign: 'middle', marginRight: '8px' }}>
-                  <path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12L4 7.500M12 12v9" />
-                </svg>
-                {t('Mapa de Cobertura y Vacíos Experimentales en Microgravedad · O₂ × Presión')}
-              </h3>
-              <p style={{ margin: '6px 0 0 0', color: '#8fa0b8', fontSize: '13.5px' }}>
-                Las celdas coloreadas indican condiciones validadas con ensayos de vuelo; las rayadas muestran vacíos donde la NASA aún no cuenta con experimentos orbitales.
-              </p>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '18px', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <svg viewBox="0 0 24 24" style={{ width: '22px', height: '22px', color: '#00e5ff' }}>
+                      <path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12L4 7.500M12 12v9" />
+                    </svg>
+                    {t('Mapa de Cobertura y Vacíos Experimentales en Microgravedad')}
+                  </h3>
+                  <p style={{ margin: '6px 0 0 0', color: '#8fa0b8', fontSize: '13.5px' }}>
+                    {t('Matriz de 5×5 que cruza la Presión Atmosférica contra la Concentración de Oxígeno (O₂). Haz clic en cualquier celda para inspeccionarla.')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const prompt = 'Explícame qué significa el Mapa de Cobertura y Vacíos de datos, por qué hay celdas rayadas y cuál es el riesgo en la Zona de Hábitats Artemis.';
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt, preserveCatalog: true, isConsultation: true } }));
+                    }
+                  }}
+                  style={{
+                    padding: '8px 14px',
+                    background: 'rgba(0, 229, 255, 0.12)',
+                    border: '1px solid #00e5ff',
+                    color: '#00e5ff',
+                    borderRadius: '8px',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '20px', height: '20px', borderRadius: '50%', objectFit: 'cover' }} />
+                  Consultar a Margaret sobre el Mapa
+                </button>
+              </div>
+
+              {/* LEYENDA INTUITIVA */}
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '16px', padding: '12px 16px', background: 'rgba(15, 23, 42, 0.6)', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#cbd5e1' }}>
+                  <div style={{ width: '18px', height: '18px', background: '#0284c7', borderRadius: '4px' }} />
+                  <span><b>Ensayos de Vuelo Validados</b> (1 a 418 corridas)</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#cbd5e1' }}>
+                  <div style={{ width: '18px', height: '18px', background: 'repeating-linear-gradient(45deg, #0d1526, #0d1526 3px, #a0a9b7 3px, #a0a9b7 5px)', borderRadius: '4px', border: '1px solid #475569' }} />
+                  <span><b>Vacío Crítico de la NASA</b> (0 vuelos · Rango Ciego)</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#38bdf8' }}>
+                  <div style={{ width: '18px', height: '18px', background: '#0284c7', borderRadius: '4px', border: '2px solid #00e5ff', boxShadow: '0 0 8px #00e5ff' }} />
+                  <span><b>Zona Crítica Artemis</b> (56 kPa · 34% O₂ · 64 vuelos)</span>
+                </div>
+              </div>
             </div>
 
-            <div className="sc3" style={{ overflowX: 'auto' }}>
-              <svg id="d3" viewBox="0 0 470 300" style={{ maxWidth: '650px', width: '100%', margin: '0 auto', display: 'block' }}>
+            {/* SVG MAPA DE VACÍOS INTERACTIVO */}
+            <div className="sc3" style={{ overflowX: 'auto', padding: '10px 0' }}>
+              <div style={{ textAlign: 'center', fontSize: '12px', color: '#94a3b8', marginBottom: '8px', fontWeight: 600 }}>
+                EJE VERTICAL: Presión Ambiental (atm) ↓ &nbsp; | &nbsp; EJE HORIZONTAL: Fracción de Oxígeno (% O₂) →
+              </div>
+              <svg id="d3" viewBox="0 0 490 310" style={{ maxWidth: '680px', width: '100%', margin: '0 auto', display: 'block' }}>
                 <defs>
                   <pattern id="hp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                     <rect width="6" height="6" fill="#0d1526" />
-                    <line x1="0" y1="0" x2="0" y2="6" stroke="#a0a9b7" strokeWidth="2" />
+                    <line x1="0" y1="0" x2="0" y2="6" stroke="#94a3b8" strokeWidth="1.8" />
                   </pattern>
                 </defs>
-                {['>2', '1.2–2', '0.8–1.2', '0.5–0.8', '<0.5'].map((label, i) => (
-                  <text key={i} x="74" y={i * 50 + 34} fill="#5d5f78" fontSize="12" textAnchor="end">
-                    {label} atm
+                {['>2 atm', '1.2–2 atm', '0.8–1.2 atm', '0.5–0.8 atm', '<0.5 atm'].map((label, i) => (
+                  <text key={i} x="82" y={i * 50 + 34} fill={i === 3 ? '#00e5ff' : '#94a3b8'} fontSize="11.5" fontWeight={i === 3 ? 700 : 500} textAnchor="end">
+                    {label}
                   </text>
                 ))}
                 {stats.cells.map((row, i) =>
                   row.map((cell, j) => {
                     const count = cell.length;
                     const isCovered = count > 0;
+                    const isArtemis = i === 3 && j === 3;
+                    const isSelected = selectedGapCell?.row === i && selectedGapCell?.col === j;
+
+                    const pLabels = ['>2 atm (>200 kPa)', '1.2–2 atm (120–200 kPa)', '0.8–1.2 atm (80–120 kPa · Estándar ISS)', '0.5–0.8 atm (50–80 kPa · Hábitat Artemis)', '<0.5 atm (<50 kPa · Vacío/EVA)'];
+                    const o2Labels = ['<15% O₂ (Hipoxia)', '15–21% O₂ (Sub-ambiente)', '21–30% O₂ (Cabina ISS)', '30–40% O₂ (Artemis Enriquecido)', '>40% O₂ (Alta Inflamabilidad)'];
+
                     return (
-                      <g key={`${i}-${j}`}>
+                      <g
+                        key={`${i}-${j}`}
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => {
+                          setSelectedGapCell({
+                            row: i,
+                            col: j,
+                            pLabel: pLabels[i].split(' (')[0],
+                            pDesc: pLabels[i],
+                            o2Label: o2Labels[j].split(' (')[0],
+                            o2Desc: o2Labels[j],
+                            count,
+                            isArtemis,
+                            title: isArtemis
+                              ? 'Zona de Hábitats Lunares Artemis (Base Camp & Gateway)'
+                              : count === 0
+                              ? 'Vacío Crítico de la NASA (0 Vuelos Orbitale)'
+                              : `Condición Validada en Vuelo (${count} corridas)`,
+                            desc: isArtemis
+                              ? 'Atmósfera hipobárica enriquecida en oxígeno seleccionada por la NASA para reducir el tiempo de descompresión en caminatas lunares (EVA). En este régimen, los polímeros sólidos y telas arden con menor energía de ignición.'
+                              : count === 0
+                              ? 'La NASA no cuenta con ensayos en microgravedad bajo esta combinación. Representa un límite ciego operacional para futuras misiones espaciales.'
+                              : `Esta condición cuenta con ${count} ensayos orbitales en las investigaciones de la ISS y Cygnus, proporcionando datos empíricos sobre límites de propagación y enfriamiento radiativo.`,
+                          });
+                        }}
+                      >
                         <rect
-                          x={80 + j * 76}
+                          x={90 + j * 76}
                           y={i * 50 + 8}
                           width={72}
                           height={46}
                           rx={6}
-                          fill={isCovered ? '#0284c7' : 'url(#hp)'}
-                          stroke="#1e293b"
-                          strokeWidth={1}
+                          fill={isCovered ? (isArtemis ? '#0284c7' : '#0369a1') : 'url(#hp)'}
+                          stroke={isSelected ? '#38bdf8' : isArtemis ? '#00e5ff' : '#1e293b'}
+                          strokeWidth={isSelected ? 3 : isArtemis ? 2.5 : 1}
                         />
                         <text
-                          x={80 + j * 76 + 36}
+                          x={90 + j * 76 + 36}
                           y={i * 50 + 36}
-                          fill={isCovered ? '#ffffff' : '#64748b'}
-                          fontSize="13"
-                          fontWeight={700}
+                          fill={isCovered ? '#ffffff' : '#94a3b8'}
+                          fontSize={isArtemis ? '14' : '13'}
+                          fontWeight={isArtemis ? 800 : 700}
                           textAnchor="middle"
                         >
                           {count > 0 ? count : '—'}
                         </text>
+                        {isArtemis && (
+                          <circle cx={90 + j * 76 + 62} cy={i * 50 + 16} r={3} fill="#00e5ff" />
+                        )}
                       </g>
                     );
                   })
                 )}
                 {['<15%', '15–21%', '21–30%', '30–40%', '>40%'].map((label, j) => (
-                  <text key={j} x={80 + j * 76 + 36} y="280" fill="#5d5f78" fontSize="12" textAnchor="middle">
-                    {label}
+                  <text key={j} x={90 + j * 76 + 36} y="280" fill={j === 3 ? '#00e5ff' : '#94a3b8'} fontSize="11.5" fontWeight={j === 3 ? 700 : 500} textAnchor="middle">
+                    {label} O₂
                   </text>
                 ))}
               </svg>
+            </div>
+
+            {/* DETALLE DE LA CELDA SELECCIONADA */}
+            {selectedGapCell && (
+              <div style={{
+                marginTop: '16px',
+                padding: '16px 20px',
+                background: selectedGapCell.isArtemis ? 'rgba(0, 229, 255, 0.08)' : selectedGapCell.count === 0 ? 'rgba(239, 68, 68, 0.08)' : 'rgba(15, 23, 42, 0.75)',
+                border: `1px solid ${selectedGapCell.isArtemis ? 'rgba(0, 229, 255, 0.4)' : selectedGapCell.count === 0 ? 'rgba(239, 68, 68, 0.3)' : 'rgba(56, 189, 248, 0.2)'}`,
+                borderRadius: '12px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '14px',
+              }}>
+                <div style={{ flex: '1 1 340px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <span style={{ fontSize: '15px', fontWeight: 800, color: selectedGapCell.isArtemis ? '#00e5ff' : selectedGapCell.count === 0 ? '#f87171' : '#38bdf8' }}>
+                      {selectedGapCell.title}
+                    </span>
+                    <span style={{
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      padding: '2px 8px',
+                      borderRadius: '12px',
+                      background: selectedGapCell.count > 0 ? 'rgba(37, 240, 138, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                      color: selectedGapCell.count > 0 ? '#25f08a' : '#f87171',
+                    }}>
+                      {selectedGapCell.count > 0 ? `${selectedGapCell.count} Ensayos Orbitales` : '0 Vuelos (Vacío)'}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '13px', color: '#e2e8f0', marginTop: '6px', lineHeight: 1.5 }}>
+                    {selectedGapCell.desc}
+                  </div>
+                  <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '6px' }}>
+                    <b>Presión:</b> {selectedGapCell.pDesc} &nbsp; | &nbsp; <b>Oxígeno:</b> {selectedGapCell.o2Desc}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const prompt = `Margaret, explícame la importancia de la condición de presión ${selectedGapCell.pLabel} y concentración de oxígeno ${selectedGapCell.o2Label} en el mapa de vacíos de la NASA (${selectedGapCell.count} ensayos de vuelo).`;
+                    if (typeof window !== 'undefined') {
+                      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt, preserveCatalog: true, isConsultation: true } }));
+                    }
+                  }}
+                  style={{
+                    padding: '8px 16px',
+                    background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+                    color: '#ffffff',
+                    border: '1px solid #38bdf8',
+                    borderRadius: '8px',
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  💬 Preguntar a Margaret sobre esta celda
+                </button>
+              </div>
+            )}
+
+            {/* 3 INSIGHT CARDS CLAVE PARA EL USUARIO */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px', marginTop: '20px' }}>
+              <div style={{ padding: '16px', background: 'rgba(6, 12, 24, 0.7)', borderRadius: '12px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <div style={{ fontSize: '14px', fontWeight: 700, color: '#38bdf8', marginBottom: '6px' }}>
+                  🛰️ Sesgo de la ISS (0.8–1.2 atm × 21–30% O₂)
+                </div>
+                <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8', lineHeight: 1.5 }}>
+                  Con <b>418 ensayos</b> (el 34.3% del total), casi toda la historia de la combustión espacial de la NASA se ha probado en la atmósfera estándar de la Estación Espacial Internacional (1 atm, 21% O₂).
+                </p>
+              </div>
+
+              <div style={{ padding: '16px', background: 'rgba(6, 12, 24, 0.7)', borderRadius: '12px', border: '1px solid rgba(0, 229, 255, 0.25)' }}>
+                <div style={{ fontSize: '14px', fontWeight: 700, color: '#00e5ff', marginBottom: '6px' }}>
+                  🌕 Zona Hábitat Artemis (0.5–0.8 atm × 30–40% O₂)
+                </div>
+                <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8', lineHeight: 1.5 }}>
+                  Cuenta con <b>64 ensayos orbitales</b>. El hábitat lunar Artemis operará a 56 kPa (~0.55 atm) con 34% de O₂. A menor presión y mayor oxígeno, los plásticos se inflaman con menor energía de ignición.
+                </p>
+              </div>
+
+              <div style={{ padding: '16px', background: 'rgba(6, 12, 24, 0.7)', borderRadius: '12px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <div style={{ fontSize: '14px', fontWeight: 700, color: '#f59e0b', marginBottom: '6px' }}>
+                  ⚠️ El Vacío de Hipoxia (&lt;15% O₂ en cualquier presión)
+                </div>
+                <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8', lineHeight: 1.5 }}>
+                  Registra <b>0 ensayos orbitales</b>. En ausencia de corrientes de aire, el oxígeno molecular no alcanza a difundir hacia la llama, impidiendo la ignición sostenida por debajo del 15% O₂.
+                </p>
+              </div>
             </div>
           </div>
         )}
 
         {/* ==============================================================
-            TAB 3: CORRELACIONES
+            TAB 3: CORRELACIONES FÍSICAS DE COMBUSTIÓN ORBITAL
            ============================================================== */}
         {activeTab === 3 && (
           <div className="dc" style={{ padding: '24px', background: 'rgba(9, 17, 34, 0.9)', border: '1px solid rgba(0, 229, 255, 0.25)', borderRadius: '14px' }}>
-            <h3 style={{ margin: '0 0 8px 0', fontSize: '18px', color: '#ffffff' }}>
-              ⚖️ Matriz de Correlaciones Físicas de Combustión Orbital
-            </h3>
-            <p style={{ margin: '0 0 16px 0', color: '#8fa0b8', fontSize: '13.5px' }}>
-              Coeficientes de Pearson calculados sobre variables ambientales y desenlace de llama.
-            </p>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '18px', color: '#ffffff' }}>
+                  ⚖️ Matriz de Correlaciones Físicas de Combustión Orbital
+                </h3>
+                <p style={{ margin: '6px 0 0 0', color: '#8fa0b8', fontSize: '13.5px' }}>
+                  Coeficientes de correlación de Pearson (|r|) calculados sobre los 1,219 ensayos de vuelo espacial de la NASA.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const prompt = 'Explícame la Matriz de Correlaciones Físicas y por qué la gravedad muestra un guión sin correlación en órbita.';
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt, preserveCatalog: true, isConsultation: true } }));
+                  }
+                }}
+                style={{
+                  padding: '8px 14px',
+                  background: 'rgba(0, 229, 255, 0.12)',
+                  border: '1px solid #00e5ff',
+                  color: '#00e5ff',
+                  borderRadius: '8px',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '20px', height: '20px', borderRadius: '50%', objectFit: 'cover' }} />
+                Consultar a Margaret sobre Correlaciones
+              </button>
+            </div>
+
+            {/* LEYENDA DE LA MATRIZ */}
+            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginBottom: '16px', padding: '10px 14px', background: 'rgba(15, 23, 42, 0.6)', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.08)', fontSize: '12px' }}>
+              <span style={{ color: '#ffffff', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ width: '14px', height: '14px', background: '#ff9a3a', borderRadius: '3px', display: 'inline-block' }} />
+                <b>Correlación Fuerte</b> (r &ge; 0.50)
+              </span>
+              <span style={{ color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ width: '14px', height: '14px', background: 'rgb(110, 60, 130)', borderRadius: '3px', display: 'inline-block' }} />
+                <b>Correlación Moderada / Leve</b> (0.15 &le; r &lt; 0.50)
+              </span>
+              <span style={{ color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span style={{ width: '14px', height: '14px', background: 'rgba(15, 23, 42, 0.8)', border: '1px solid #475569', borderRadius: '3px', display: 'inline-block' }} />
+                <b>Invariante Orbital (—)</b> (Gravedad g &asymp; 0 constante)
+              </span>
+            </div>
+
+            {/* TABLA DE CORRELACIONES CON ENCABEZADOS COMPLETOS */}
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'center', fontSize: '13px' }}>
                 <thead>
-                  <tr>
-                    <th style={{ textAlign: 'left', padding: '10px', color: '#8fa0b8' }}>Variable</th>
+                  <tr style={{ background: 'rgba(15, 23, 42, 0.8)' }}>
+                    <th style={{ textAlign: 'left', padding: '12px 14px', color: '#cbd5e1', fontWeight: 700 }}>Variable Física</th>
                     {colLabels.map((l, i) => (
-                      <th key={i} style={{ padding: '10px', color: '#38bdf8' }}>{l}</th>
+                      <th key={i} style={{ padding: '12px 14px', color: '#38bdf8', fontWeight: 700 }}>{l}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {matrix.map((row, i) => (
-                    <tr key={i} style={{ borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                      <td style={{ textAlign: 'left', padding: '10px', fontWeight: 600, color: '#cbd5e1' }}>{rowLabels[i]}</td>
+                    <tr key={i} style={{ borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                      <td style={{ textAlign: 'left', padding: '12px 14px', fontWeight: 600, color: '#e2e8f0' }}>{rowLabels[i]}</td>
                       {row.map((val, j) => (
-                        <td key={j} style={{ padding: '10px', background: getHeatmapColor(val), color: '#ffffff', fontWeight: 700 }}>
+                        <td key={j} style={{ padding: '12px 14px', background: getHeatmapColor(val), color: '#ffffff', fontWeight: 800, fontSize: '13.5px' }}>
                           {val != null ? val.toFixed(2) : '—'}
                         </td>
                       ))}
@@ -756,38 +1123,55 @@ export default function DataView() {
                 </tbody>
               </table>
             </div>
+
+            {/* CALLOUT: POR QUÉ GRAVEDAD TIENE GUION */}
+            <div style={{
+              marginTop: '18px',
+              padding: '14px 18px',
+              background: 'rgba(56, 189, 248, 0.08)',
+              borderLeft: '4px solid #38bdf8',
+              borderRadius: '0 10px 10px 0',
+              fontSize: '13px',
+              color: '#cbd5e1',
+              lineHeight: 1.5,
+            }}>
+              <b style={{ color: '#38bdf8' }}>💡 ¿Por qué la Gravedad muestra un guión ("—")?</b>
+              <br />
+              Todos los 1,219 ensayos de vuelo espacial fueron ejecutados bajo <b>microgravedad orbital constante (g &asymp; 0)</b>. Al no existir variación en la gravedad durante las misiones espaciales (&sigma;<sub>g</sub> = 0), la correlación de Pearson resulta matemáticamente indefinida (0/0). Físicamente, esto significa que la gravedad es una condición invariante controlada en este conjunto de datos.
+            </div>
+
+            {/* 4 CARDS DE SIGNIFICADO FÍSICO */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px', marginTop: '18px' }}>
+              <div style={{ padding: '14px', background: 'rgba(6, 12, 24, 0.7)', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <b style={{ color: '#ff9a3a', fontSize: '13.5px' }}>💨 Oxígeno vs Año (r = +0.60)</b>
+                <p style={{ margin: '6px 0 0 0', fontSize: '12.5px', color: '#94a3b8', lineHeight: 1.5 }}>
+                  Con la preparación del programa Artemis en la última década, la NASA aumentó deliberadamente los ensayos en atmósferas enriquecidas de hasta 40% O₂.
+                </p>
+              </div>
+
+              <div style={{ padding: '14px', background: 'rgba(6, 12, 24, 0.7)', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <b style={{ color: '#38bdf8', fontSize: '13.5px' }}>🌬️ Flujo Forzado vs Año (r = +0.37)</b>
+                <p style={{ margin: '6px 0 0 0', fontSize: '12.5px', color: '#94a3b8', lineHeight: 1.5 }}>
+                  Investigaciones modernas como BASS-II y SAFFIRE introdujeron túneles de viento forzado para estudiar la ventilación de cabinas espaciales.
+                </p>
+              </div>
+
+              <div style={{ padding: '14px', background: 'rgba(6, 12, 24, 0.7)', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <b style={{ color: '#25f08a', fontSize: '13.5px' }}>🌡️ Oxígeno vs Presión (r = +0.30)</b>
+                <p style={{ margin: '6px 0 0 0', fontSize: '12.5px', color: '#94a3b8', lineHeight: 1.5 }}>
+                  Refleja los protocolos de prueba en quemadores porosos (ACME BRE) diseñados para compensar menor presión hipobárica con mayor concentración de oxígeno.
+                </p>
+              </div>
+
+              <div style={{ padding: '14px', background: 'rgba(6, 12, 24, 0.7)', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <b style={{ color: '#a78bfa', fontSize: '13.5px' }}>⚖️ Gravedad Invariante (g = 0)</b>
+                <p style={{ margin: '6px 0 0 0', fontSize: '12.5px', color: '#94a3b8', lineHeight: 1.5 }}>
+                  Al anularse el número de Grashof (Gr = 0), no existe empuje de flotación térmica; todo el calor y masa se transportan puramente por difusión molecular o ventilación mecánica.
+                </p>
+              </div>
+            </div>
           </div>
         )}
-
-        {/* ==============================================================
-            TAB 4: GLOSARIO & PREGUNTAS
-           ============================================================== */}
-        {activeTab === 4 && (
-          <div className="fgx" style={{ background: 'rgba(9, 17, 34, 0.9)', padding: '24px', borderRadius: '14px', border: '1px solid rgba(0, 229, 255, 0.25)' }}>
-            <h3 style={{ color: '#00e5ff' }}>{t('Conceptos Clave de Combustión en Microgravedad')}</h3>
-            <div className="rw">
-              <b>{t('Microgravedad (0 g)')}</b>
-              <span>{t('Ambiente orbital en caída libre continua donde el empuje boyante natural desaparece y no hay flotabilidad.')}</span>
-            </div>
-            <div className="rw">
-              <b>{t('Llama Fría (Cool Flame)')}</b>
-              <span>{t('Régimen de oxidación a baja temperatura (300 °C - 600 °C) descubierto por la NASA en CFI-G y FLEX, que persiste invisiblemente tras apagarse la llama visible.')}</span>
-            </div>
-            <div className="rw">
-              <b>{t('Extinción Radiativa')}</b>
-              <span>{t('Pérdida de calor por emisión infrarroja que supera la producción térmica molecular al no haber ventilación que renueve el oxígeno.')}</span>
-            </div>
-            <div className="rw">
-              <b>{t('Número de Grashof (Gr)')}</b>
-              <span>{t('Parámetro adimensional que cuantifica la fuerza de boyamiento frente a la fricción viscosa. En el espacio, Gr = 0.')}</span>
-            </div>
-          </div>
-        )}
-
-        {/* ==============================================================
-            TAB 5: AUDITORÍA DE DATOS
-           ============================================================== */}
-        {activeTab === 5 && <DataAuditPanel />}
       </div>
     </main>
   );

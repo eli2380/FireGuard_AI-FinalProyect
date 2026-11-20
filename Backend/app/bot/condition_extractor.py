@@ -944,9 +944,145 @@ def detect_tier_investigations_request(text: str) -> Optional[dict[str, Any]]:
     }
 
 
+def detect_data_intelligence_inquiry(text: str) -> Optional[dict[str, Any]]:
+    """Detecta si el usuario pregunta sobre algún componente del módulo de Inteligencia de Datos:
+    1. Figuras científicas reales (Artemis ranking, flammability envelope, ML feature importance, partial gravity, etc.)
+    2. Métricas maestras (1,219 ensayos, 12 proyectos, 57.4% sostenidas, 42.6% autoextinción)
+    3. Mapa de cobertura y vacíos (celdas rayadas, zona Artemis, 0 vuelos, sesgo ISS)
+    4. Matriz de correlaciones físicas (por qué la gravedad tiene guión/no tiene correlación, r=0.60 oxígeno vs año, etc.)
+    5. Relaciones cruzadas y comparaciones entre estos elementos.
+    """
+    if not text:
+        return None
+    t = normalize_speech_query(text).lower()
+
+    # 1. Relación cruzada / Comparación entre elementos del módulo
+    if re.search(r"\b(?:relaciona|relacionar|conecta|conectar|cruza|cruzar|v[ií]nculo|comparar?)\b", t) and (
+        (re.search(r"\b(?:mapa\s+de\s+vac[ií]os|vac[ií]os?|celdas?\s+rayadas?)\b", t) and re.search(r"\b(?:ranking|artemis|h[aá]bitats?|m[eé]tricas?|correlaci\w*)\b", t)) or
+        (re.search(r"\b(?:m[eé]tricas?\s+maestras?|1[,.]?219)\b", t) and re.search(r"\b(?:correlaci\w*|mapa|vac[ií]os?)\b", t)) or
+        (re.search(r"\b(?:cuadros?|gr[aá]ficos?)\b", t) and re.search(r"\b(?:unos?\s+con\s+otros?|entre\s+s[ií]|relacionar\w*)\b", t))
+    ):
+        return {
+            "topic": "cross_relation",
+            "detail": {"raw": text}
+        }
+
+    # 2. Figuras Científicas Específicas (21 Figuras)
+    # A. Ranking Artemis
+    if re.search(r"\b(?:ranking\s+de\s+investigaciones\s+para\s+h[aá]bitats?\s+artemis|ranking\s+artemis|h[aá]bitats?\s+artemis|artemis\s+34%?\s*o2|criticidad\s+artemis)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "habitat_artemis", "title": "Ranking de Investigaciones para Hábitats Artemis"}
+        }
+
+    # B. Envolvente Maestra de Inflamabilidad
+    if re.search(r"\b(?:envolvente\s+maestra(?:\s+de\s+inflamabilidad)?|l[ií]mite\s+de\s+inflamabilidad\s+general|flammability\s+envelope)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "master_flammability", "title": "Envolvente Maestra de Inflamabilidad (1,219 Ensayos)"}
+        }
+
+    # C. Distribución de Corridas de Vuelo
+    if re.search(r"\b(?:distribuci[oó]n\s+de\s+corridas\s+de\s+vuelo|volumen\s+de\s+vuelo\s+por\s+investigaci[oó]n|corridas\s+por\s+investigaci[oó]n)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "master_breakdown", "title": "Distribución de Corridas de Vuelo por Investigación"}
+        }
+
+    # D. Importancia de Variables Físicas (Modelo ML)
+    if re.search(r"\b(?:importancia\s+de\s+variables(?:\s+f[ií]sicas)?|feature\s+importance|variables?\s+m[aá]s\s+importantes?\s+del\s+modelo)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "ml_importance", "title": "Importancia de Variables Físicas (Modelo ML)"}
+        }
+
+    # E. Matriz de Confusión y Validación Cruzada
+    if re.search(r"\b(?:matriz\s+de\s+confusi[oó]n|validaci[oó]n\s+cruzada|confusion\s+matrix|exactitud\s+del\s+modelo\s+ml)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "ml_confusion", "title": "Matriz de Confusión y Validación Cruzada"}
+        }
+
+    # F. Gravedad Parcial (Luna y Marte)
+    if re.search(r"\b(?:gravedad\s+parcial|luna\s+y\s+marte|0\.166\s*g|1/6\s*g|3/8\s*g|propagaci[oó]n\s+en\s+la\s+luna)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "partial_gravity", "title": "Propagación de Llama en Gravedad Parcial (Luna y Marte)"}
+        }
+
+    # G. CFI-G Llama Fría
+    if re.search(r"\b(?:cfi-?g.*?(?:llama\s+fr[ií]a|presi[oó]n\s+vs\s+ox[ií]geno|tiempo\s+de\s+combusti[oó]n)|llama\s+fr[ií]a\s+en\s+cfi-?g|psi-?159.*?(?:gr[aá]fico|figura))\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "psi159_pressure", "title": "CFI-G: Presión vs Oxígeno y Llama Fría"}
+        }
+
+    # H. SAFFIRE Incendios a Gran Escala
+    if re.search(r"\b(?:saffire.*?(?:gran\s+escala|naves?\s+cygnus|flujo\s+vs\s+ox[ií]geno|tela\s+sibal)|psi-?98.*?(?:gr[aá]fico|figura)|psi-?99|psi-?100)\b", t) and re.search(r"\b(?:gr[aá]fico|figura|curva|plot)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "saffire_flow", "title": "SAFFIRE: Incendios a Gran Escala en Naves Cygnus"}
+        }
+
+    # I. Genérica de Gráficos del Módulo (ej. 'explícame el gráfico X')
+    m_fig = re.search(r"\b(?:gr[aá]fico|figura|diagrama)\s+['\"]?([^'\"\n\r]+)['\"]?\b", t)
+    if m_fig and re.search(r"\b(?:expl[ií]came|qu[eé]\s+(?:es|significa)|cu[eé]ntame|analiza|qu[eé]\s+muestra)\b", t):
+        candidate_title = m_fig.group(1).strip()
+        if not re.search(r"\b(?:de\s+barras|de\s+lineas|circular|pastel)\b", candidate_title):
+            return {
+                "topic": "figure",
+                "detail": {
+                    "figure_id": "habitat_artemis" if "artemis" in candidate_title else "master_flammability",
+                    "title": candidate_title
+                }
+            }
+
+    # 3. Métricas Maestras (1,219 Ensayos, 12 Proyectos, 57.4% Sostenidas, 42.6% Autoextinción)
+    if (
+        re.search(r"\b(?:m[eé]tricas?\s+maestras?|m[eé]tricas?\s+de\s+inteligencia)\b", t) or
+        (re.search(r"\b1[,.]?219\s+(?:ensayos?|corridas?|experimentos?|vuelos?)\b", t) and re.search(r"\b(?:qu[eé]\s+(?:es|significan?)|por\s+qu[eé]|expl[ií]came|cu[eé]ntame|analiza)\b", t)) or
+        re.search(r"\b(?:por\s+qu[eé]\s+(?:se\s+)?autoextingu\w*|autoextinci[oó]n\s+por\s+radiaci[oó]n\s+\(?42\.6%?\)?|llamas?\s+sostenidas?\s+\(?57\.4%?\)?)\b", t) or
+        re.search(r"\b(?:12\s+proyectos\s+de\s+vuelo|proyectos\s+de\s+vuelo\s+curados)\b", t)
+    ):
+        return {
+            "topic": "master_metrics",
+            "detail": {"raw": text}
+        }
+
+    # 4. Mapa de Cobertura y Vacíos (Celdas Rayadas, Zona Artemis, 0 Vuelos)
+    if (
+        re.search(r"\b(?:mapa\s+de\s+vac[ií]os|mapa\s+de\s+cobertura|mapa\s+de\s+investigaci[oó]n\s+de\s+datos)\b", t) or
+        re.search(r"\b(?:celdas?\s+rayadas?|por\s+qu[eé]\s+hay\s+(?:celdas\s+)?rayadas?|vac[ií]os?\s+de\s+datos|vac[ií]o\s+cr[ií]tico)\b", t) or
+        (re.search(r"\b(?:zona\s+artemis|h[aá]bitats?\s+artemis)\b", t) and re.search(r"\b(?:mapa|celda|vac[ií]o)\b", t)) or
+        re.search(r"\b(?:celda\s+de\s+presi[oó]n|0\s+vuelos?\s+orbitales?|sesgo\s+de\s+la\s+iss\s+en\s+el\s+mapa)\b", t)
+    ):
+        return {
+            "topic": "gap_map",
+            "detail": {"raw": text}
+        }
+
+    # 5. Matriz de Correlaciones Físicas (Pearson, Gravedad Invariante '-')
+    if (
+        re.search(r"\b(?:matriz\s+de\s+correlaciones?|correlaciones?\s+f[ií]sicas?)\b", t) or
+        re.search(r"\b(?:por\s+qu[eé]\s+la\s+gravedad\s+(?:tiene|muestra)\s+(?:un\s+)?gui[oó]n|por\s+qu[eé]\s+la\s+gravedad\s+no\s+tiene\s+correlaci[oó]n|gravedad\s+dice\s*--|gravedad\s+muestra\s*--)\b", t) or
+        re.search(r"\b(?:coeficientes?\s+de\s+pearson|correlaci[oó]n\s+de\s+pearson)\b", t) or
+        (re.search(r"\box[ií]geno\s+vs\s+a[ñn]o\b", t) and re.search(r"\b(?:correlaci[oó]n|0\.60|qu[eé]\s+significa)\b", t)) or
+        (re.search(r"\bflujo\s+vs\s+a[ñn]o\b", t) and re.search(r"\b(?:correlaci[oó]n|0\.37|qu[eé]\s+significa)\b", t))
+    ):
+        return {
+            "topic": "correlation",
+            "detail": {"raw": text}
+        }
+
+    return None
+
+
 def is_priority_explanation_request(text: str) -> bool:
     """Detecta si el usuario pregunta conceptualmente sobre el Nivel de Prioridad (#1 al #24), Core Flight, o cálculo de ranking."""
     if not text:
+        return False
+    # Si es una consulta de inteligencia de datos (figuras, vacíos, correlaciones, métricas maestras), NO es explicación de nivel de prioridad
+    if detect_data_intelligence_inquiry(text):
         return False
     # Si la consulta solicita investigaciones de un nivel de prioridad o la clasificación de una investigación, NO es una explicación
     if detect_tier_investigations_request(text) or is_investigation_classification_inquiry(text):
@@ -1197,6 +1333,7 @@ def extract_user_intents(question: str) -> dict[str, Any]:
         "pedagogical_clarification": detect_pedagogical_or_ordinal_clarification(question),
         "is_pillars_explanation_request": is_pillars_explanation_request(question),
         "is_filters_explanation_request": is_filters_explanation_request(question),
+        "data_intelligence_inquiry": detect_data_intelligence_inquiry(question),
         "is_priority_explanation_request": is_priority_explanation_request(question),
         "is_app_guide_request": is_app_guide_request(question),
         "is_chart_request": bool(re.search(r"\b(grafica|gráfica|grafico|gráfico|chart|plot|diagrama|visualiza|curva)\b", q_lower)),

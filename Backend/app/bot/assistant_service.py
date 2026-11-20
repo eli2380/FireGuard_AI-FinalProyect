@@ -1833,20 +1833,37 @@ def ask_fireguard_assistant(
         comp_mode = intents.get("inter_comparison_mode", "CONTRAST_ALL")
         detected_comp_invs = intents.get("inter_comparison_invs", [])
 
-        # Resolver cuáles investigaciones se van a contrastar
+        # Resolver cuáles investigaciones se van a contrastar (acotado a exactamente dos para mantener perfecta sincronización y no saturar)
         if comp_mode == "EXPLICIT_MULTIPLE" and len(detected_comp_invs) >= 2:
-            compared_invs = detected_comp_invs[:3]
+            compared_invs = detected_comp_invs[:2]
             is_general_catalog_contrast = False
         else:
             primary_inv = conditions.investigation or session.get("last_investigation") or (detected_comp_invs[0] if detected_comp_invs else "BASS-II")
-            # Paradigmas representativos de la investigación espacial en NASA PSI:
-            # 1. Sólidos a gran escala en naves reales: SAFFIRE-I
-            # 2. Quemadores y gases emuladores: BRE
-            # 3. Gotas líquidas y combustión esférica: FLEX-2
-            # 4. Detección de aerosoles de humo: SAME-R
-            paradigm_pool = ["SAFFIRE-I", "BRE", "FLEX-2", "SAME-R"]
-            contrasts = [x for x in paradigm_pool if x.upper() != str(primary_inv).upper()][:3]
-            compared_invs = [primary_inv] + contrasts
+            if " vs " in str(primary_inv):
+                primary_inv = str(primary_inv).split(" vs ")[0].strip()
+
+            p_upper = str(primary_inv).upper()
+
+            # Mapeo de contraste científico óptimo (exactamente 1 contraparte representativa con distinta física/geometría):
+            if "SAFFIRE" in p_upper:
+                chosen_contrast = "ACME BRE"
+            elif "BASS" in p_upper:
+                chosen_contrast = "ACME BRE"
+            elif "BRE" in p_upper or "ACME" in p_upper:
+                chosen_contrast = "BASS-II"
+            elif "FLEX" in p_upper:
+                chosen_contrast = "SAFFIRE-I"
+            elif "CFI" in p_upper:
+                chosen_contrast = "BASS-II"
+            elif "SAME" in p_upper:
+                chosen_contrast = "ACME BRE"
+            elif "E-FIELD" in p_upper or "EFIELD" in p_upper:
+                chosen_contrast = "ACME BRE"
+            else:
+                fallback_pool = ["ACME BRE", "BASS-II", "FLEX-2", "SAFFIRE-I"]
+                chosen_contrast = next((c for c in fallback_pool if c.upper() != p_upper and p_upper not in c.upper()), "ACME BRE")
+
+            compared_invs = [primary_inv, chosen_contrast]
             is_general_catalog_contrast = True
 
         master_evs = get_fallback_master_evidences()
@@ -1854,15 +1871,42 @@ def ask_fireguard_assistant(
         data_points: list[ChartDataPoint] = []
         seen_exp_names = set()
 
-        count_per_inv = 1 if is_general_catalog_contrast or len(compared_invs) > 2 else 2
+        count_per_inv = 1
+
+        def matches_inv_code(raw_e, inv_code_str: str) -> bool:
+            code_u = inv_code_str.upper().strip()
+            e_inv = str(getattr(raw_e, "investigation", "") or "").strip().upper()
+            e_name = str(getattr(raw_e, "experiment_name", "") or "").strip().upper()
+
+            if code_u in ["BRE", "ACME BRE", "PSI-20"]:
+                return "BRE" in e_inv or e_name.startswith("BRE")
+            if code_u in ["SAFFIRE-I", "SAFFIRE-1", "SAFFIRE1", "SAFFIRE", "PSI-98"]:
+                return (e_inv in ["SAFFIRE-I", "SAFFIRE1", "SAFFIRE"] or e_name.startswith("SAFFIRE1")) and not e_name.startswith(("SAFFIRE2", "SAFFIRE3"))
+            if code_u in ["SAFFIRE-II", "SAFFIRE-2", "SAFFIRE2", "PSI-99"]:
+                return e_inv in ["SAFFIRE-II", "SAFFIRE2"] or e_name.startswith("SAFFIRE2")
+            if code_u in ["SAFFIRE-III", "SAFFIRE-3", "SAFFIRE3", "PSI-100"]:
+                return e_inv in ["SAFFIRE-III", "SAFFIRE3"] or e_name.startswith("SAFFIRE3")
+            if code_u in ["BASS-II", "BASS2", "PSI-25"]:
+                return e_inv in ["BASS-II", "BASS2"] or e_name.startswith("BASS2")
+            if code_u in ["BASS", "PSI-26"]:
+                return (e_inv == "BASS" or e_name.startswith("BASS-")) and not e_name.startswith("BASS2")
+            if code_u in ["FLEX-2", "FLEX2", "PSI-68"]:
+                return e_inv in ["FLEX-2", "FLEX2"] or e_name.startswith("FLEX2")
+            if code_u in ["FLEX", "PSI-69"]:
+                return (e_inv == "FLEX" or e_name.startswith("FLEX-")) and not e_name.startswith("FLEX2")
+            if code_u in ["SAME-R", "SAMER", "PSI-101"]:
+                return e_inv in ["SAME-R", "SAMER"] or e_name.startswith("SAMER")
+            if code_u in ["SAME", "PSI-102"]:
+                return (e_inv == "SAME" or e_name.startswith("SAME-")) and not e_name.startswith("SAMER")
+            if code_u in ["CFI-G", "CFIG", "PSI-159"]:
+                return e_inv in ["CFI-G", "CFIG"] or e_name.startswith("CFIG")
+            if code_u in ["CFI", "PSI-39"]:
+                return (e_inv == "CFI" or e_name.startswith("CFI-")) and not e_name.startswith("CFIG")
+
+            return (code_u in e_inv) or (e_inv in code_u and len(e_inv) >= 3)
 
         for inv_code in compared_invs:
-            inv_u = str(inv_code).upper()
-            matching_evs = []
-            for raw_e in master_evs:
-                raw_inv = str(raw_e.investigation).upper()
-                if raw_inv == inv_u or (inv_u in raw_inv):
-                    matching_evs.append(raw_e)
+            matching_evs = [raw_e for raw_e in master_evs if matches_inv_code(raw_e, inv_code)]
 
             # Priorizar aquellos con O2 válido y outcomes variados
             valid_o2_evs = [e for e in matching_evs if e.oxygen_percentage is not None]
@@ -1911,15 +1955,8 @@ def ask_fireguard_assistant(
                     )
                 )
 
-        if is_general_catalog_contrast:
-            chart_title = f"Comparativa General: {compared_invs[0]} frente al Catálogo NASA PSI"
-            chart_desc = f"Contraste experimental multivariable entre {compared_invs[0]} y los paradigmas de combustión de NASA PSI ({', '.join(compared_invs[1:])})."
-        elif len(compared_invs) == 2:
-            chart_title = f"Comparativa: {compared_invs[0]} vs {compared_invs[1]}"
-            chart_desc = f"Contraste de % O₂ y desenlace de llama entre {compared_invs[0]} y {compared_invs[1]}."
-        else:
-            chart_title = f"Comparativa: {compared_invs[0]} vs Otras"
-            chart_desc = f"Contraste experimental entre {', '.join(compared_invs)} en microgravedad."
+        chart_title = f"Comparativa: {compared_invs[0]} vs {compared_invs[1]}"
+        chart_desc = f"Contraste experimental de % O₂ y desenlace de llama entre {compared_invs[0]} y {compared_invs[1]} en microgravedad."
 
         chart_action = UIAction(
             action_type="SHOW_CHART",
@@ -1960,6 +1997,7 @@ def ask_fireguard_assistant(
         session["last_response"] = response
         session["last_investigation"] = compared_invs[0]
         session["last_compared_investigations"] = compared_invs
+        session["last_shown_investigations"] = [{"id": i, "code": i} for i in compared_invs]
         session["last_shown_experiments"] = evidences
         session["history"].append({
             "sender": "bot",
@@ -2028,15 +2066,20 @@ def ask_fireguard_assistant(
             filtered_target_invs.append(inv)
         target_invs = filtered_target_invs
 
+        # Si el usuario menciona explícitamente "dos investigaciones" o "las 2" o venimos de una comparativa previa de 2, limitar estrictamente a 2
+        if (re.search(r"\b(?:dos|2|ambas)\s+(?:investigaci|de\s+ellas)\b", q_low) or
+            re.search(r"\b(?:dos|2)\s+investigaciones\s+en\s+pantalla\b", q_low) or
+            (session.get("last_compared_investigations") and len(session.get("last_compared_investigations")) == 2)):
+            target_invs = target_invs[:2]
+
         target_pillar = session.get("last_pillar")
         # Si sigue habiendo menos de 2 elementos, usar un pool balanceado de investigaciones distintas entre pilares
         if not target_invs or len(target_invs) < 2:
             if target_pillar and target_pillar in PILLAR_METADATA:
-                target_invs = PILLAR_METADATA[target_pillar]["investigations"][:3]
+                target_invs = PILLAR_METADATA[target_pillar]["investigations"][:2]
             else:
                 target_invs = [
                     {"code": "SAFFIRE-I", "id": "PSI-98", "name": "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"},
-                    {"code": "BASS-II", "id": "PSI-25", "name": "Burning and Suppression of Solids - II (BASS-II)"},
                     {"code": "ACME BRE", "id": "PSI-20", "name": "Burning Rate Emulator (ACME BRE)"}
                 ]
 
@@ -2283,11 +2326,22 @@ def ask_fireguard_assistant(
                 f"¿Deseas que simulemos en 3D {closing_n} o prefieres profundizar en la física particular de alguno de ellos?"
             )
             if count_per_inv == 1:
-                voice_text = (
-                    f"¡Claro! Aquí tienes un experimento representativo de cada una: "
-                    + ", ".join([f"{raw_e.experiment_name} para {inv.get('code')}" for inv, raw_e in selected_results])
-                    + ". En pantalla puedes explorar su comparativa interactiva y sus desenlaces."
-                )
+                if len(selected_results) == 2:
+                    inv1_c = selected_results[0][0].get('code')
+                    exp1_n = selected_results[0][1].experiment_name
+                    inv2_c = selected_results[1][0].get('code')
+                    exp2_n = selected_results[1][1].experiment_name
+                    voice_text = (
+                        f"¡Claro! Aquí tienes un experimento representativo de cada una: "
+                        f"{exp1_n} para {inv1_c} y {exp2_n} para {inv2_c}. "
+                        "En pantalla puedes explorar su comparativa interactiva y sus desenlaces."
+                    )
+                else:
+                    voice_text = (
+                        f"¡Claro! Aquí tienes un experimento representativo de cada una: "
+                        + ", ".join([f"{raw_e.experiment_name} para {inv.get('code')}" for inv, raw_e in selected_results])
+                        + ". En pantalla puedes explorar su comparativa interactiva y sus desenlaces."
+                    )
             else:
                 voice_text = (
                     f"¡Claro! Aquí tienes {count_per_inv} experimentos de cada una: {len(selected_results)} ensayos en total para {inv_codes_str}. En pantalla puedes explorar su comparativa interactiva y sus desenlaces."

@@ -465,16 +465,17 @@ def generate_heuristic_response(
         table_str = "\n".join(table_rows)
 
         if has_multi_inv:
-            inv_names_list = sorted(list(inv_set))
+            inv_names_list = sorted(list(inv_set))[:2]
+            inv_a = inv_names_list[0]
+            inv_b = inv_names_list[1] if len(inv_names_list) > 1 else "ACME BRE"
             diff_summary = (
-                f"Mientras que investigaciones como {inv_names_list[0]} analizan regímenes específicos de combustión en microgravedad, "
-                f"proyectos como {inv_names_list[1] if len(inv_names_list) > 1 else 'otras misiones'} permiten contrastar la respuesta ante diferentes velocidades de flujo, "
-                f"concentraciones de comburente y geometrías de combustible (sólido vs gaseoso) para la seguridad en cabinas espaciales."
+                f"Mientras que {inv_a} analiza la combustión y propagación en su geometría y escala específica, "
+                f"{inv_b} permite contrastar la respuesta de la flama ante variaciones de flujo y comburente en microgravedad "
+                f"para la seguridad de hábitats y naves espaciales."
             )
             diff_summary_en = (
-                f"While investigations such as {inv_names_list[0]} examine specific microgravity combustion regimes, "
-                f"projects like {inv_names_list[1] if len(inv_names_list) > 1 else 'other missions'} provide contrasting insights across varying flow velocities, "
-                f"oxidizer concentrations, and fuel geometries for spacecraft habitat fire safety."
+                f"While {inv_a} examines combustion and flame spread under its specific geometry and scale, "
+                f"{inv_b} provides a direct contrast regarding flame response across flow and oxidizer variations in microgravity."
             )
             header_es = "| Experimento | Investigación | Combustible | Oxígeno | Presión | Desenlace |\n| :--- | :--- | :--- | :--- | :--- | :--- |"
             header_en = "| Experiment | Investigation | Fuel | Oxygen | Pressure | Outcome |\n| :--- | :--- | :--- | :--- | :--- | :--- |"
@@ -945,11 +946,13 @@ def generate_heuristic_response(
                 table_str = "\n".join(table_rows)
 
                 if has_multi_inv:
-                    inv_names_list = sorted(list(inv_set))
+                    inv_names_list = sorted(list(inv_set))[:2]
+                    inv_a = inv_names_list[0]
+                    inv_b = inv_names_list[1] if len(inv_names_list) > 1 else "ACME BRE"
                     diff_summary = (
-                        f"Mientras que investigaciones como {inv_names_list[0]} abordan regímenes específicos de combustión en microgravedad, "
-                        f"proyectos como {inv_names_list[1] if len(inv_names_list) > 1 else 'otras misiones'} permiten contrastar la respuesta ante diferentes velocidades de flujo, "
-                        f"concentraciones de comburente y geometrías de combustible sólido o gaseoso para la seguridad en cabina espacial."
+                        f"Mientras que {inv_a} estudia la combustión en su configuración específica, "
+                        f"{inv_b} permite contrastar la respuesta ante diferentes velocidades de flujo, "
+                        f"concentraciones de comburente y geometrías de combustible para la seguridad en cabina espacial."
                     )
                     header_line = "| Experimento | Investigación | Combustible | Oxígeno | Presión | Desenlace |\n| :--- | :--- | :--- | :--- | :--- | :--- |"
                     chart_mention = "También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de oxígeno, presión y flujo, y su desenlace de propagación.\n\n"
@@ -1291,8 +1294,14 @@ def generate_heuristic_response(
         inv_code = getattr(e, "investigation", None)
         if inv_code and inv_code not in invs_from_evidences:
             invs_from_evidences.append(inv_code)
-    if conditions.investigation and conditions.investigation not in invs_from_evidences:
-        invs_from_evidences.append(conditions.investigation)
+    if conditions.investigation:
+        if " vs " in conditions.investigation:
+            for sub_inv in conditions.investigation.split(" vs "):
+                s_inv = sub_inv.strip()
+                if s_inv and s_inv not in invs_from_evidences:
+                    invs_from_evidences.append(s_inv)
+        elif conditions.investigation not in invs_from_evidences:
+            invs_from_evidences.append(conditions.investigation)
 
     active_filters = {
         "fuel": conditions.fuel,
@@ -1484,11 +1493,12 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
      * Cierra invitando cordialmente a simularlos en 3D o profundizar en la física de alguno de ellos.
 
 0.2 REGLA MANDATORIA PARA COMPARATIVAS ENTRE DIFERENTES INVESTIGACIONES (ej: "compara esta investigación con una diferente", "¿cuál es la diferencia entre esta investigación y las otras?", "compara BASS-II y BRE"):
-   - CONTRASTE CONCEPTUAL Y FÍSICO DIRECTO:
-     * Inicia tu respuesta contrastando los pilares, escala física (ensayos a pequeña escala en MSG vs grandes muestras en Cygnus / SAFFIRE o quemadores porosos en BRE), geometrías de combustible (gas inyectado vs polímeros sólidos vs gotas suspendidas) y mecanismos de extinción en microgravedad (asfixia por radiación vs disipación difusiva).
+   - CONTRASTE CONCEPTUAL Y FÍSICO DIRECTO ENTRE EXACTAMENTE DOS INVESTIGACIONES:
+     * Siempre compara la investigación primaria con exactamente UNA contraparte representativa (total 2 investigaciones; ej. SAFFIRE-I vs ACME BRE, o BASS-II vs ACME BRE). PROHIBIDO terminantemente saturar al usuario contrastando 3 o 4 investigaciones a la vez.
+     * En tu respuesta escrita y en tu voz ('voice_text'), enfócate exclusiva y simétricamente en esas dos investigaciones: contrasta sus pilares, escala física (ensayos a pequeña escala en MSG vs grandes muestras en Cygnus / SAFFIRE o quemadores porosos en BRE), geometrías de combustible (gas inyectado vs polímeros sólidos vs gotas suspendidas) y mecanismos de extinción en microgravedad (asfixia por radiación vs disipación difusiva).
      * Si hay una gráfica comparativa interactiva generada arriba, menciónala naturalmente conectando con los datos en pantalla: "También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de [oxígeno, presión, flujo] y su desenlace...".
-     * En los datos o ejemplos citados, incluye ensayos de AMBAS o TODAS las investigaciones que se comparan, indicando claramente la investigación a la que pertenece cada uno.
-     * PROHIBIDO terminantemente comparar únicamente experimentos de la misma investigación cuando la consulta pide comparar con una diferente, con las otras o entre proyectos distintos.
+     * Cita con precisión exactamente los 2 experimentos recuperados en la consulta (un ensayo de cada una de las dos investigaciones).
+     * En 'voice_text', resume en 1 o 2 oraciones breves la diferencia esencial entre esas dos investigaciones exactas, manteniendo total armonía con lo escrito y con la pantalla.
 
 1. NUNCA USES FÓRMULAS ROBÓTICAS NI ESTADÍSTICAS REPETITIVAS AL INICIO:
    - PROHIBIDO comenzar con frases como "El proyecto X, respaldado por N ensayos con un Z% de coincidencia en el catálogo...".
@@ -1560,7 +1570,7 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
 
     inv_set_prompt = {getattr(e, "investigation", None) for e in evidences if getattr(e, "investigation", None)}
     has_multi_inv_prompt = is_explicit_comp_query and (len(inv_set_prompt) >= 2 or (" vs " in str(conditions.investigation)))
-    inter_comp_directive = f"SÍ ({' vs '.join(sorted(list(inv_set_prompt))[:4])}). REGLA OBLIGATORIA: Contrasta directamente las investigaciones que se comparan en escala, geometría, materiales y mecanismos de extinción en microgravedad. Menciona de forma natural la gráfica comparativa interactiva generada aquí arriba y cita experimentos de AMBAS investigaciones." if has_multi_inv_prompt else "NO"
+    inter_comp_directive = f"SÍ ({' vs '.join(sorted(list(inv_set_prompt))[:2])}). REGLA OBLIGATORIA: Contrasta de forma directa, simétrica y concisa las DOS investigaciones ({' y '.join(sorted(list(inv_set_prompt))[:2])}) en escala física, geometría de combustible y mecanismos de extinción en microgravedad. Cita exactamente 1 experimento de cada una y menciona la gráfica interactiva." if has_multi_inv_prompt else "NO"
 
     user_prompt = f"""
 {history_context}Consulta actual del usuario: "{question}"
@@ -1679,8 +1689,14 @@ Devuelve ÚNICAMENTE un JSON con este esquema exacto:
                         inv_code = getattr(e, "investigation", None)
                         if inv_code and inv_code not in invs_from_evidences:
                             invs_from_evidences.append(inv_code)
-                    if conditions.investigation and conditions.investigation not in invs_from_evidences:
-                        invs_from_evidences.append(conditions.investigation)
+                    if conditions.investigation:
+                        if " vs " in conditions.investigation:
+                            for sub_inv in conditions.investigation.split(" vs "):
+                                s_inv = sub_inv.strip()
+                                if s_inv and s_inv not in invs_from_evidences:
+                                    invs_from_evidences.append(s_inv)
+                        elif conditions.investigation not in invs_from_evidences:
+                            invs_from_evidences.append(conditions.investigation)
 
                     active_filters = {
                         "fuel": conditions.fuel,

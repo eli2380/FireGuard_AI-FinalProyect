@@ -648,10 +648,11 @@ def is_each_investigation_experiment_request(text: str) -> bool:
         return False
     t = normalize_speech_query(text).lower()
     return bool(
-        re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?|ensé[ñn]ame|ponme|quiero)\b.*?\b(?:(?:un|1|dos|2|tres|3)?\s*(?:experimento\w*|ensayo\w*|prueba\w*))\b.*?\bde\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\b", t) or
-        re.search(r"\b(?:un|1|dos|2|tres|3)?\s*(?:experimento\w*|ensayo\w*|prueba\w*)\s+de\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\b", t) or
-        re.search(r"\b(?:un[oa]?|1)\s+de\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\b", t) or
-        re.search(r"\bde\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\s+(?:mu[eé]str\w*|dame|ensé[ñn]ame|ponme)\b", t) or
+        re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?|ensé[ñn]ame|ponme|quiero)\b.*?\b(?:(?:un|1|dos|2|tres|3)?\s*(?:experimento\w*|ensayo\w*|prueba\w*))\b.*?\bde\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas|dos|ambas)\b", t) or
+        re.search(r"\b(?:un|1|dos|2|tres|3)?\s*(?:experimento\w*|ensayo\w*|prueba\w*)\s+de\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas|dos|ambas)\b", t) or
+        re.search(r"\b(?:un[oa]?|1)\s+de\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas|dos|ambas)\b", t) or
+        re.search(r"\bde\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas|dos|ambas)\s+(?:mu[eé]str\w*|dame|ensé[ñn]ame|ponme)\b", t) or
+        re.search(r"\b(?:un|1|dos|2)?\s*(?:experimento\w*|ensayo\w*|prueba\w*)\s+de\s+(?:ambas|las\s+dos)\b", t) or
         re.search(r"\b(?:one|1|two|2)\s+(?:experiment|trial)\s+(?:from|of)\s+each\b", t) or
         re.search(r"\bshow\s+(?:me\s+)?(?:one|1)\s+(?:from|of)\s+each\b", t)
     )

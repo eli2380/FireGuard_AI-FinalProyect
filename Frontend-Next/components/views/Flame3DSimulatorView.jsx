@@ -508,32 +508,48 @@ export default function Flame3DSimulatorView() {
   const animFrameIdRef = useRef(null);
 
   // =========================================================================
-  // CARGA DE EXPERIMENTO DESDE SESSION STORAGE (transferido desde Curie)
+  // CARGA DE EXPERIMENTO DESDE SESSION STORAGE O EVENTO EN VIVO DESDE MARGARET
   // =========================================================================
   useEffect(() => {
+    const handleLoadExp = (parsed, source = 'Margaret') => {
+      if (parsed && (parsed.name || parsed.id || parsed.title || parsed.fuel)) {
+        setActiveExp(parsed);
+        if (parsed.o2 != null) setO2Level(parseFloat(parsed.o2));
+        if (parsed.pressure_kpa != null) setPressureKpa(parseFloat(parsed.pressure_kpa));
+        if (parsed.flow_cm_s != null) setFlowVelocity(parseFloat(parsed.flow_cm_s));
+        setIsExtinguishedManual(false);
+        setSimTime(6.0);
+        setIsPlaying(true);
+
+        setTransferredNotice({
+          name: parsed.title || parsed.name || parsed.id,
+          fuel: parsed.fuel || 'Combustible NASA',
+          source: source,
+        });
+      }
+    };
+
     try {
       const savedExpJson = sessionStorage.getItem('fg_sim_experiment');
       if (savedExpJson) {
         const parsed = JSON.parse(savedExpJson);
-        if (parsed && (parsed.name || parsed.id || parsed.title)) {
-          setActiveExp(parsed);
-          if (parsed.o2 != null) setO2Level(parseFloat(parsed.o2));
-          if (parsed.pressure_kpa != null) setPressureKpa(parseFloat(parsed.pressure_kpa));
-          if (parsed.flow_cm_s != null) setFlowVelocity(parseFloat(parsed.flow_cm_s));
-          setIsExtinguishedManual(false);
-          setSimTime(6.0);
-          setIsPlaying(true);
-
-          setTransferredNotice({
-            name: parsed.title || parsed.name || parsed.id,
-            fuel: parsed.fuel || 'Combustible NASA',
-            source: 'Margaret',
-          });
-        }
+        handleLoadExp(parsed, 'Margaret');
       }
     } catch (e) {
       console.warn('Error leyendo experimento guardado:', e);
     }
+
+    const handleCustomSimEvent = (e) => {
+      const expData = e.detail?.experiment || e.detail;
+      if (expData) {
+        handleLoadExp(expData, e.detail?.source || 'Margaret');
+      }
+    };
+
+    window.addEventListener('fg:simulate-experiment', handleCustomSimEvent);
+    return () => {
+      window.removeEventListener('fg:simulate-experiment', handleCustomSimEvent);
+    };
   }, []);
 
   // Seleccionar experimento directamente de la lista

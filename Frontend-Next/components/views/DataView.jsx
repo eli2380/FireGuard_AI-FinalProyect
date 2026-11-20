@@ -562,42 +562,43 @@ export default function DataView() {
            ============================================================== */}
         {activeTab === 1 && (
           <>
-            {/* 4 CARDS GLASSMORPHIC SIN TRUNCADO */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginBottom: '22px' }}>
+            {/* 4 CARDS GLASSMORPHIC EN UNA SOLA LÍNEA HORIZONTAL */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '12px', marginBottom: '20px' }}>
               {/* Card 1: 1,219 Ensayos */}
               <div style={{
                 background: 'linear-gradient(135deg, rgba(13, 24, 48, 0.9) 0%, rgba(8, 14, 28, 0.95) 100%)',
                 border: '1px solid rgba(255, 122, 46, 0.35)',
-                borderRadius: '16px',
-                padding: '20px',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+                borderRadius: '14px',
+                padding: '14px 16px',
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
+                minHeight: '136px',
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                    {t('Total Ensayos de Vuelo')}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                    {t('Total Ensayos Vuelo')}
                   </span>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(255, 122, 46, 0.15)', border: '1px solid rgba(255, 122, 46, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ff7a2e' }}>
-                    <svg viewBox="0 0 24 24" style={{ width: '20px', height: '20px', fill: 'none', stroke: 'currentColor', strokeWidth: '2' }}>
+                  <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'rgba(255, 122, 46, 0.15)', border: '1px solid rgba(255, 122, 46, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ff7a2e' }}>
+                    <svg viewBox="0 0 24 24" style={{ width: '15px', height: '15px', fill: 'none', stroke: 'currentColor', strokeWidth: '2' }}>
                       <path d="M9 3h6M10 3v7l-5 9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2l-5-9V3" />
                     </svg>
                   </div>
                 </div>
-                <div>
-                  <div style={{ fontSize: '32px', fontWeight: 800, color: '#ffffff', lineHeight: 1.1 }}>
+                <div style={{ marginTop: '4px' }}>
+                  <div style={{ fontSize: '24px', fontWeight: 800, color: '#ffffff', lineHeight: 1.1 }}>
                     1,219
                   </div>
-                  <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginTop: '6px' }}>
-                    Corridas orbitales validadas a bordo de la ISS y Cygnus
+                  <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '3px', lineHeight: 1.3 }}>
+                    Corridas orbitales (ISS y Cygnus)
                   </div>
                 </div>
-                <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '11px', color: '#ff9856', fontWeight: 700, background: 'rgba(255, 122, 46, 0.12)', padding: '2px 8px', borderRadius: '12px' }}>
-                    100% Datos Empíricos
+                <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+                  <span style={{ fontSize: '10px', color: '#ff9856', fontWeight: 700, background: 'rgba(255, 122, 46, 0.12)', padding: '2px 6px', borderRadius: '4px' }}>
+                    100% Empírico
                   </span>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>Microgravedad pura (0 g)</span>
+                  <span style={{ fontSize: '10px', color: '#64748b' }}>0 g orbital</span>
                 </div>
               </div>
 
@@ -605,37 +606,38 @@ export default function DataView() {
               <div style={{
                 background: 'linear-gradient(135deg, rgba(13, 24, 48, 0.9) 0%, rgba(8, 14, 28, 0.95) 100%)',
                 border: '1px solid rgba(56, 189, 248, 0.35)',
-                borderRadius: '16px',
-                padding: '20px',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+                borderRadius: '14px',
+                padding: '14px 16px',
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
+                minHeight: '136px',
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                    {t('Investigaciones Curadas')}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                    {t('Investigaciones')}
                   </span>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(56, 189, 248, 0.15)', border: '1px solid rgba(56, 189, 248, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#38bdf8' }}>
-                    <svg viewBox="0 0 24 24" style={{ width: '20px', height: '20px', fill: 'none', stroke: 'currentColor', strokeWidth: '2' }}>
+                  <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'rgba(56, 189, 248, 0.15)', border: '1px solid rgba(56, 189, 248, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#38bdf8' }}>
+                    <svg viewBox="0 0 24 24" style={{ width: '15px', height: '15px', fill: 'none', stroke: 'currentColor', strokeWidth: '2' }}>
                       <ellipse cx="12" cy="6" rx="7" ry="3" />
                       <path d="M5 6v6c0 1.700 3 3 7 3s7-1.300 7-3V6M5 12v6c0 1.700 3 3 7 3s7-1.300 7-3v-6" />
                     </svg>
                   </div>
                 </div>
-                <div>
-                  <div style={{ fontSize: '32px', fontWeight: 800, color: '#ffffff', lineHeight: 1.1 }}>
+                <div style={{ marginTop: '4px' }}>
+                  <div style={{ fontSize: '24px', fontWeight: 800, color: '#ffffff', lineHeight: 1.1 }}>
                     12 Proyectos
                   </div>
-                  <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginTop: '6px' }}>
-                    CFI-G, FLEX, BASS-II, SAFFIRE, BRE, E-FIELD, SAME...
+                  <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '3px', lineHeight: 1.3 }}>
+                    CFI-G, FLEX, BASS, SAFFIRE...
                   </div>
                 </div>
-                <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '11px', color: '#38bdf8', fontWeight: 700, background: 'rgba(56, 189, 248, 0.12)', padding: '2px 8px', borderRadius: '12px' }}>
-                    NASA PSI Repository
+                <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+                  <span style={{ fontSize: '10px', color: '#38bdf8', fontWeight: 700, background: 'rgba(56, 189, 248, 0.12)', padding: '2px 6px', borderRadius: '4px' }}>
+                    NASA PSI
                   </span>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>CIR, MSG, Cygnus</span>
+                  <span style={{ fontSize: '10px', color: '#64748b' }}>CIR, MSG, Cygnus</span>
                 </div>
               </div>
 
@@ -643,37 +645,38 @@ export default function DataView() {
               <div style={{
                 background: 'linear-gradient(135deg, rgba(13, 24, 48, 0.9) 0%, rgba(8, 14, 28, 0.95) 100%)',
                 border: '1px solid rgba(37, 240, 138, 0.35)',
-                borderRadius: '16px',
-                padding: '20px',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+                borderRadius: '14px',
+                padding: '14px 16px',
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
+                minHeight: '136px',
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                     {t('Llamas Sostenidas')}
                   </span>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(37, 240, 138, 0.15)', border: '1px solid rgba(37, 240, 138, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#25f08a' }}>
-                    <svg viewBox="0 0 24 24" style={{ width: '20px', height: '20px', fill: 'none', stroke: 'currentColor', strokeWidth: '2' }}>
+                  <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'rgba(37, 240, 138, 0.15)', border: '1px solid rgba(37, 240, 138, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#25f08a' }}>
+                    <svg viewBox="0 0 24 24" style={{ width: '15px', height: '15px', fill: 'none', stroke: 'currentColor', strokeWidth: '2' }}>
                       <path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z" />
                       <path d="M8 12l3 3 5-6" />
                     </svg>
                   </div>
                 </div>
-                <div>
-                  <div style={{ fontSize: '32px', fontWeight: 800, color: '#ffffff', lineHeight: 1.1 }}>
-                    57.4 % <span style={{ fontSize: '16px', fontWeight: 500, color: '#25f08a' }}>(699 corridas)</span>
+                <div style={{ marginTop: '4px' }}>
+                  <div style={{ fontSize: '24px', fontWeight: 800, color: '#ffffff', lineHeight: 1.1 }}>
+                    57.4 % <span style={{ fontSize: '13px', fontWeight: 500, color: '#25f08a' }}>(699)</span>
                   </div>
-                  <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginTop: '6px' }}>
-                    Combustión persistente inducida por ventilación forzada o O₂ enriquecido
+                  <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '3px', lineHeight: 1.3 }}>
+                    Por flujo forzado o &gt;21% O₂
                   </div>
                 </div>
-                <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '11px', color: '#25f08a', fontWeight: 700, background: 'rgba(37, 240, 138, 0.12)', padding: '2px 8px', borderRadius: '12px' }}>
-                    Mayor Riesgo Operacional
+                <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+                  <span style={{ fontSize: '10px', color: '#25f08a', fontWeight: 700, background: 'rgba(37, 240, 138, 0.12)', padding: '2px 6px', borderRadius: '4px' }}>
+                    Riesgo Mayor
                   </span>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>Requiere Flujo o &gt;21% O₂</span>
+                  <span style={{ fontSize: '10px', color: '#64748b' }}>Ventilación cabina</span>
                 </div>
               </div>
 
@@ -681,36 +684,37 @@ export default function DataView() {
               <div style={{
                 background: 'linear-gradient(135deg, rgba(13, 24, 48, 0.9) 0%, rgba(8, 14, 28, 0.95) 100%)',
                 border: '1px solid rgba(245, 158, 11, 0.35)',
-                borderRadius: '16px',
-                padding: '20px',
-                boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
+                borderRadius: '14px',
+                padding: '14px 16px',
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
+                minHeight: '136px',
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                    {t('Autoextinción por Radiación')}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                    {t('Autoextinción')}
                   </span>
-                  <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f59e0b' }}>
-                    <svg viewBox="0 0 24 24" style={{ width: '20px', height: '20px', fill: 'none', stroke: 'currentColor', strokeWidth: '2' }}>
+                  <div style={{ width: '30px', height: '30px', borderRadius: '50%', background: 'rgba(245, 158, 11, 0.15)', border: '1px solid rgba(245, 158, 11, 0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#f59e0b' }}>
+                    <svg viewBox="0 0 24 24" style={{ width: '15px', height: '15px', fill: 'none', stroke: 'currentColor', strokeWidth: '2' }}>
                       <path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-10z" />
                     </svg>
                   </div>
                 </div>
-                <div>
-                  <div style={{ fontSize: '32px', fontWeight: 800, color: '#ffffff', lineHeight: 1.1 }}>
-                    42.6 % <span style={{ fontSize: '16px', fontWeight: 500, color: '#f59e0b' }}>(520 corridas)</span>
+                <div style={{ marginTop: '4px' }}>
+                  <div style={{ fontSize: '24px', fontWeight: 800, color: '#ffffff', lineHeight: 1.1 }}>
+                    42.6 % <span style={{ fontSize: '13px', fontWeight: 500, color: '#f59e0b' }}>(520)</span>
                   </div>
-                  <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginTop: '6px' }}>
-                    Asfixia por acumulación de CO₂ y pérdida térmica infrarroja en 0 g
+                  <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '3px', lineHeight: 1.3 }}>
+                    Asfixia por CO₂ y radiación
                   </div>
                 </div>
-                <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ fontSize: '11px', color: '#f59e0b', fontWeight: 700, background: 'rgba(245, 158, 11, 0.12)', padding: '2px 8px', borderRadius: '12px' }}>
-                    Fenómeno Puro Espacial
+                <div style={{ marginTop: '10px', paddingTop: '8px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+                  <span style={{ fontSize: '10px', color: '#f59e0b', fontWeight: 700, background: 'rgba(245, 158, 11, 0.12)', padding: '2px 6px', borderRadius: '4px' }}>
+                    Puro Espacial
                   </span>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>Sin convección boyante</span>
+                  <span style={{ fontSize: '10px', color: '#64748b' }}>Sin tiro boyante</span>
                 </div>
               </div>
             </div>
@@ -801,70 +805,98 @@ export default function DataView() {
             TAB 2: MAPA DE VACÍOS DE DATOS (O2 x Presión)
            ============================================================== */}
         {activeTab === 2 && (
-          <div className="dc" style={{ padding: '24px', background: 'rgba(9, 17, 34, 0.9)', border: '1px solid rgba(0, 229, 255, 0.25)', borderRadius: '14px' }}>
-            <div className="dhd" style={{ marginBottom: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '18px', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <svg viewBox="0 0 24 24" style={{ width: '22px', height: '22px', color: '#00e5ff' }}>
-                      <path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12L4 7.500M12 12v9" />
-                    </svg>
-                    {t('Mapa de Cobertura y Vacíos Experimentales en Microgravedad')}
-                  </h3>
-                  <p style={{ margin: '6px 0 0 0', color: '#8fa0b8', fontSize: '13.5px' }}>
-                    {t('Matriz de 5×5 que cruza la Presión Atmosférica contra la Concentración de Oxígeno (O₂). Haz clic en cualquier celda para inspeccionarla.')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const prompt = 'Explícame qué significa el Mapa de Cobertura y Vacíos de datos, por qué hay celdas rayadas y cuál es el riesgo en la Zona de Hábitats Artemis.';
-                    if (typeof window !== 'undefined') {
-                      window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt, preserveCatalog: true, isConsultation: true } }));
-                    }
-                  }}
-                  style={{
-                    padding: '8px 14px',
-                    background: 'rgba(0, 229, 255, 0.12)',
-                    border: '1px solid #00e5ff',
-                    color: '#00e5ff',
-                    borderRadius: '8px',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                  }}
-                >
-                  <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '20px', height: '20px', borderRadius: '50%', objectFit: 'cover' }} />
-                  Consultar a Margaret sobre el Mapa
-                </button>
+          <div className="dc" style={{ padding: '24px 28px', background: 'rgba(9, 17, 34, 0.9)', border: '1px solid rgba(0, 229, 255, 0.25)', borderRadius: '16px' }}>
+            {/* CABECERA DESPEJADA: TÍTULO A LA IZQUIERDA, BOTÓN A LA DERECHA */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px', marginBottom: '18px' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '19px', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <svg viewBox="0 0 24 24" style={{ width: '22px', height: '22px', color: '#00e5ff', flexShrink: 0 }}>
+                    <path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12L4 7.500M12 12v9" />
+                  </svg>
+                  {t('Mapa de Cobertura y Vacíos Experimentales (O₂ × Presión)')}
+                </h3>
+                <p style={{ margin: '5px 0 0 0', color: '#8fa0b8', fontSize: '13.5px' }}>
+                  {t('Matriz de 1,219 ensayos de vuelo en microgravedad. Haz clic en cualquier celda para inspeccionar su volumen y criticidad.')}
+                </p>
               </div>
 
-              {/* LEYENDA INTUITIVA */}
-              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', marginTop: '16px', padding: '12px 16px', background: 'rgba(15, 23, 42, 0.6)', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#cbd5e1' }}>
-                  <div style={{ width: '18px', height: '18px', background: '#0284c7', borderRadius: '4px' }} />
-                  <span><b>Ensayos de Vuelo Validados</b> (1 a 418 corridas)</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#cbd5e1' }}>
-                  <div style={{ width: '18px', height: '18px', background: 'repeating-linear-gradient(45deg, #0d1526, #0d1526 3px, #a0a9b7 3px, #a0a9b7 5px)', borderRadius: '4px', border: '1px solid #475569' }} />
-                  <span><b>Vacío Crítico de la NASA</b> (0 vuelos · Rango Ciego)</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#38bdf8' }}>
-                  <div style={{ width: '18px', height: '18px', background: '#0284c7', borderRadius: '4px', border: '2px solid #00e5ff', boxShadow: '0 0 8px #00e5ff' }} />
-                  <span><b>Zona Crítica Artemis</b> (56 kPa · 34% O₂ · 64 vuelos)</span>
-                </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const prompt = 'Explícame qué significa el Mapa de Cobertura y Vacíos de datos, por qué hay celdas rayadas y cuál es el riesgo en la Zona de Hábitats Artemis.';
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt, preserveCatalog: true, isConsultation: true } }));
+                  }
+                }}
+                style={{
+                  padding: '9px 16px',
+                  background: 'rgba(0, 229, 255, 0.12)',
+                  border: '1px solid #00e5ff',
+                  color: '#00e5ff',
+                  borderRadius: '8px',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  boxShadow: '0 0 15px rgba(0, 229, 255, 0.15)',
+                  transition: 'all 0.2s ease',
+                }}
+              >
+                <img src="/assets/Margaret_Saludando.gif" alt="Margaret" style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover' }} />
+                Consultar a Margaret sobre el Mapa
+              </button>
+            </div>
+
+            {/* BARRA DE LEYENDA HORIZONTAL COMPLETA (ESPACIOSA, NO PEGADA) */}
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '24px',
+              flexWrap: 'wrap',
+              padding: '10px 18px',
+              background: 'rgba(6, 12, 24, 0.65)',
+              borderRadius: '10px',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+              marginBottom: '20px',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#cbd5e1' }}>
+                <div style={{ width: '18px', height: '18px', background: '#0284c7', borderRadius: '4px' }} />
+                <span><b>Ensayos de Vuelo Validados</b> (1 a 418 corridas)</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#cbd5e1' }}>
+                <div style={{ width: '18px', height: '18px', background: 'repeating-linear-gradient(45deg, #0d1526, #0d1526 3px, #a0a9b7 3px, #a0a9b7 5px)', borderRadius: '4px', border: '1px solid #475569' }} />
+                <span><b>Vacío Crítico de la NASA</b> (0 vuelos · Rango Ciego)</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#38bdf8' }}>
+                <div style={{ width: '18px', height: '18px', background: '#0284c7', borderRadius: '4px', border: '2px solid #00e5ff', boxShadow: '0 0 8px #00e5ff' }} />
+                <span><b>Zona Crítica Artemis</b> (56 kPa · 34% O₂ · 64 vuelos)</span>
               </div>
             </div>
 
-            {/* SVG MAPA DE VACÍOS INTERACTIVO */}
-            <div className="sc3" style={{ overflowX: 'auto', padding: '10px 0' }}>
-              <div style={{ textAlign: 'center', fontSize: '12px', color: '#94a3b8', marginBottom: '8px', fontWeight: 600 }}>
-                EJE VERTICAL: Presión Ambiental (atm) ↓ &nbsp; | &nbsp; EJE HORIZONTAL: Fracción de Oxígeno (% O₂) →
+            {/* CONTENEDOR CENTRADO DE LA MATRIZ: TEXTO DE EJES DIRECTAMENTE ARRIBA DE LAS CELDAS */}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', margin: '0 auto', overflowX: 'auto' }}>
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '14px',
+                padding: '5px 16px',
+                background: 'rgba(15, 23, 42, 0.7)',
+                border: '1px solid rgba(0, 229, 255, 0.2)',
+                borderRadius: '20px',
+                fontSize: '11.5px',
+                color: '#cbd5e1',
+                marginBottom: '12px',
+              }}>
+                <span>↕ <b>Eje Vertical:</b> Presión Ambiental (atm)</span>
+                <span style={{ color: '#475569' }}>|</span>
+                <span>↔ <b>Eje Horizontal:</b> Fracción de Oxígeno (% O₂)</span>
               </div>
-              <svg id="d3" viewBox="0 0 490 310" style={{ maxWidth: '680px', width: '100%', margin: '0 auto', display: 'block' }}>
+
+              {/* SVG 5x5 CENTRADO (SIN CONTENEDOR FLEX QUE LO EMPUJE A LA DERECHA) */}
+              <svg id="d3" viewBox="0 0 490 280" style={{ maxWidth: '620px', width: '100%', display: 'block' }}>
                 <defs>
                   <pattern id="hp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                     <rect width="6" height="6" fill="#0d1526" />
@@ -941,7 +973,7 @@ export default function DataView() {
                   })
                 )}
                 {['<15%', '15–21%', '21–30%', '30–40%', '>40%'].map((label, j) => (
-                  <text key={j} x={90 + j * 76 + 36} y="280" fill={j === 3 ? '#00e5ff' : '#94a3b8'} fontSize="11.5" fontWeight={j === 3 ? 700 : 500} textAnchor="middle">
+                  <text key={j} x={90 + j * 76 + 36} y="270" fill={j === 3 ? '#00e5ff' : '#94a3b8'} fontSize="11.5" fontWeight={j === 3 ? 700 : 500} textAnchor="middle">
                     {label} O₂
                   </text>
                 ))}
@@ -951,8 +983,8 @@ export default function DataView() {
             {/* DETALLE DE LA CELDA SELECCIONADA */}
             {selectedGapCell && (
               <div style={{
-                marginTop: '16px',
-                padding: '16px 20px',
+                marginTop: '20px',
+                padding: '16px 22px',
                 background: selectedGapCell.isArtemis ? 'rgba(0, 229, 255, 0.08)' : selectedGapCell.count === 0 ? 'rgba(239, 68, 68, 0.08)' : 'rgba(15, 23, 42, 0.75)',
                 border: `1px solid ${selectedGapCell.isArtemis ? 'rgba(0, 229, 255, 0.4)' : selectedGapCell.count === 0 ? 'rgba(239, 68, 68, 0.3)' : 'rgba(56, 189, 248, 0.2)'}`,
                 borderRadius: '12px',
@@ -962,7 +994,7 @@ export default function DataView() {
                 flexWrap: 'wrap',
                 gap: '14px',
               }}>
-                <div style={{ flex: '1 1 340px' }}>
+                <div style={{ flex: '1 1 360px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <span style={{ fontSize: '15px', fontWeight: 800, color: selectedGapCell.isArtemis ? '#00e5ff' : selectedGapCell.count === 0 ? '#f87171' : '#38bdf8' }}>
                       {selectedGapCell.title}
@@ -1009,9 +1041,9 @@ export default function DataView() {
               </div>
             )}
 
-            {/* 3 INSIGHT CARDS CLAVE PARA EL USUARIO */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px', marginTop: '20px' }}>
-              <div style={{ padding: '16px', background: 'rgba(6, 12, 24, 0.7)', borderRadius: '12px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+            {/* 3 INSIGHT CARDS CLAVE PARA EL USUARIO (CON AIRE Y BUENA SEPARACIÓN) */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', marginTop: '22px' }}>
+              <div style={{ padding: '16px 18px', background: 'rgba(6, 12, 24, 0.7)', borderRadius: '12px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
                 <div style={{ fontSize: '14px', fontWeight: 700, color: '#38bdf8', marginBottom: '6px' }}>
                   🛰️ Sesgo de la ISS (0.8–1.2 atm × 21–30% O₂)
                 </div>
@@ -1020,7 +1052,7 @@ export default function DataView() {
                 </p>
               </div>
 
-              <div style={{ padding: '16px', background: 'rgba(6, 12, 24, 0.7)', borderRadius: '12px', border: '1px solid rgba(0, 229, 255, 0.25)' }}>
+              <div style={{ padding: '16px 18px', background: 'rgba(6, 12, 24, 0.7)', borderRadius: '12px', border: '1px solid rgba(0, 229, 255, 0.25)' }}>
                 <div style={{ fontSize: '14px', fontWeight: 700, color: '#00e5ff', marginBottom: '6px' }}>
                   🌕 Zona Hábitat Artemis (0.5–0.8 atm × 30–40% O₂)
                 </div>
@@ -1029,7 +1061,7 @@ export default function DataView() {
                 </p>
               </div>
 
-              <div style={{ padding: '16px', background: 'rgba(6, 12, 24, 0.7)', borderRadius: '12px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+              <div style={{ padding: '16px 18px', background: 'rgba(6, 12, 24, 0.7)', borderRadius: '12px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
                 <div style={{ fontSize: '14px', fontWeight: 700, color: '#f59e0b', marginBottom: '6px' }}>
                   ⚠️ El Vacío de Hipoxia (&lt;15% O₂ en cualquier presión)
                 </div>

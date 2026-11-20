@@ -309,16 +309,20 @@ function runFastVision(){
    if(isSkinRGB(r,g,b)){
     const x=i%TW,y=(i/TW)|0;
     skinCount++;skinX+=x;skinY+=y;
-    if(dl>9){motCount++;motX+=x;motY+=y;}
+    if(dl>8){motCount++;motX+=x;motY+=y;}
    }
   }
   let seedX=32,seedY=24,haveSeed=false;
-  if(motCount>=8){seedX=motX/motCount;seedY=motY/motCount;haveSeed=true;}
-  else if(HS.have){seedX=HS.x;seedY=HS.y;haveSeed=true;}
-  else if(skinCount>=16){seedX=skinX/skinCount;seedY=skinY/skinCount;haveSeed=true;}
+  if(HS.have){
+   seedX=HS.x;seedY=HS.y;haveSeed=true;
+  }else if(motCount>=6){
+   seedX=motX/motCount;seedY=motY/motCount;haveSeed=true;
+  }else if(skinCount>=12){
+   seedX=skinX/skinCount;seedY=skinY/skinCount;haveSeed=true;
+  }
 
   if(haveSeed){
-   const r0=22,r0Sq=r0*r0;
+   const r0=25,r0Sq=r0*r0;
    const xMin=Math.max(0,(seedX-r0)|0),xMax=Math.min(TW-1,(seedX+r0)|0);
    const yMin=Math.max(0,(seedY-r0)|0),yMax=Math.min(TH-1,(seedY+r0)|0);
    let hCount=0,hSumX=0,hSumY=0;
@@ -332,9 +336,9 @@ function runFastVision(){
      }
     }
    }
-   if(hCount>=14){
+   if(hCount>=12){
     const curX=hSumX/hCount,curY=hSumY/hCount;
-    let mu20=0,mu02=0,mu11=0,maxDistSq=0;
+    let mu20=0,mu02=0,mu11=0,maxDistSq=0,sumDist=0;
     for(let y=yMin;y<=yMax;y++){
      const row=y*TW;
      for(let x=xMin;x<=xMax;x++){
@@ -343,26 +347,39 @@ function runFastVision(){
        const dx=x-curX,dy=y-curY,d2=dx*dx+dy*dy;
        if(d2<=r0Sq){
         mu20+=dx*dx;mu02+=dy*dy;mu11+=dx*dy;
+        const dist=Math.sqrt(d2);sumDist+=dist;
         if(d2>maxDistSq)maxDistSq=d2;
        }
       }
      }
     }
     HS.have=true;HT.lost=0;
-    HS.x=curX;HS.y=curY;
+    HS.x=HS.x*.15+curX*.85;HS.y=HS.y*.15+curY*.85;
     HS.troll=0.5*Math.atan2(2.0*mu11,mu20-mu02);
 
     const maxR=Math.sqrt(maxDistSq);
-    const spread=Math.sqrt((mu20+mu02)/hCount);
-    const openMetric=Math.max((spread-4.0)/3.2,(maxR-6.0)/7.0);
-    const openPct=Math.min(1.0,Math.max(0.0,openMetric));
+    const meanR=sumDist/Math.max(1,hCount);
+    const density=hCount/(Math.PI*Math.max(4.0,maxDistSq));
+    const reachRatio=maxR/Math.max(1.0,meanR);
+
+    // Métrica invariante a la distancia del puño/mano:
+    // Puño cerrado (disco denso sin dedos salientes): density > 0.60, reachRatio < 1.55 -> openPct < 0.15
+    // Mano abierta/extendida (dedos salientes con huecos): density < 0.40, reachRatio > 1.85 -> openPct > 0.85
+    const mDensity=Math.min(1.0,Math.max(0.0,(0.60-density)/0.28));
+    const mReach=Math.min(1.0,Math.max(0.0,(reachRatio-1.48)/0.48));
+    const openPct=Math.min(1.0,Math.max(0.0,0.55*mReach+0.45*mDensity));
     HT.o=openPct;
 
     let targetScale=1.0;
-    if(HT.o<0.20){targetScale=0.001;}
-    else if(HT.o<0.45){targetScale=0.04+((HT.o-0.20)/0.25)*0.56;}
-    else if(HT.o>0.58){targetScale=1.2+Math.min(1.4,((HT.o-0.58)/0.35)*1.4);}
-    else{targetScale=0.60+((HT.o-0.45)/0.13)*0.60;}
+    if(HT.o<0.22){
+     targetScale=0.001; // Puño cerrado -> fuego apagado / sofocado
+    }else if(HT.o<0.45){
+     targetScale=0.05+((HT.o-0.22)/0.23)*0.55; // Se va extinguiendo
+    }else if(HT.o>0.58){
+     targetScale=1.25+Math.min(1.35,((HT.o-0.58)/0.35)*1.35); // Mano abierta -> súper llama
+    }else{
+     targetScale=0.60+((HT.o-0.45)/0.13)*0.65;
+    }
     HS.tsz=targetScale;
 
     const nx=1-HS.x/TW,Y0=HS.y/TH;
@@ -373,15 +390,15 @@ function runFastVision(){
      const hh=11*Math.tan(.4363),hw=hh*cam.aspect,hy=2+(.5-Y)*2*hh;
      P.tx=(X-.5)*2*hw;P.ty=hy-(cfg.sph>.9?cfg.H*S*.5:.5)-(cfg.lift||0);
     }else{
-     P.tx=(nx-.5)*6.2;P.ty=Math.max(-0.35,(0.5-Y0)*5.4);
+     P.tx=(nx-.5)*6.5;P.ty=Math.max(-0.35,(0.5-Y0)*5.5);
     }
 
     try{parent.postMessage({fgSim:'handInfo',detected:true,openPct:Math.round(HT.o*100)},'*')}catch(e){}
    }else{
-    if(++HT.lost>12){HS.have=false;}
+    if(++HT.lost>14){HS.have=false;}
    }
   }else{
-   if(++HT.lost>12){HS.have=false;}
+   if(++HT.lost>14){HS.have=false;}
   }
  }catch(err){}
  finally{visionBusy=false;}
@@ -441,7 +458,7 @@ function loop(now){requestAnimationFrame(loop);
  const kSpeed=(HS.tsz>HS.sz)?.55:.62;
  HS.sz+=(HS.tsz-HS.sz)*kSpeed;
  const spd=Math.hypot(P.vx,P.vy),sz=HS.sz;
- const isDead=hand&&sz<0.04;
+ const isDead=hand&&sz<0.08;
  U.uTime.value=t;
  U.uH.value=isDead?0.001:cfg.H*(1+(flick-1)*1.3)*sz*(1+Math.min(spd*.03,.35));
  U.uR.value=isDead?0.001:cfg.Rd*(.3+.7*sz);
@@ -450,7 +467,7 @@ function loop(now){requestAnimationFrame(loop);
  light.intensity=isDead?0.0:cfg.li*flick*(.3+.7*sz);
  halo.material.opacity=isDead?0.0:.2*flick*Math.min(1.5,sz);
  light.position.y=cfg.H*S*.35*sz;halo.scale.setScalar(cfg.H*S*1.8*(.4+.6*sz));halo.position.set(Math.sin(HS.roll)*cfg.H*S*.4*sz,Math.cos(HS.roll)*cfg.H*S*.4*sz,0);
- em.material.color.setRGB(1,.25+.15*Math.sin(t*9),.05);eg.material.opacity=.7+.3*flick-.3;
+ em.material.color.setRGB(1,.25+.15*Math.sin(t*9),.05);eg.material.opacity=isDead?0.0:(.7+.3*flick-.3);
  earthMeshes.forEach(m=>m.rotation.y+=dt*.01);
  V.theta+=(V.tt-V.theta)*.08;V.phi+=(V.tp-V.phi)*.08;V.r+=(V.tr-V.r)*.08;
  const tg=ar?new THREE.Vector3(0,2,0):new THREE.Vector3(fg.position.x,fg.position.y+cfg.H*S*.45,0);

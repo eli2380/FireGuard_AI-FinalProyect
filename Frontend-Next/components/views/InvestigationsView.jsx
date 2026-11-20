@@ -92,13 +92,26 @@ export default function InvestigationsView() {
         return;
       }
 
-      // Expandir ÚNICAMENTE por experimentos contenidos
+      // Expandir por investigaciones explícitas
+      if (Array.isArray(filterObj.investigations)) {
+        filterObj.investigations.forEach((inv) => {
+          const invStr = (typeof inv === 'string' ? inv : (inv?.id || inv?.code || '')).toUpperCase().trim();
+          if (invStr) {
+            nextExp[invStr] = true;
+            const mapped = codeToPsiMap[invStr];
+            if (mapped) nextExp[mapped] = true;
+          }
+        });
+      }
+
+      // Expandir por experimentos contenidos
       if (Array.isArray(filterObj.experiments)) {
         filterObj.experiments.forEach((exp) => {
           const invId = exp.investigation_id || exp.investigation_code || exp.investigation;
           if (invId) {
-            nextExp[invId] = true;
-            const mapped = codeToPsiMap[String(invId).toUpperCase()];
+            const invStr = String(invId).toUpperCase().trim();
+            nextExp[invStr] = true;
+            const mapped = codeToPsiMap[invStr];
             if (mapped) nextExp[mapped] = true;
           }
         });
@@ -107,7 +120,7 @@ export default function InvestigationsView() {
       // Expandir si hay experimentIds que incluyan el código de investigación
       if (Array.isArray(filterObj.experimentIds)) {
         filterObj.experimentIds.forEach((expId) => {
-          const prefix = String(expId).split('-')[0].toUpperCase();
+          const prefix = String(expId).split('-')[0].toUpperCase().trim();
           if (prefix) {
             nextExp[prefix] = true;
             const mapped = codeToPsiMap[prefix];
@@ -124,12 +137,15 @@ export default function InvestigationsView() {
       setCurieFilter(active);
       expandMatchingInvs(active);
       const effectivePillar = active.pillar || active.detectedConditions?.safety_pillar;
-      if (effectivePillar) {
+      const hasSpecificInvs = (active.investigations && active.investigations.length > 0) ||
+                             (active.experiments && active.experiments.length > 0) ||
+                             (active.experimentIds && active.experimentIds.length > 0);
+      if (effectivePillar && !hasSpecificInvs) {
         setSelectedPillar(effectivePillar);
       } else {
         setSelectedPillar('ALL');
       }
-      if (active.tier) {
+      if (active.tier && !hasSpecificInvs) {
         setSelectedTier(active.tier);
       } else {
         setSelectedTier('ALL');
@@ -144,12 +160,15 @@ export default function InvestigationsView() {
         setCurieFilter(data);
         expandMatchingInvs(data);
         const effectivePillar = data.pillar || data.detectedConditions?.safety_pillar;
-        if (effectivePillar) {
+        const hasSpecificInvs = (data.investigations && data.investigations.length > 0) ||
+                               (data.experiments && data.experiments.length > 0) ||
+                               (data.experimentIds && data.experimentIds.length > 0);
+        if (effectivePillar && !hasSpecificInvs) {
           setSelectedPillar(effectivePillar);
         } else {
           setSelectedPillar('ALL');
         }
-        if (data.tier) {
+        if (data.tier && !hasSpecificInvs) {
           setSelectedTier(data.tier);
         } else {
           setSelectedTier('ALL');
@@ -231,7 +250,12 @@ export default function InvestigationsView() {
         }
 
         // Filtro por Pilar de Seguridad
-        if (selectedPillar !== 'ALL') {
+        const hasSpecificInvsOrExps = curieFilter && (
+          (curieFilter.investigations && curieFilter.investigations.length > 0) ||
+          (curieFilter.experiments && curieFilter.experiments.length > 0) ||
+          (curieFilter.experimentIds && curieFilter.experimentIds.length > 0)
+        );
+        if (!hasSpecificInvsOrExps && selectedPillar !== 'ALL') {
           if (inv.safety_pillar !== selectedPillar) return false;
         }
 

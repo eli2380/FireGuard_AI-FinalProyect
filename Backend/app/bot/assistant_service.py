@@ -2009,6 +2009,7 @@ def ask_fireguard_assistant(
         session["last_compared_investigations"] = compared_invs
         session["last_shown_investigations"] = [{"id": i, "code": i} for i in compared_invs]
         session["last_shown_experiments"] = evidences
+        session["last_pillar"] = None
         session["history"].append({
             "sender": "bot",
             "text": response.plain_language_answer,
@@ -2082,10 +2083,18 @@ def ask_fireguard_assistant(
             (session.get("last_compared_investigations") and len(session.get("last_compared_investigations")) == 2)):
             target_invs = target_invs[:2]
 
-        target_pillar = session.get("last_pillar")
+        is_explicit_pillar_query = bool(
+            intents.get("pillar_experiments_request") or
+            intents.get("pillar_investigations_request") or
+            re.search(r"\b(?:de\s+)?(?:detecci[oó]n|supresi[oó]n|prevenci[oó]n|inflamabilidad)\b", q_low)
+        )
+        target_pillar = session.get("last_pillar") if is_explicit_pillar_query else None
+        if not is_explicit_pillar_query:
+            session["last_pillar"] = None
+
         # Si sigue habiendo menos de 2 elementos, usar un pool balanceado de investigaciones distintas entre pilares
         if not target_invs or len(target_invs) < 2:
-            if target_pillar and target_pillar in PILLAR_METADATA:
+            if is_explicit_pillar_query and target_pillar and target_pillar in PILLAR_METADATA:
                 target_invs = PILLAR_METADATA[target_pillar]["investigations"][:2]
             else:
                 target_invs = [
@@ -2238,15 +2247,15 @@ def ask_fireguard_assistant(
             data_points=data_points,
             applied_filters={
                 "investigations": [inv.get("code") for inv in target_invs],
-                "pillar": target_pillar,
+                "pillar": target_pillar if is_explicit_pillar_query else None,
                 "exact_count_mode": True
             }
         )
 
         if language == "es":
             inv_names_bold = ", ".join([f"**{inv.get('code')}**" for inv in target_invs])
-            p_info = PILLAR_METADATA.get(target_pillar, {})
-            pillar_mention = f" del pilar de **{p_info.get('title_es', target_pillar)}**" if target_pillar else ""
+            p_info = PILLAR_METADATA.get(target_pillar, {}) if is_explicit_pillar_query and target_pillar else {}
+            pillar_mention = f" del pilar de **{p_info.get('title_es', target_pillar)}**" if p_info else ""
 
             blocks = []
             if count_per_inv == 1:
@@ -2358,8 +2367,8 @@ def ask_fireguard_assistant(
                 )
         else:
             inv_names_bold = ", ".join([f"**{inv.get('code')}**" for inv in target_invs])
-            p_info = PILLAR_METADATA.get(target_pillar, {})
-            pillar_mention = f" under the **{p_info.get('title_en', target_pillar)}** pillar" if target_pillar else ""
+            p_info = PILLAR_METADATA.get(target_pillar, {}) if is_explicit_pillar_query and target_pillar else {}
+            pillar_mention = f" under the **{p_info.get('title_en', target_pillar)}** pillar" if p_info else ""
 
             blocks = []
             if count_per_inv == 1:
@@ -2461,9 +2470,9 @@ def ask_fireguard_assistant(
 
         active_inv_ids = []
         for inv in target_invs:
-            iid = inv.get("id") or inv.get("code")
-            if iid and iid not in active_inv_ids:
-                active_inv_ids.append(iid)
+            code = inv.get("code") or inv.get("id")
+            if code and code not in active_inv_ids:
+                active_inv_ids.append(code)
 
         # Sincronizar requested_count con el total real de ensayos recuperados entre todas las investigaciones
         conditions.requested_count = len(evidences)
@@ -2484,7 +2493,7 @@ def ask_fireguard_assistant(
             question=request.question,
             detected_conditions=conditions,
             active_filters={
-                "pillar": target_pillar,
+                "pillar": target_pillar if is_explicit_pillar_query else None,
                 "investigations": active_inv_ids,
                 "count": len(evidences),
                 "exact_count_mode": True,

@@ -1199,7 +1199,7 @@ def extract_user_intents(question: str) -> dict[str, Any]:
             not re.search(r"\b(pero|aunque|quiero\s+que|explica|resumen|experimento|ensayo)\b", q_lower)
         ) or bool(re.search(r"\b(generar\s+pdf|dame\s+el\s+pdf|quiero\s+el\s+pdf|descargar\s+reporte|crea\s+el\s+reporte)\b", q_lower)),
         "is_report_declined": bool(re.search(r"\b(no|no gracias|paso|as[ií] est[aá] bien|cerrar|cancelar|adi[oó]s|bye|para nada|ninguno)\b", q_lower)),
-        "is_simulation_request": bool(re.search(r"\b(simul(?:a|ar|aci[oó]n|ador|emos)?|3d|llama\s*3d|ver\s+fuego|ver\s+llama|como\s+arde|c[oó]mo\s+arde)\b", q_lower)),
+        "is_simulation_request": bool(re.search(r"\b(simul(?:a|ar|aci[oó]n|ador|emos)?|3d|llama\s*3d|ver\s+fuego|ver\s+llamas?|mostr\w*\s+(?:la\s+|las\s+|una\s+)?llamas?|como\s+arde|c[oó]mo\s+arde)\b", q_lower)),
         "is_greeting": is_greeting_only(question),
         "is_area_declaration": is_area_or_onboarding_declaration(question),
         "is_fragment_or_noise": is_fragment_or_noise(question)

@@ -532,7 +532,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       title: exp.title || exp.experiment_name || exp.name,
       fuel: rawData.fuel || exp.key_variables?.fuel || exp.fuel || 'Combustible NASA',
       fuel_type: rawData.fuel_type || exp.fuel_type || 'Gas',
-      o2: rawData.o2 ?? exp.key_variables?.o2 ?? exp.o2 ?? 25.0,
+      o2: rawData.o2 ?? exp.key_variables?.o2 ?? exp.key_variables?.oxygen_percentage ?? exp.o2 ?? 25.0,
       pressure_kpa: rawData.pressure_kpa ?? exp.key_variables?.pressure_kpa ?? exp.pressure_kpa ?? 101.3,
       flow_cm_s: rawData.flow_cm_s ?? exp.key_variables?.flow_cm_s ?? exp.flow_cm_s ?? 0.0,
       temp_c: rawData.temp_c ?? exp.temp_c ?? 1200,
@@ -544,11 +544,21 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       sessionStorage.setItem('fg_sim_experiment', JSON.stringify(expPayload));
     } catch (e) {}
 
+    // Emitir evento para actualización en tiempo real si el simulador 3D está montado
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('fg:simulate-experiment', { detail: expPayload }));
+    }
+
     // Detener voz activa de Curie
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
     setIsCurieSpeaking(false);
+
+    // Si ya estamos en /sim3d, no cerramos abruptamente el chat modal para permitirle al usuario seguir interactuando
+    if (typeof window !== 'undefined' && (window.location.pathname.includes('/sim3d') || window.location.pathname.includes('/llama3d'))) {
+      return;
+    }
     setIsOpen(false);
     go('sim3d');
   };
@@ -724,6 +734,48 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           simExp = BENCHMARK_EXPERIMENTS[0];
         }
 
+        let simExpPayload = null;
+        if (simExp) {
+          const rawData = simExp.raw_data || simExp;
+          simExpPayload = {
+            id: simExp.experiment_name || simExp.id || 'EXP-NASA',
+            name: simExp.experiment_name || simExp.name || simExp.id,
+            title: simExp.title || simExp.experiment_name || simExp.name,
+            fuel: rawData.fuel || simExp.key_variables?.fuel || simExp.fuel || 'Combustible NASA',
+            fuel_type: rawData.fuel_type || simExp.fuel_type || 'Gas',
+            o2: rawData.o2 ?? simExp.key_variables?.o2 ?? simExp.key_variables?.oxygen_percentage ?? simExp.o2 ?? (res.detected_conditions?.oxygen_percentage ?? 25.0),
+            pressure_kpa: rawData.pressure_kpa ?? simExp.key_variables?.pressure_kpa ?? (res.detected_conditions?.pressure_kpa ?? 101.3),
+            flow_cm_s: rawData.flow_cm_s ?? simExp.key_variables?.flow_cm_s ?? (res.detected_conditions?.flow_cm_s ?? 0.0),
+            temp_c: rawData.temp_c ?? simExp.temp_c ?? 1200,
+            outcome: rawData.outcome || simExp.outcome || 'sustained',
+          };
+
+          // Si el usuario preguntó por llamas o simulación, emitir para el visor 3D en tiempo real
+          if (isSimulationQuery && typeof window !== 'undefined') {
+            try {
+              sessionStorage.setItem('fg_sim_experiment', JSON.stringify(simExpPayload));
+            } catch (e) {}
+            window.dispatchEvent(new CustomEvent('fg:simulate-experiment', { detail: simExpPayload }));
+          }
+        }
+
+        const matchingFlames = (evidenceList && evidenceList.length > 0)
+          ? evidenceList.slice(0, 6).map((e) => {
+              const raw = e.raw_data || e;
+              return {
+                id: e.experiment_name || e.id,
+                name: e.experiment_name || e.name || e.id,
+                title: e.title || e.experiment_name || e.name,
+                fuel: raw.fuel || e.key_variables?.fuel || e.fuel || 'NASA',
+                fuel_type: raw.fuel_type || e.fuel_type || 'Gas',
+                o2: raw.o2 ?? e.key_variables?.oxygen_percentage ?? e.key_variables?.o2 ?? e.o2 ?? 21.0,
+                pressure_kpa: raw.pressure_kpa ?? e.key_variables?.pressure_kpa ?? 101.3,
+                flow_cm_s: raw.flow_cm_s ?? e.key_variables?.flow_cm_s ?? 0.0,
+                outcome: raw.outcome || e.outcome || 'sustained',
+              };
+            })
+          : [];
+
         const botMsgId = Date.now() + 1;
         const botMsg = {
           id: botMsgId,
@@ -738,7 +790,9 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
           detected_conditions: res.detected_conditions,
           active_filters: res.active_filters || null,
           sufficiency_status: res.sufficiency_status,
-          sim_experiment: isNoData ? null : simExp,
+          sim_experiment: isNoData ? null : (simExpPayload || simExp),
+          matching_flames: matchingFlames,
+          is_simulation_query: isSimulationQuery,
           time: timeStr,
           isStreaming: true,
         };
@@ -1155,11 +1209,98 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                     </div>
                   )}
 
+                  {/* Tarjeta Interactiva de Llama 3D Configurada */}
+                  {!msg.isStreaming && msg.sim_experiment && (msg.is_simulation_query || msg.ui_action?.action_type === 'SHOW_SIMULATION') && (
+                    <div
+                      className="curie-flame-sim-card curie-natural-enter"
+                      style={{
+                        marginTop: '10px',
+                        padding: '12px 14px',
+                        borderRadius: '12px',
+                        background: 'linear-gradient(135deg, rgba(255, 118, 46, 0.15) 0%, rgba(9, 17, 34, 0.95) 100%)',
+                        border: '1px solid rgba(255, 118, 46, 0.45)',
+                        boxShadow: '0 6px 20px rgba(0, 0, 0, 0.5)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '8px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '18px' }}>🔥</span>
+                          <div>
+                            <b style={{ fontSize: '12.5px', color: '#ff9a4a', letterSpacing: '-0.2px' }}>
+                              Llama 3D Configurada: {msg.sim_experiment.name || msg.sim_experiment.id}
+                            </b>
+                            <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                              {msg.sim_experiment.fuel || 'Combustible NASA'} · O₂: <b>{msg.sim_experiment.o2}%</b> · P: <b>{msg.sim_experiment.pressure_kpa || 101.3} kPa</b>
+                            </div>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleLaunch3DSimulation(msg.sim_experiment)}
+                          style={{
+                            padding: '6px 14px',
+                            background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '8px',
+                            fontWeight: 700,
+                            fontSize: '11.5px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            boxShadow: '0 0 12px rgba(249, 115, 22, 0.4)',
+                            transition: 'transform 0.15s',
+                          }}
+                        >
+                          <span>🔥</span>
+                          <span>{t('Simular Llama 3D')}</span>
+                        </button>
+                      </div>
+
+                      {/* Selector de Otras Llamas Coincidentes */}
+                      {msg.matching_flames && msg.matching_flames.length > 1 && (
+                        <div style={{ borderTop: '1px solid rgba(255, 118, 46, 0.2)', paddingTop: '8px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: '10.5px', color: '#cbd5e1', fontWeight: 600 }}>
+                            {t('Otras llamas coincidentes:')}
+                          </span>
+                          {msg.matching_flames.map((fExp, fIdx) => {
+                            const isCurr = (msg.sim_experiment?.id === fExp.id || msg.sim_experiment?.name === fExp.name);
+                            return (
+                              <button
+                                key={`${fExp.id || 'fexp'}-${fIdx}`}
+                                type="button"
+                                onClick={() => handleLaunch3DSimulation(fExp)}
+                                style={{
+                                  padding: '2px 8px',
+                                  fontSize: '10px',
+                                  borderRadius: '6px',
+                                  background: isCurr ? 'rgba(255, 118, 46, 0.35)' : 'rgba(255, 255, 255, 0.06)',
+                                  border: `1px solid ${isCurr ? '#ff762e' : 'rgba(255, 255, 255, 0.15)'}`,
+                                  color: isCurr ? '#ffffff' : '#94a3b8',
+                                  cursor: 'pointer',
+                                  fontWeight: isCurr ? 700 : 500,
+                                }}
+                              >
+                                {fExp.name || fExp.id} ({fExp.fuel || 'NASA'}, {fExp.o2}% O₂)
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Experimentos Encontrados / Evidencia con Origen de Investigación y Variables */}
                   {!msg.isStreaming && msg.should_show_experiments && msg.evidence_used && msg.evidence_used.length > 0 && (
                     <CurieMatchedExperiments
                       experiments={msg.evidence_used}
                       detectedConditions={msg.detected_conditions}
+                      onSimulate={handleLaunch3DSimulation}
                     />
                   )}
 

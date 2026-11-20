@@ -1968,34 +1968,7 @@ export default function Flame3DSimulatorView() {
             </div>
           </div>
 
-          {/* HUD SUPERIOR DE PODERES DE FUEGO / GESTO */}
-          {isCameraActive && (
-            <div
-              style={{
-                position: 'absolute',
-                top: '16px',
-                left: '50%',
-                transform: 'translateX(-50%)',
-                background: 'rgba(6, 12, 24, 0.92)',
-                border: `1px solid ${handDetected ? '#00f0ff' : '#f59e0b'}`,
-                borderRadius: '24px',
-                padding: '6px 18px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                zIndex: 25,
-                boxShadow: '0 4px 20px rgba(0,0,0,0.6)',
-                backdropFilter: 'blur(8px)',
-                fontSize: '12px',
-                color: '#ffffff',
-                fontWeight: 600,
-                pointerEvents: 'none',
-              }}
-            >
-              <span style={{ fontSize: '15px' }}>{handDetected ? '🔥' : '🔍'}</span>
-              <span>{handGesture}</span>
-            </div>
-          )}
+
 
           {/* Ayuda mouse */}
           <div

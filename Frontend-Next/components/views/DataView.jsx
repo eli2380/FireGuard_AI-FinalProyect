@@ -205,7 +205,7 @@ export default function DataView() {
   const { t, lang } = useI18n();
   const { showToast } = useToast();
 
-  const [activeTab, setActiveTab] = useState(0); // 0: Gráficos Reales NASA, 1: KPIs y Estadísticas, 2: Mapa de Vacíos, 3: Correlaciones, 4: Glosario, 5: Auditoría
+  const [activeTab, setActiveTab] = useState(0); // 0: Gráficos Reales NASA, 1: KPIs y Estadísticas, 2: Mapa de Vacíos, 3: Correlaciones, 4: Auditoría
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [modalFigure, setModalFigure] = useState(null);
 
@@ -216,7 +216,6 @@ export default function DataView() {
     t('📈 Métricas Maestras (1,219 Ensayos)'),
     t('🗺️ Mapa de Vacíos de Datos'),
     t('⚖️ Correlaciones'),
-    t('📖 Glosario & Preguntas'),
     t('🔍 Auditoría de Datos'),
   ];
 
@@ -753,34 +752,9 @@ export default function DataView() {
         )}
 
         {/* ==============================================================
-            TAB 4: GLOSARIO & PREGUNTAS
+            TAB 4: AUDITORÍA DE DATOS
            ============================================================== */}
-        {activeTab === 4 && (
-          <div className="fgx" style={{ background: 'rgba(9, 17, 34, 0.9)', padding: '24px', borderRadius: '14px', border: '1px solid rgba(0, 229, 255, 0.25)' }}>
-            <h3 style={{ color: '#00e5ff' }}>{t('Conceptos Clave de Combustión en Microgravedad')}</h3>
-            <div className="rw">
-              <b>{t('Microgravedad (0 g)')}</b>
-              <span>{t('Ambiente orbital en caída libre continua donde el empuje boyante natural desaparece y no hay flotabilidad.')}</span>
-            </div>
-            <div className="rw">
-              <b>{t('Llama Fría (Cool Flame)')}</b>
-              <span>{t('Régimen de oxidación a baja temperatura (300 °C - 600 °C) descubierto por la NASA en CFI-G y FLEX, que persiste invisiblemente tras apagarse la llama visible.')}</span>
-            </div>
-            <div className="rw">
-              <b>{t('Extinción Radiativa')}</b>
-              <span>{t('Pérdida de calor por emisión infrarroja que supera la producción térmica molecular al no haber ventilación que renueve el oxígeno.')}</span>
-            </div>
-            <div className="rw">
-              <b>{t('Número de Grashof (Gr)')}</b>
-              <span>{t('Parámetro adimensional que cuantifica la fuerza de boyamiento frente a la fricción viscosa. En el espacio, Gr = 0.')}</span>
-            </div>
-          </div>
-        )}
-
-        {/* ==============================================================
-            TAB 5: AUDITORÍA DE DATOS
-           ============================================================== */}
-        {activeTab === 5 && <DataAuditPanel />}
+        {activeTab === 4 && <DataAuditPanel />}
       </div>
     </main>
   );

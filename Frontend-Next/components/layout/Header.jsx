@@ -1,10 +1,16 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { useI18n } from '@/context/I18nContext';
 
 export default function Header() {
-  const { t } = useI18n();
+  const { toggleMenu, isMenuOpen, t, lang } = useI18n();
+  const langBtnRef = useRef(null);
+
+  const handleLangClick = (e) => {
+    e.stopPropagation();
+    toggleMenu(e.currentTarget);
+  };
 
   return (
     <header className="tb2">
@@ -143,9 +149,49 @@ export default function Header() {
             <path d="M18 26.5 H72" fill="none" stroke="url(#hdInR)" strokeWidth="1" />
             <circle cx="75" cy="44" r="9" fill="#25f08a" opacity=".28" filter="url(#hdGlowR)" />
             <circle cx="75" cy="44" r="6" fill="#25f08a" />
+            <line x1="203.5" y1="32" x2="203.5" y2="55" stroke="#ffffff3d" strokeWidth="1" />
+            {/* icono de idioma (globo) */}
+            <g
+              transform="translate(227 30)"
+              fill="none"
+              stroke="#e8eef8"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="10" cy="11.5" r="9" />
+              <ellipse cx="10" cy="11.5" rx="4" ry="9" />
+              <path d="M1 11.5 H19" />
+              <path d="M2.8 6.6 H17.2 M2.8 16.4 H17.2" />
+            </g>
           </g>
         </svg>
 
+        {/* Selector de idioma con indicador del idioma activo */}
+        <button
+          ref={langBtnRef}
+          type="button"
+          className={`hd-lang lg-trg ${isMenuOpen ? 'open' : ''}`}
+          aria-label="Idioma / Language"
+          aria-haspopup="menu"
+          aria-expanded={isMenuOpen}
+          onClick={handleLangClick}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+        >
+          <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.06em', color: '#ff9a4a', marginRight: '2px' }}>
+            {(lang || 'en').toUpperCase()}
+          </span>
+          <svg viewBox="0 0 30 30" width="16" height="16" aria-hidden="true">
+            <path
+              d="M9 12.5 L15 18.5 L21 12.5"
+              fill="none"
+              stroke="#e8eef8"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
         <span className="hd-st">{t('Sistema en línea')}</span>
       </div>
     </header>

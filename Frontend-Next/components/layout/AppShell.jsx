@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import LanguageMenu from './LanguageMenu';
 import MarieCurieAgent from '@/components/common/MarieCurieAgent';
 import { useNavigation } from '@/context/NavigationContext';
 import { useSettings } from '@/context/SettingsContext';
@@ -35,6 +36,7 @@ export default function AppShell({ children }) {
       <div className="app-main-content">
         {children}
       </div>
+      <LanguageMenu />
       {/* Marie Curie Astronaut Assistant: always visible in bottom-right corner across all pages except on dedicated /chat */}
       {!isChat && <MarieCurieAgent onOpenDrawer={openDrawer} activeDrawer={activeDrawer} />}
     </div>

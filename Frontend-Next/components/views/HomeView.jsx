@@ -19,8 +19,13 @@ export default function HomeView() {
     openDrawer,
     closeDrawer,
   } = useNavigation();
-  const { t } = useI18n();
+  const { t, lang, toggleMenu } = useI18n();
   const [comparisonIds, setComparisonIds] = useState(['flex', 'saffire1', 'saffire6']);
+
+  const handleMobileLangClick = (e) => {
+    e.stopPropagation();
+    toggleMenu(e.currentTarget);
+  };
 
   const handleCompareFromDrawer = (ids) => {
     setComparisonIds(ids);
@@ -41,6 +46,27 @@ export default function HomeView() {
         boxSizing: 'border-box',
       }}
     >
+      {/* Mobile language switcher */}
+      <button
+        type="button"
+        className="lang-m lg-trg"
+        aria-label="Idioma / Language"
+        aria-haspopup="menu"
+        aria-expanded="false"
+        onClick={handleMobileLangClick}
+      >
+        <span>{lang.toUpperCase()}</span>
+        <svg viewBox="0 0 30 30" aria-hidden="true">
+          <path
+            d="M9 12.5 L15 18.5 L21 12.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
 
       {/* Pantalla de inicio: 24 Investigaciones de Combustión Rankeadas */}
       <InvestigationsView />

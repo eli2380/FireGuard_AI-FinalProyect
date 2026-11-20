@@ -1149,6 +1149,35 @@ def is_anaphoric_experiment_chart_request(text: str) -> bool:
     )
 
 
+def detect_contrast_current_vs_previous_experiments(text: str) -> bool:
+    """
+    Detecta si el usuario pide contrastar o diferenciar el experimento o llama actual
+    con los experimentos previamente mencionados en la conversación.
+    Ejemplos:
+      - "¿Cuál es la diferencia de la llama de este experimento con la de los que me mencionaste anteriormente?"
+      - "¿Qué diferencia tiene este experimento con los anteriores?"
+      - "Compara esta llama con las que me mostraste antes"
+      - "¿En qué se diferencia este ensayo con los que vimos?"
+      - "¿Cómo se compara este experimento con los demás que me mencionaste?"
+    """
+    if not text:
+        return False
+    t = normalize_speech_query(text).lower()
+    has_current_ref = bool(
+        re.search(r"\b(?:de\s+)?(?:este|esta|dicho|dicha)\s+(?:experimento|ensayo|prueba|llama|caso)\b", t) or
+        re.search(r"\b(?:la\s+llama\s+de\s+este\s+experimento|el\s+experimento\s+actual|este\s+[uú]ltimo|esta\s+[uú]ltima)\b", t)
+    )
+    has_contrast = bool(
+        re.search(r"\b(diferencia|diferencias|distin\w*|compar\w*|frente\s+a|versus|vs|en\s+comparaci[oó]n|contraste|contrastar)\b", t)
+    )
+    has_previous_ref = bool(
+        re.search(r"\b(?:con\s+(?:la\s+de\s+|el\s+de\s+)?(?:los|las)\s+)?(?:que\s+(?:me\s+)?(?:mencionaste|mostraste|dijiste|hablaste|presentaste|vimos|explicaste))\b", t) or
+        re.search(r"\b(?:con\s+)?(?:los|las|de\s+los|de\s+las)\s+(?:anteriores|previos?|otros?|dem[aá]s)\b", t) or
+        re.search(r"\b(?:anteriormente|antes)\b", t)
+    )
+    return has_contrast and (has_current_ref and has_previous_ref)
+
+
 def extract_user_intents(question: str) -> dict[str, Any]:
     """Extrae las intenciones interactivas del usuario."""
     q_norm = normalize_speech_query(question)
@@ -1159,6 +1188,7 @@ def extract_user_intents(question: str) -> dict[str, Any]:
         "inter_comparison_invs": comp_invs,
         "inter_comparison_mode": comp_mode,
         "is_anaphoric_experiment_chart_request": is_anaphoric_experiment_chart_request(question),
+        "is_contrast_current_vs_previous_experiments": detect_contrast_current_vs_previous_experiments(question),
         "investigation_classification_inquiry": is_investigation_classification_inquiry(question),
         "is_each_investigation_experiment_request": is_each_investigation_experiment_request(question),
         "pillar_experiments_request": detect_pillar_experiments_request(question),

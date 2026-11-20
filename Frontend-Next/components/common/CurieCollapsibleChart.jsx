@@ -11,7 +11,10 @@ export default function CurieCollapsibleChart({ uiAction }) {
     return null;
   }
 
-  const dataPoints = uiAction.data_points.slice(0, 5);
+  const maxPoints = uiAction.applied_filters?.exact_count_mode
+    ? uiAction.data_points.length
+    : Math.min(uiAction.data_points.length, 12);
+  const dataPoints = uiAction.data_points.slice(0, maxPoints);
   const title = uiAction.title || 'Comparativa de Ensayos NASA';
 
   return (

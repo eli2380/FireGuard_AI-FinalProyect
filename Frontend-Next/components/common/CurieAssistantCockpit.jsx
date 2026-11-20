@@ -806,7 +806,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
                           <div className="chart-desc">{m.uiAction.description || 'Nivel de oxígeno y desenlace observado.'}</div>
                         </div>
                         <div className="chart-body">
-                          {m.uiAction.data_points.slice(0, 4).map((dp, pIdx) => {
+                          {m.uiAction.data_points.slice(0, m.uiAction.applied_filters?.exact_count_mode ? m.uiAction.data_points.length : 12).map((dp, pIdx) => {
                             const o2Val = dp.value || 0;
                             const maxVal = Math.max(...m.uiAction.data_points.map((p) => p.value || 0), 40.0);
                             const barWidth = Math.min(Math.round((o2Val / maxVal) * 100), 100);

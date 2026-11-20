@@ -4689,46 +4689,46 @@ def ask_fireguard_assistant(
             has_multi = True
 
         data_points = []
-            for e in evidences:
-                o2_val = e.key_variables.get("oxygen_percentage")
-                p_val = e.key_variables.get("pressure_kpa")
-                fl_val = e.key_variables.get("flow_velocity_cms")
-                inv_code = getattr(e, "investigation", "") or ""
-                label_text = f"{e.experiment_name} ({inv_code})" if has_multi and inv_code and not str(e.experiment_name).endswith(f"({inv_code})") else e.experiment_name
-                data_points.append(
-                    ChartDataPoint(
-                        label=label_text,
-                        value=float(o2_val) if o2_val is not None else 21.0,
-                        secondary_value=float(p_val) if p_val is not None else 101.3,
-                        category=str(e.key_variables.get("outcome") or "observado"),
-                        experiment_id=getattr(e, "evidence_id", getattr(e, "id", None)),
-                        notes=f"Inv: {inv_code} | " + (f"Flujo: {fl_val} cm/s | " if fl_val is not None else "") + f"Combustible: {e.key_variables.get('fuel')}"
-                    )
+        for e in evidences:
+            o2_val = e.key_variables.get("oxygen_percentage")
+            p_val = e.key_variables.get("pressure_kpa")
+            fl_val = e.key_variables.get("flow_velocity_cms")
+            inv_code = getattr(e, "investigation", "") or ""
+            label_text = f"{e.experiment_name} ({inv_code})" if has_multi and inv_code and not str(e.experiment_name).endswith(f"({inv_code})") else e.experiment_name
+            data_points.append(
+                ChartDataPoint(
+                    label=label_text,
+                    value=float(o2_val) if o2_val is not None else 21.0,
+                    secondary_value=float(p_val) if p_val is not None else 101.3,
+                    category=str(e.key_variables.get("outcome") or "observado"),
+                    experiment_id=getattr(e, "evidence_id", getattr(e, "id", None)),
+                    notes=f"Inv: {inv_code} | " + (f"Flujo: {fl_val} cm/s | " if fl_val is not None else "") + f"Combustible: {e.key_variables.get('fuel')}"
                 )
-            if has_multi:
-                chart_title = f"Comparativa: {' vs '.join(sorted(list(inv_set))[:3])}" if inv_set else f"Comparativa: {conditions.investigation}"
-                chart_desc = f"Contraste entre investigaciones ({', '.join(sorted(list(inv_set))[:3]) if inv_set else conditions.investigation}) en microgravedad."
-            else:
-                chart_title = f"Comparativa de Ensayos: {conditions.investigation}" if conditions.investigation else "Comparativa de Ensayos Relevantes de la NASA"
-                chart_desc = "Nivel de oxígeno, presión y desenlace observado en los experimentos seleccionados."
-
-            ui_action = UIAction(
-                action_type="SHOW_CHART",
-                chart_type="BAR_COMPARISON",
-                title=chart_title,
-                description=chart_desc,
-                x_label="Experimento / Investigación",
-                y_label="Oxígeno (% O2)",
-                data_points=data_points,
-                applied_filters={
-                    "fuel": conditions.fuel,
-                    "gravity_level": conditions.gravity_level,
-                    "investigation": conditions.investigation,
-                    "investigations": list(inv_set),
-                    "target_type": "investigations_with_experiments",
-                    "experimentIds": [e.experiment_name for e in evidences]
-                }
             )
+        if has_multi:
+            chart_title = f"Comparativa: {' vs '.join(sorted(list(inv_set))[:3])}" if inv_set else f"Comparativa: {conditions.investigation}"
+            chart_desc = f"Contraste entre investigaciones ({', '.join(sorted(list(inv_set))[:3]) if inv_set else conditions.investigation}) en microgravedad."
+        else:
+            chart_title = f"Comparativa de Ensayos: {conditions.investigation}" if conditions.investigation else "Comparativa de Ensayos Relevantes de la NASA"
+            chart_desc = "Nivel de oxígeno, presión y desenlace observado en los experimentos seleccionados."
+
+        ui_action = UIAction(
+            action_type="SHOW_CHART",
+            chart_type="BAR_COMPARISON",
+            title=chart_title,
+            description=chart_desc,
+            x_label="Experimento / Investigación",
+            y_label="Oxígeno (% O2)",
+            data_points=data_points,
+            applied_filters={
+                "fuel": conditions.fuel,
+                "gravity_level": conditions.gravity_level,
+                "investigation": conditions.investigation,
+                "investigations": list(inv_set),
+                "target_type": "investigations_with_experiments",
+                "experimentIds": [e.experiment_name for e in evidences]
+            }
+        )
     elif intents.get("is_simulation_request") and evidences:
         primary_ev = evidences[0]
         ui_action = UIAction(

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigation } from '@/context/NavigationContext';
 import { useI18n } from '@/context/I18nContext';
 import { useToast } from '@/context/ToastContext';
@@ -208,6 +209,11 @@ export default function DataView() {
   const [activeTab, setActiveTab] = useState(0); // 0: Gráficos Reales NASA, 1: KPIs y Estadísticas, 2: Mapa de Vacíos, 3: Correlaciones, 4: Glosario, 5: Auditoría
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [modalFigure, setModalFigure] = useState(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const stats = computeStats();
 
@@ -442,14 +448,14 @@ export default function DataView() {
             </div>
 
             {/* MODAL DE IMAGEN CIENTÍFICA EN ALTA RESOLUCIÓN */}
-            {modalFigure && (
+            {mounted && modalFigure && typeof document !== 'undefined' && createPortal(
               <div
                 style={{
                   position: 'fixed',
                   inset: 0,
                   background: 'rgba(3, 7, 18, 0.88)',
                   backdropFilter: 'blur(10px)',
-                  zIndex: 99999,
+                  zIndex: 999999,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -546,7 +552,8 @@ export default function DataView() {
                     </button>
                   </div>
                 </div>
-              </div>
+              </div>,
+              document.body
             )}
           </div>
         )}

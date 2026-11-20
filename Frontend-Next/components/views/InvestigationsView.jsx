@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigation } from '@/context/NavigationContext';
 import { useI18n } from '@/context/I18nContext';
 import { fetchCatalogInvestigaciones } from '@/lib/api';
@@ -69,9 +70,14 @@ export default function InvestigationsView() {
   // Estado para desplegar experimentos y ver ficha técnica detallada
   const [expandedInvs, setExpandedInvs] = useState({});
   const [selectedExpModal, setSelectedExpModal] = useState(null);
+  const [mounted, setMounted] = useState(false);
   const [expDisplayLimit, setExpDisplayLimit] = useState({});
   const [expSearchMap, setExpSearchMap] = useState({});
   const [curieFilter, setCurieFilter] = useState(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Escuchar y aplicar filtros activos enviados por Curie
   useEffect(() => {
@@ -1541,7 +1547,7 @@ export default function InvestigationsView() {
       {/* ==============================================================
           MODAL DE INFORMACIÓN DETALLADA DEL EXPERIMENTO (FICHA TÉCNICA)
          ============================================================== */}
-      {selectedExpModal && (
+      {mounted && selectedExpModal && typeof document !== 'undefined' && createPortal(
         <div
           style={{
             position: 'fixed',
@@ -1551,7 +1557,7 @@ export default function InvestigationsView() {
             bottom: 0,
             background: 'rgba(2, 6, 16, 0.85)',
             backdropFilter: 'blur(8px)',
-            zIndex: 9999,
+            zIndex: 999999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -1844,7 +1850,8 @@ export default function InvestigationsView() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </main>
   );

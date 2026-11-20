@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigation } from '@/context/NavigationContext';
 import { useI18n } from '@/context/I18nContext';
 import { catalogExperiments } from '@/lib/api';
@@ -108,9 +109,14 @@ export default function ExperimentsView({ embedded = false } = {}) {
 
   // Selected detail modal
   const [detailExp, setDetailExp] = useState(null);
+  const [mounted, setMounted] = useState(false);
 
   // Filtro activo sincronizado de Marie Curie
   const [curieFilter, setCurieFilter] = useState(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const active = getActiveCurieFilter();
@@ -816,14 +822,14 @@ export default function ExperimentsView({ embedded = false } = {}) {
       )}
 
       {/* MODAL DETALLADO DE FICHA TÉCNICA DEL EXPERIMENTO */}
-      {detailExp && (
+      {mounted && detailExp && typeof document !== 'undefined' && createPortal(
         <div
           style={{
             position: 'fixed',
             inset: 0,
             background: 'rgba(3, 7, 18, 0.88)',
             backdropFilter: 'blur(10px)',
-            zIndex: 99999,
+            zIndex: 999999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -958,7 +964,8 @@ export default function ExperimentsView({ embedded = false } = {}) {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </Container>
   );

@@ -1112,15 +1112,28 @@ def is_priority_explanation_request(text: str) -> bool:
     )
 
 
+def is_simplification_or_clarification_request(text: str) -> bool:
+    """Detecta si el usuario solicita simplificar una explicación previa, usar palabras cotidianas o indica que no entendió
+    (ej. "Explícale de una manera más sencilla que no te entiendo", "explícalo más fácil", "no entiendo", "en palabras sencillas").
+    """
+    if not text:
+        return False
+    t = normalize_speech_query(text).lower()
+    has_not_understood = bool(re.search(r"\bno\s+(?:te\s+)?(?:entend[ií]|entien?d[oó]|me\s+qued[oó]\s+clar[oa]|comprend[oóeií]|capto)\b", t))
+    has_simpler = bool(re.search(r"\b(?:de\s+(?:una\s+)?manera\s+|con\s+palabras\s+|en\s+lenguaje\s+)?m[aá]s\s+(?:sencill[oa]s?|simples?|f[aá]cil(?:es)?|clar[oa]s?)\b", t))
+    has_dummies_or_child = bool(re.search(r"\b(?:para\s+dummies|como\s+para\s+un\s+ni[ñn]o|en\s+cristiano|en\s+palabras\s+simples|en\s+palabras\s+sencillas|h[aá]zlo\s+m[aá]s\s+simple|h[aá]zlo\s+m[aá]s\s+f[aá]cil|ponlo\s+m[aá]s\s+f[aá]cil|demasiado\s+t[eé]cnico|muy\s+t[eé]cnico|no\s+entend[ií]\s+nada)\b", t))
+    has_explain_simple = bool(re.search(r"\b(?:expl[ií]cal[eo]|expl[ií]came|expl[ií]camelo|expl[ií]calo|aclara)\b", t) and re.search(r"\b(?:sencill[oa]|simple|f[aá]cil|clar[oa]|f[aá]cilm?ente|cotidian[oa])\b", t))
+    return has_not_understood or has_simpler or has_dummies_or_child or has_explain_simple
+
+
 def detect_pedagogical_or_ordinal_clarification(text: str) -> Optional[dict[str, Any]]:
     """Detecta si el usuario solicita una aclaración pedagógica, analogía, ejemplo sencillo
-
     o explicación intuitiva de un elemento ordinal (ej: 'el segundo', 'la primera').
     """
     if not text:
         return None
-    # Si es una consulta conceptual de prioridad, pilares o filtros, NO es una analogía pedagógica de un ensayo
-    if is_priority_explanation_request(text) or is_pillars_explanation_request(text) or is_filters_explanation_request(text):
+    # Si es una consulta conceptual de prioridad, pilares, filtros o inteligencia de datos, NO es una analogía pedagógica de un ensayo
+    if is_priority_explanation_request(text) or is_pillars_explanation_request(text) or is_filters_explanation_request(text) or detect_data_intelligence_inquiry(text):
         return None
     t = normalize_speech_query(text).lower()
 
@@ -1150,13 +1163,14 @@ def detect_pedagogical_or_ordinal_clarification(text: str) -> Optional[dict[str,
 
     # 3. Detectar marcadores pedagógicos, de simplificación o solicitud de analogía
     has_pedagogical_marker = bool(
-        re.search(r"\b(?:no\s+(?:entend[ií]|me\s+qued[oó]\s+clar[oa]|comprend[ií]|capto))\b", t) or
+        is_simplification_or_clarification_request(text) or
+        re.search(r"\b(?:no\s+(?:te\s+)?(?:entend[ií]|entien?d[oó]|me\s+qued[oó]\s+clar[oa]|comprend[oóeií]|capto))\b", t) or
         re.search(r"\b(?:ejemplo\s+(?:sencillo|simple|pr[aá]ctico|cotidiano|real|de\s+la\s+vida\s+real|f[aá]cil))\b", t) or
         re.search(r"\b(?:analog[ií]a|met[aá]fora)\b", t) or
-        re.search(r"\b(?:en\s+palabras\s+(?:m[aá]s\s+)?(?:sencillas|simples|f[aá]ciles|claras))\b", t) or
-        re.search(r"\b(?:m[aá]s\s+(?:sencillo|simple|f[aá]cil|claro))\b", t) or
+        re.search(r"\b(?:en\s+palabras\s+(?:m[aá]s\s+)?(?:sencill[oa]s|simples|f[aá]ciles|clar[oa]s))\b", t) or
+        re.search(r"\b(?:m[aá]s\s+(?:sencill[oa]|simple|f[aá]cil|clar[oa]))\b", t) or
         re.search(r"\b(?:para\s+(?:un\s+)?(?:ni[ñn]o|principiante|estudiante|colegio|dummies))\b", t) or
-        re.search(r"\b(?:c[oó]mo\s+funciona|qu[eé]\s+hace|de\s+qu[eé]\s+trata|expl[ií]came\s+m[aá]s|expl[ií]camelo|expl[ií]calo|podr[ií]as?\s+explicar)\b", t) or
+        re.search(r"\b(?:c[oó]mo\s+funciona|qu[eé]\s+hace|de\s+qu[eé]\s+trata|expl[ií]cal[eo]|expl[ií]came\s+m[aá]s|expl[ií]camelo|expl[ií]calo|podr[ií]as?\s+explicar)\b", t) or
         re.search(r"\b(?:un\s+ejemplo|darme\s+un\s+ejemplo|dame\s+un\s+ejemplo)\b", t)
     )
 
@@ -1166,7 +1180,8 @@ def detect_pedagogical_or_ordinal_clarification(text: str) -> Optional[dict[str,
             "explicit_inv": explicit_inv,
             "has_pedagogical_marker": has_pedagogical_marker,
             "wants_example": bool(re.search(r"\bejemplo\b", t)),
-            "wants_analogy": bool(re.search(r"\b(?:analog[ií]a|met[aá]fora)\b", t))
+            "wants_analogy": bool(re.search(r"\b(?:analog[ií]a|met[aá]fora)\b", t)),
+            "is_simplification": is_simplification_or_clarification_request(text)
         }
     return None
 
@@ -1331,6 +1346,7 @@ def extract_user_intents(question: str) -> dict[str, Any]:
         "pillar_investigations_request": is_pillar_investigations_request(question),
         "tier_investigations_request": detect_tier_investigations_request(question),
         "pedagogical_clarification": detect_pedagogical_or_ordinal_clarification(question),
+        "is_simplification_request": is_simplification_or_clarification_request(question),
         "is_pillars_explanation_request": is_pillars_explanation_request(question),
         "is_filters_explanation_request": is_filters_explanation_request(question),
         "data_intelligence_inquiry": detect_data_intelligence_inquiry(question),

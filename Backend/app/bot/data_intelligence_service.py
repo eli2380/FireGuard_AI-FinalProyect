@@ -502,3 +502,133 @@ def build_data_intelligence_response(
         fallback_occurred=False,
         models_attempted=[]
     )
+
+
+def build_simple_data_intelligence_response(
+    topic: str,
+    question: str,
+    session_id: str = "default_session",
+    language: str = "es",
+    detail: Optional[Dict[str, Any]] = None
+) -> AssistantAskResponse:
+    """Generates an intuitive, warm, pedagogical explanation with everyday analogies
+    when the user asks to explain Data Intelligence concepts in a simpler way
+    (ej. 'Explícale de una manera más sencilla que no te entiendo', 'no entendí', 'en palabras simples').
+    """
+    topic_clean = (topic or "correlation").lower()
+    detail = detail or {}
+
+    if any(k in topic_clean for k in ["correlation", "gravedad", "pearson", "guion", "invariante"]):
+        answer = (
+            "### 💡 Explicación Sencilla: ¿Por qué la Gravedad muestra un Guión (\"—\") en Órbita?\n\n"
+            "¡Te lo explico de forma súper fácil y cotidiana! A veces las fórmulas matemáticas de la NASA asustan, pero la idea detrás de esto es muy intuitiva:\n\n"
+            "#### 🚗 La Analogía de los Autos Estacionados:\n"
+            "Imagina que quieres hacer un experimento científico para ver si la marca de un auto hace que corra más rápido. "
+            "Pero reúnes a todos los autos en un estacionamiento con el motor apagado y el freno de mano puesto a **0 km/h**.\n\n"
+            "* ¿Tiene sentido calcular qué auto es más veloz si **ninguno se está moviendo**?\n"
+            "* ¡No! Porque la velocidad de todos es exactamente la misma: **cero**. No hay autos rápidos ni lentos con los que comparar.\n\n"
+            "#### 🛰️ En el Espacio Pasa Exactamente lo Mismo:\n"
+            "A bordo de la Estación Espacial Internacional (ISS) o las naves Cygnus, los astronautas y el fuego están en **caída libre continua**, lo que crea una microgravedad constante donde todo flota ($g \\approx 0$).\n\n"
+            "Como la gravedad fue **exactamente cero en todos y cada uno de los 1,219 experimentos**:\n"
+            "1. **No hubo gravedad alta ni baja:** Todas las llamas flotaron por igual.\n"
+            "2. **La matemática no puede comparar:** El coeficiente de correlación de Pearson necesita que las cosas varíen para ver si una sube cuando la otra sube. Al no haber ninguna variación, la fórmula se divide entre cero ($0/0$), lo cual matemáticamente no existe.\n"
+            "3. **El guión (\"—\") significa 'Invariante':** No es que falten datos o que el sistema tenga un error; significa simplemente que en el espacio la gravedad nunca cambió.\n\n"
+            "#### 🔥 ¿Y qué variables SÍ cambiaron y controlan el fuego espacial?\n"
+            "* **El Oxígeno ($r = +0.60$):** En la Tierra respiramos 21% de oxígeno. En los experimentos espaciales la NASA probó hasta 40% de O₂. A más oxígeno, la llama arde con mucho más vigor y calor.\n"
+            "* **La Ventilación de los ventiladores ($r = +0.37$):** Como en el espacio el aire caliente no sube (no hay flotabilidad), la llama se apaga con su propio humo a menos que un ventilador le sople aire fresco.\n\n"
+            "¿Tiene más sentido ahora? ¿Te gustaría que probemos encender una llama en el simulador 3D para ver cómo flota?"
+        )
+        voice = (
+            "¡Te lo explico fácil! Imagina comparar la velocidad de varios autos pero todos están estacionados a cero kilómetros por hora: no puedes medir quién corre más porque ninguno se mueve. En el espacio, todos los 1,219 experimentos flotan en gravedad cero constante. Como la gravedad nunca cambió, la estadística no tiene con qué compararla y por eso muestra un guión."
+        )
+        ui_act = UIAction(
+            action_type="SHOW_CHART",
+            title="Matriz de Correlaciones Físicas (Explicación Sencilla)",
+            description="Invariancia Gravitatoria y Factores Críticos de Flujo",
+            applied_filters={"figure_id": "model_feature_importance"}
+        )
+        model_name = "FIREGUARD-SimpleCorrelationGuide"
+
+    elif any(k in topic_clean for k in ["gap", "vacio", "artemis", "mapa"]):
+        answer = (
+            "### 💡 Explicación Sencilla: El Mapa de Vacíos de Datos de la NASA\n\n"
+            "¡Te lo explico con una analogía muy visual!\n\n"
+            "#### 🎯 La Analogía de la 'Batalla Naval':\n"
+            "Imagina una cuadrícula como en el juego de Batalla Naval. Cada casilla representa una combinación de **Presión** (qué tan inflada está la cabina) y **Oxígeno** (cuánto gas tienen para respirar los astronautas):\n\n"
+            "* **Las Casillas Azules con Números:** Son las condiciones donde la NASA ya ha encendido fuegos reales en el espacio. Por ejemplo, en la casilla central hay **418 vuelos** porque representa el aire normal de la Tierra (1 atmósfera y 21% O₂).\n"
+            "* **Las Casillas Rayadas con un Guión (\"—\"):** Son zonas completamente inexploradas. La NASA nunca ha encendido una llama allí en microgravedad. ¡Es un territorio ciego para la ciencia!\n"
+            "* **La Casilla de Artemis (64 vuelos):** En la Luna, los hábitats Artemis usarán baja presión (56 kPa) y mucho oxígeno (34% O₂) para que los astronautas salgan rápido a caminar por la Luna. La NASA solo tiene 64 ensayos allí, por lo que es la zona más crítica para vigilar.\n\n"
+            "¿Deseas que toquemos alguna casilla en específico para inspeccionar sus datos?"
+        )
+        voice = (
+            "El mapa de vacíos es como un tablero de juego: las casillas con números muestran dónde la NASA ya hizo pruebas de fuego, las rayadas son combinaciones donde nunca ha probado nada en órbita, y la casilla de Artemis de 64 vuelos es el ambiente exacto donde vivirán los astronautas en la Luna."
+        )
+        ui_act = UIAction(
+            action_type="SHOW_CHART",
+            title="Mapa de Vacíos (Explicación Pedagógica)",
+            description="Cuadrícula 5x5 de Cobertura Espacial",
+            applied_filters={"figure_id": "habitat_artemis"}
+        )
+        model_name = "FIREGUARD-SimpleGapMapGuide"
+
+    elif any(k in topic_clean for k in ["metric", "master", "1219", "ensayos"]):
+        answer = (
+            "### 💡 Explicación Sencilla: Las Métricas Maestras de Vuelo\n\n"
+            "¡Te lo resumo en tres números que cualquier persona puede recordar!\n\n"
+            "1. **1,219 Ensayos Reales:** No son simulaciones por computadora ni modelos teóricos; son 1,219 veces que científicos de la NASA prendieron fuego real dentro de laboratorios espaciales en órbita.\n"
+            "2. **42.6% de Autoextinción (El 'Superpoder' del Espacio):** En la Tierra el humo caliente sube y deja entrar aire fresco, alimentando el fuego. En el espacio, sin gravedad, el humo se queda quieto como una sábana asfixiando la llama hasta que se apaga sola.\n"
+            "3. **57.4% de Llamas Sostenidas (El Peligro Real):** Si la nave tiene ventiladores encendidos o mucho oxígeno, ese aire forzado empuja el humo y le da aire fresco al fuego, manteniéndolo encendido y peligroso.\n\n"
+            "¿Te gustaría que veamos cómo un ventilador cambia el destino de una llama en 3D?"
+        )
+        voice = (
+            "En palabras muy sencillas: de los 1,219 fuegos en el espacio, casi la mitad se apagan solos porque su propio humo los asfixia al no haber gravedad, pero el otro 57% sigue ardiendo si los ventiladores de la cabina le soplan aire fresco."
+        )
+        ui_act = UIAction(
+            action_type="SHOW_CHART",
+            title="Métricas Maestras de Vuelo (Explicación Sencilla)",
+            description="Resumen de 1,219 Ensayos de NASA PSI",
+            applied_filters={"figure_id": "master_flammability"}
+        )
+        model_name = "FIREGUARD-SimpleMetricsGuide"
+
+    else:
+        answer = (
+            "### 💡 Explicación Sencilla y Pedagógica\n\n"
+            "¡Con mucho gusto! La física espacial puede sonar intimidante con tantas fórmulas y números, pero la regla de oro que debes recordar es esta:\n\n"
+            "> **En la Tierra, el fuego sube como una lágrima porque el aire caliente es ligero y flota. En el espacio, como nada flota, el fuego se vuelve una pequeña esfera azul silenciosa.**\n\n"
+            "Todo el módulo de Inteligencia de Datos existe para estudiar cómo esa pequeña esfera azul interactúa con el oxígeno de la cabina, el viento de los ventiladores y los trajes de los astronautas.\n\n"
+            "¿Qué parte te gustaría que revisemos con una analogía cotidiana: el mapa de casillas, las correlaciones o las métricas de vuelo?"
+        )
+        voice = (
+            "En la Tierra el fuego sube como una lágrima porque el aire caliente flota. En el espacio, como no hay gravedad, el fuego se vuelve una esfera azul silenciosa. Todo este módulo estudia cómo proteger a los astronautas de esas llamas."
+        )
+        ui_act = None
+        model_name = "FIREGUARD-SimpleGeneralGuide"
+
+    return AssistantAskResponse(
+        session_id=session_id,
+        language=language,
+        user_area="investigaciones",
+        question=question,
+        detected_conditions={},
+        active_filters={},
+        sufficiency_status="SUFFICIENT",
+        confidence="HIGH",
+        overall_match_percentage=100,
+        plain_language_answer=answer,
+        voice_text=voice,
+        technical_view=f"Aclaración pedagógica simplificada para {topic_clean}",
+        outcome_tendency="observed",
+        matched_evidence_ids=[],
+        evidence_used=[],
+        ui_action=ui_act,
+        research_ideas=[],
+        claims=[],
+        document_citations=[],
+        knowledge_gaps=[],
+        weaknesses_and_strengthening=[],
+        model_used=model_name,
+        applied_persona="Margaret Hamilton - Asistente Científica de la NASA",
+        fallback_occurred=False,
+        models_attempted=[]
+    )

@@ -2535,6 +2535,22 @@ def ask_fireguard_assistant(
             if eid is not None:
                 exp_id_tokens.append(eid)
 
+        serialized_exps = []
+        for e in evidences:
+            raw_vars = getattr(e, "key_variables", None) or {}
+            serialized_exps.append({
+                "id": getattr(e, "evidence_id", getattr(e, "id", None)),
+                "experiment_name": getattr(e, "experiment_name", None),
+                "name": getattr(e, "experiment_name", None),
+                "investigation": getattr(e, "investigation", None),
+                "investigation_code": getattr(e, "investigation", None),
+                "fuel": getattr(e, "fuel", raw_vars.get("fuel", "Combustible")),
+                "o2": getattr(e, "oxygen_percentage", raw_vars.get("oxygen_percentage", None)),
+                "pressure_kpa": getattr(e, "pressure_kpa", raw_vars.get("pressure_kpa", None)),
+                "flow_velocity_cms": getattr(e, "flow_velocity_cms", raw_vars.get("flow_velocity_cms", None)),
+                "outcome": getattr(e, "outcome", raw_vars.get("outcome", "observed")),
+            })
+
         resp = AssistantAskResponse(
             session_id=session_id,
             language=language,
@@ -2547,6 +2563,9 @@ def ask_fireguard_assistant(
                 "count": len(evidences),
                 "exact_count_mode": True,
                 "experimentIds": exp_id_tokens,
+                "experiments": serialized_exps,
+                "target_type": "investigations_with_experiments",
+                "is_investigations_request": False,
                 "query": request.question
             },
             sufficiency_status="SUFFICIENT",
@@ -3658,10 +3677,46 @@ def ask_fireguard_assistant(
 
     # Manejo A.01: Aclaraciones Pedagógicas, Ejemplos Cotidianos y Analogías Interactivas
     ped_req = intents.get("pedagogical_clarification")
-    if ped_req and (session.get("last_shown_investigations") or ped_req.get("explicit_inv") or session.get("last_pillar") or conditions.investigation):
+    is_simp_req = intents.get("is_simplification_request") or (ped_req and ped_req.get("is_simplification"))
+
+    # Si el usuario pide una simplificación / explicación más sencilla de un tema de Inteligencia de Datos previo:
+    if is_simp_req:
+        last_di_topic = session.get("last_data_intelligence_topic")
+        if not last_di_topic and session.get("history"):
+            last_bot_entries = [h for h in session.get("history", []) if h.get("sender") == "bot"]
+            if last_bot_entries:
+                last_text = last_bot_entries[-1].get("text", "").lower()
+                if any(k in last_text for k in ["matriz de correlaciones", "coeficiente de pearson", "gravedad muestra un guión", "covarianza", "σ_g = 0", "invariante"]):
+                    last_di_topic = "correlation"
+                elif any(k in last_text for k in ["mapa de vacíos", "celdas rayadas", "artemis"]):
+                    last_di_topic = "gap_map"
+                elif any(k in last_text for k in ["métricas maestras", "1,219 ensayos", "autoextinción por radiación"]):
+                    last_di_topic = "master_metrics"
+
+        if last_di_topic:
+            from app.bot.data_intelligence_service import build_simple_data_intelligence_response
+            resp = build_simple_data_intelligence_response(
+                topic=last_di_topic,
+                question=request.question,
+                session_id=session_id,
+                language=language,
+                detail=session.get("last_data_intelligence_inquiry", {}).get("detail")
+            )
+            session["onboarding_completed"] = True
+            session["last_response"] = resp
+            session["history"].append({
+                "sender": "bot",
+                "text": resp.plain_language_answer,
+                "voice_text": resp.voice_text,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "applied_persona": resp.applied_persona
+            })
+            return resp
+
+    if not intents.get("data_intelligence_inquiry") and (ped_req or is_simp_req) and (session.get("last_shown_investigations") or (ped_req and ped_req.get("explicit_inv")) or session.get("last_pillar") or conditions.investigation or is_simp_req):
         shown_invs = session.get("last_shown_investigations", [])
-        ord_idx = ped_req.get("ordinal_index")
-        explicit_inv = ped_req.get("explicit_inv")
+        ord_idx = ped_req.get("ordinal_index") if ped_req else None
+        explicit_inv = ped_req.get("explicit_inv") if ped_req else None
         target_inv = None
 
         if ord_idx is not None and shown_invs:
@@ -3845,6 +3900,8 @@ def ask_fireguard_assistant(
         )
         session["onboarding_completed"] = True
         session["last_response"] = resp
+        session["last_data_intelligence_topic"] = data_intelligence_inquiry.get("topic")
+        session["last_data_intelligence_inquiry"] = data_intelligence_inquiry
         session["history"].append({
             "sender": "bot",
             "text": resp.plain_language_answer,

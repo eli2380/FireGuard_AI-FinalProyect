@@ -582,9 +582,9 @@ export default function InvestigationsView() {
                     letterSpacing: '0.4px',
                   }}
                 >
-                  {curieFilter.investigations?.length > 0 && (!curieFilter.experiments || curieFilter.experiments.length === 0)
-                    ? `${curieFilter.investigations.length} INVESTIGACI${curieFilter.investigations.length > 1 ? 'ONES' : 'ÓN'} COINCIDENTE${curieFilter.investigations.length > 1 ? 'S' : ''}`
-                    : `${curieFilter.count || curieBannerExperiments.length || curieFilter.experimentIds?.length || 0} EXPERIMENTOS COINCIDENTES`}
+                  {(curieFilter.is_investigations_request || (curieFilter.investigations?.length > 0 && (!curieBannerExperiments || curieBannerExperiments.length === 0) && (!curieFilter.experimentIds || curieFilter.experimentIds.length === 0)))
+                    ? `${curieFilter.investigations?.length || curieFilter.count || 1} INVESTIGACI${(curieFilter.investigations?.length || curieFilter.count || 1) > 1 ? 'ONES' : 'ÓN'} COINCIDENTE${(curieFilter.investigations?.length || curieFilter.count || 1) > 1 ? 'S' : ''}`
+                    : `${curieBannerExperiments.length || curieFilter.count || curieFilter.experimentIds?.length || 0} EXPERIMENTOS COINCIDENTES`}
                 </span>
               </div>
               <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: '#cbd5e1', lineHeight: 1.4 }}>

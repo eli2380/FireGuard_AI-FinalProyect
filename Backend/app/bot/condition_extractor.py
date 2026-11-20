@@ -1253,18 +1253,23 @@ def detect_inter_investigation_comparison(text: str) -> tuple[bool, list[str], s
         return True, inv_names, "EXPLICIT_MULTIPLE"
 
     # 2. ¿Pide comparar / contrastar la investigación actual con otra / otras / las demás / el resto / una diferente?
+    is_anaphoric_other = bool(
+        re.search(r"^(?:y\s+)?(?:otra|otro|otras|otros|dame\s+otra|dime\s+otra|muestra\s+otra|mu[eé]strame\s+otra|ver\s+otra|otra\s+m[aá]s|otra\s+investigaci[oó]n|otro\s+experimento|otro\s+ensayo)\??$", q_lower) or
+        re.search(r"\b(?:y\s+de\s+otra|y\s+con\s+otra|cu[aá]l\s+otra|qu[eé]\s+otra)\??\b", q_lower)
+    )
     is_contrast_others = bool(
+        is_anaphoric_other or
         re.search(r"\b(?:entre\s+esta(?:\s+investigaci[oó]n)?\s+y\s+(?:otra[s]?|las\s+otra[s]?|las\s+dem[aá]s|el\s+resto|una\s+diferente|una\s+distinta))\b", q_lower) or
         re.search(r"\b(?:con|de|frente\s+a|vs)\s+(?:otra[s]?|las\s+otra[s]?|las\s+dem[aá]s|el\s+resto|una\s+diferente|una\s+distinta)(?:\s+investigaci[oó]n|\s+investigaciones)?\b", q_lower) or
         re.search(r"\b(?:esta(?:\s+investigaci[oó]n)?\s+(?:y|con|frente\s+a|vs)\s+(?:otra[s]?|las\s+otra[s]?|las\s+dem[aá]s|el\s+resto|una\s+diferente|una\s+distinta))\b", q_lower) or
         re.search(r"\b(?:diferencia[s]?|compar\w*)\s+(?:entre\s+)?esta(?:\s+investigaci[oó]n)?\s+(?:y\s+)?(?:otra[s]?|las\s+dem[aá]s|las\s+otras)(?:\s+investigaci[oó]n|\s+investigaciones)?\b", q_lower) or
-        re.search(r"\bcu[aá]l\s+es\s+la\s+diferencia\s+entre\s+esta(?:\s+investigaci[oó]n)?\s+y\s+(?:las\s+otras|las\s+dem[aá]s|otra[s]?|el\s+resto)\b", q_lower) or
+        re.search(r"\bcu[aá]l\s+es\s+la\s+diferencia\s+(?:de\s+esta\s+investigaci[oó]n\s+con\s+otras?|entre\s+esta(?:\s+investigaci[oó]n)?\s+y\s+(?:las\s+otras|las\s+dem[aá]s|otra[s]?|el\s+resto))\b", q_lower) or
         re.search(r"\bcomparar?\s+(?:esta\s+investigaci[oó]n\s+)?con\s+(?:las\s+dem[aá]s|las\s+otras|otra[s]?|el\s+resto|una\s+diferente)\b", q_lower) or
         re.search(r"\b(?:gr[aá]fica\s+comparativa|comparativa|compara|comparar)\s+(?:entre\s+esta\s+investigaci[oó]n\s+y\s+una\s+diferente|con\s+otra\s+investigaci[oó]n|con\s+una\s+diferente|con\s+otra\s+distinta|con\s+otra)\b", q_lower) or
-        re.search(r"\b(?:diferencia|diferencias)\s+con\s+otra\s+investigaci[oó]n\b", q_lower)
+        re.search(r"\b(?:diferencia|diferencias)\s+con\s+otra(?:\s+investigaci[oó]n)?\b", q_lower)
     )
 
-    if has_comparison_keywords and is_contrast_others:
+    if (has_comparison_keywords and is_contrast_others) or is_anaphoric_other:
         return True, inv_names, "CONTRAST_ALL"
 
     return False, inv_names, "NONE"

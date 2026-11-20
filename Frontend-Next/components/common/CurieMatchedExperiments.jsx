@@ -24,6 +24,7 @@ export default function CurieMatchedExperiments({
   experiments = [],
   detectedConditions = null,
   onOpenDetail,
+  onSimulate,
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const { t } = useI18n();
@@ -289,14 +290,62 @@ export default function CurieMatchedExperiments({
                   </span>
                 </div>
 
-                {/* Botón Ver Ficha Técnica si aplica */}
-                {onOpenDetail && (
-                  <div style={{ marginTop: '2px' }}>
+                {/* Acciones del Ensayo: Simular 3D y Ficha Técnica */}
+                <div style={{ marginTop: '4px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onSimulate) {
+                        onSimulate(exp);
+                      } else {
+                        const rawData = exp.raw_data || exp;
+                        const expPayload = {
+                          id: exp.experiment_name || exp.id || 'EXP-NASA',
+                          name: exp.experiment_name || exp.name || exp.id,
+                          title: exp.title || exp.experiment_name || exp.name,
+                          fuel: rawData.fuel || exp.key_variables?.fuel || exp.fuel || 'Combustible NASA',
+                          fuel_type: rawData.fuel_type || exp.fuel_type || 'Gas',
+                          o2: rawData.o2 ?? exp.key_variables?.o2 ?? exp.key_variables?.oxygen_percentage ?? exp.o2 ?? 21.0,
+                          pressure_kpa: rawData.pressure_kpa ?? exp.key_variables?.pressure_kpa ?? exp.pressure_kpa ?? 101.3,
+                          flow_cm_s: rawData.flow_cm_s ?? exp.key_variables?.flow_cm_s ?? exp.flow_cm_s ?? 0.0,
+                          outcome: rawData.outcome || exp.outcome || 'sustained',
+                        };
+                        try {
+                          sessionStorage.setItem('fg_sim_experiment', JSON.stringify(expPayload));
+                        } catch (e) {}
+                        if (typeof window !== 'undefined') {
+                          window.dispatchEvent(new CustomEvent('fg:simulate-experiment', { detail: expPayload }));
+                          if (!window.location.pathname.includes('/sim3d') && !window.location.pathname.includes('/llama3d')) {
+                            window.location.href = '/sim3d';
+                          }
+                        }
+                      }
+                    }}
+                    style={{
+                      padding: '4px 10px',
+                      fontSize: '10.5px',
+                      borderRadius: '5px',
+                      background: 'linear-gradient(135deg, rgba(255, 118, 46, 0.22) 0%, rgba(249, 115, 22, 0.35) 100%)',
+                      border: '1px solid rgba(255, 118, 46, 0.55)',
+                      color: '#ff9a4a',
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      boxShadow: '0 0 10px rgba(255, 118, 46, 0.25)',
+                    }}
+                  >
+                    <span>🔥</span>
+                    <span>{t('Simular Llama 3D')}</span>
+                  </button>
+
+                  {onOpenDetail && (
                     <button
                       type="button"
                       onClick={() => onOpenDetail(exp)}
                       style={{
-                        padding: '3px 9px',
+                        padding: '4px 10px',
                         fontSize: '10.5px',
                         borderRadius: '5px',
                         background: 'rgba(255, 255, 255, 0.08)',
@@ -306,10 +355,10 @@ export default function CurieMatchedExperiments({
                         fontWeight: 600,
                       }}
                     >
-                      🔍 Ver Ficha Técnica
+                      🔍 {t('Ver Ficha Técnica')}
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             );
           })}

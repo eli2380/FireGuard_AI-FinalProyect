@@ -235,10 +235,12 @@ function applyFlame(d){
  const o2=d.o2!=null?d.o2:21;
  const o2F=Math.pow(Math.max(.2,o2/21),.75);
  const flow=d.flow!=null?d.flow:0;
- U.uVel.value.set(flow*.025,0);
+ if(!hand)U.uVel.value.set(flow*.025,0);
  if(cfg){
-  U.uH.value=cfg.H*o2F*(d.scaleY||1);
-  U.uR.value=cfg.Rd*o2F*(d.scaleX||1);
+  if(!hand){
+   U.uH.value=cfg.H*o2F*(d.scaleY||1);
+   U.uR.value=cfg.Rd*o2F*(d.scaleX||1);
+  }
   U.uSph.value=cfg.sph;
   U.uRise.value=cfg.rise;
   if(d.fuelProfileKey==='methane'||d.fuelProfileKey==='alcohol'||d.fuelProfileKey==='heptane'){
@@ -248,11 +250,13 @@ function applyFlame(d){
   } else {
    U.uBlue.value=cfg.blue;
   }
-  U.uGain.value=(cfg.gain||1.7)*(d.luminousIntensity?(d.luminousIntensity/2.2):1);
+  if(!hand){
+   U.uGain.value=(cfg.gain||1.7)*(d.luminousIntensity?(d.luminousIntensity/2.2):1);
+  }
   if(d.isFinalOut){U.uGain.value=0;light.intensity=0;halo.material.opacity=0}
  }
 }
-function setWorld(n){cur=n;cfg=worlds[n];for(const k in worlds)worlds[k].g.visible=!ar&&k===n;
+function setWorld(n){if(cur===n)return;cur=n;cfg=worlds[n];for(const k in worlds)worlds[k].g.visible=!ar&&k===n;
  scene.background=ar?null:new THREE.Color(cfg.bg);scene.fog=ar?null:cfg.fog();
  U.uH.value=cfg.H;U.uR.value=cfg.Rd;U.uGain.value=cfg.gain;U.uRise.value=cfg.rise;U.uSph.value=cfg.sph;U.uBlue.value=cfg.blue;
  light.color.setHex(cfg.lc);halo.material.color.setHex(cfg.lc);halo.scale.setScalar(cfg.H*S*1.8);halo.position.y=cfg.H*S*.4;ember.visible=!ar&&!!cfg.ember;fg.position.set(0,cfg.lift||0,0);if(!ar&&!hand){P.x=P.tx=0;P.y=P.ty=0}
@@ -437,6 +441,7 @@ let last=performance.now(),flick=1;
 function loop(now){requestAnimationFrame(loop);
  if(window.__paused){last=now;return}
  const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+ if(window.__orbitActive&&!drag&&!ar)V.tt+=dt*.22;
  if(hand&&(fr++%2===0)&&vid.readyState>=2)runFastVision();
  const ox=P.x,oy=P.y;
  P.x+=(P.tx-P.x)*.52;P.y+=(P.ty-P.y)*.52;
@@ -493,12 +498,15 @@ requestAnimationFrame(loop);
     st.textContent='#top,#bot,#hint{display:none!important}';
     document.head.appendChild(st);
   }
-  let orbit=true,thermal=false;
-  setInterval(()=>{if(orbit&&!drag&&!ar&&!window.__paused)V.tt+=.004},16);
+  let orbit=true,thermal=false,currentMode=null;
+  window.__orbitActive=true;
   function applyThermal(){cv.style.filter=thermal?'grayscale(1) contrast(1.5) sepia(1) hue-rotate(-35deg) saturate(5)':''}
   function setMode(v){
+    if(currentMode===v)return;
+    currentMode=v;
     thermal=(v==='thermal');
     orbit=(v==='orbit');
+    window.__orbitActive=orbit;
     if(v==='front'||v==='top')setView(v);
     if(v==='orbit'&&!ar){V.tp=1.35;V.tr=8}
     applyThermal();
@@ -509,9 +517,9 @@ requestAnimationFrame(loop);
   addEventListener('message',e=>{
     const d=e.data;if(!d||!d.fgSim)return;
     switch(d.fgSim){
-      case 'world':if(worlds[d.value])setWorld(d.value);break;
+      case 'world':if(worlds[d.value]&&cur!==d.value)setWorld(d.value);break;
       case 'view':setMode(d.value);break;
-      case 'pause':window.__paused=!!d.value;break;
+      case 'pause':if(window.__paused!==!!d.value)window.__paused=!!d.value;break;
       case 'fireball':launch();break;
       case 'hand':hb.click();break;
       case 'flame':applyFlame(d);break;

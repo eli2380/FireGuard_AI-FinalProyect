@@ -1887,31 +1887,24 @@ def ask_fireguard_assistant(
             compared_invs = detected_comp_invs[:2]
             is_general_catalog_contrast = False
         else:
+            prev_compared = [str(x).upper() for x in (session.get("last_compared_investigations") or [])]
             primary_inv = conditions.investigation or session.get("last_investigation") or (detected_comp_invs[0] if detected_comp_invs else "BASS-II")
             if " vs " in str(primary_inv):
                 primary_inv = str(primary_inv).split(" vs ")[0].strip()
 
             p_upper = str(primary_inv).upper()
 
-            # Mapeo de contraste científico óptimo (exactamente 1 contraparte representativa con distinta física/geometría):
-            if "SAFFIRE" in p_upper:
-                chosen_contrast = "ACME BRE"
-            elif "BASS" in p_upper:
-                chosen_contrast = "ACME BRE"
-            elif "BRE" in p_upper or "ACME" in p_upper:
-                chosen_contrast = "BASS-II"
-            elif "FLEX" in p_upper:
-                chosen_contrast = "SAFFIRE-I"
-            elif "CFI" in p_upper:
-                chosen_contrast = "BASS-II"
-            elif "SAME" in p_upper:
-                chosen_contrast = "ACME BRE"
-            elif "E-FIELD" in p_upper or "EFIELD" in p_upper:
-                chosen_contrast = "ACME BRE"
-            else:
-                fallback_pool = ["ACME BRE", "BASS-II", "FLEX-2", "SAFFIRE-I"]
-                chosen_contrast = next((c for c in fallback_pool if c.upper() != p_upper and p_upper not in c.upper()), "ACME BRE")
+            # Paleta diversa de investigaciones aeroespaciales para contraste multifísico
+            # (gases puros, sólidos con flujo, telas a gran escala, aislamiento de cables, llamas frías, gotas líquidas)
+            palette = ["BASS-II", "ACME BRE", "SAFFIRE-I", "SAME-R", "ACME CFI-G", "FLEX-2"]
+            candidates = [
+                c for c in palette
+                if c.upper() != p_upper and p_upper not in c.upper() and not any(c.upper() in prev or prev in c.upper() for prev in prev_compared)
+            ]
+            if not candidates:
+                candidates = [c for c in palette if c.upper() != p_upper and p_upper not in c.upper()]
 
+            chosen_contrast = candidates[0] if candidates else "SAFFIRE-I"
             compared_invs = [primary_inv, chosen_contrast]
             is_general_catalog_contrast = True
 
@@ -2018,7 +2011,9 @@ def ask_fireguard_assistant(
             applied_filters={
                 "investigations": compared_invs,
                 "is_comparison": True,
-                "exact_count_mode": True
+                "exact_count_mode": True,
+                "target_type": "investigations_with_experiments",
+                "experimentIds": [e.experiment_name for e in evidences]
             }
         )
 
@@ -4667,10 +4662,33 @@ def ask_fireguard_assistant(
         inv_set = {getattr(e, "investigation", None) for e in evidences if getattr(e, "investigation", None)}
         has_multi = len(inv_set) >= 2 or (" vs " in str(conditions.investigation))
         if wants_inter_contrast and not has_multi:
-            # No generar gráfica restringida a una sola investigación si el usuario pidió contrastar con otras
-            pass
-        else:
-            data_points = []
+            # Enriquecer evidencias con la contraparte para que la gráfica comparativa interactiva se genere
+            fallback_master = get_fallback_master_evidences()
+            curr_inv_code = list(inv_set)[0] if inv_set else (conditions.investigation or "BRE")
+            other_candidate = "BASS-II" if "BRE" in str(curr_inv_code).upper() else "ACME BRE"
+            raw_contrasts = [e for e in fallback_master if other_candidate in getattr(e, "investigation", "")]
+            for raw_e in raw_contrasts[:2]:
+                evidences.append(EvidenceSummaryItem(
+                    evidence_id=int(getattr(raw_e, "evidence_id", getattr(raw_e, "id", 1)) or 1),
+                    experiment_name=raw_e.experiment_name,
+                    investigation=raw_e.investigation,
+                    relevance_score=100.0,
+                    match_percentage=100,
+                    key_variables={
+                        "fuel": getattr(raw_e, "fuel", "material de prueba"),
+                        "oxygen_percentage": getattr(raw_e, "oxygen_percentage", 21.0),
+                        "pressure_kpa": getattr(raw_e, "pressure_kpa", 101.35),
+                        "flow_velocity_cms": getattr(raw_e, "flow_velocity_cms", 0.0),
+                        "outcome": getattr(raw_e, "outcome", "observado")
+                    },
+                    source_file="nasa_psi_master.csv",
+                    source_row=0,
+                    raw_data={}
+                ))
+            inv_set.add(other_candidate)
+            has_multi = True
+
+        data_points = []
             for e in evidences:
                 o2_val = e.key_variables.get("oxygen_percentage")
                 p_val = e.key_variables.get("pressure_kpa")
@@ -4702,7 +4720,14 @@ def ask_fireguard_assistant(
                 x_label="Experimento / Investigación",
                 y_label="Oxígeno (% O2)",
                 data_points=data_points,
-                applied_filters={"fuel": conditions.fuel, "gravity_level": conditions.gravity_level, "investigation": conditions.investigation}
+                applied_filters={
+                    "fuel": conditions.fuel,
+                    "gravity_level": conditions.gravity_level,
+                    "investigation": conditions.investigation,
+                    "investigations": list(inv_set),
+                    "target_type": "investigations_with_experiments",
+                    "experimentIds": [e.experiment_name for e in evidences]
+                }
             )
     elif intents.get("is_simulation_request") and evidences:
         primary_ev = evidences[0]

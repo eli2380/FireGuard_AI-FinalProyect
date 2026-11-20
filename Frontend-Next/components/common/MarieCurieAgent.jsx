@@ -669,9 +669,11 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         if (isResetOrShowAll) {
           clearCurieFilter();
         } else if (shouldApplyFilter && ((explicitInvs && explicitInvs.length > 0) || filterPillar || filterTier || (evidenceList && evidenceList.length > 0))) {
-          const isInvOnly = res.active_filters?.target_type === 'investigations_with_experiments'
+          const isInvOnly = (res.ui_action?.action_type === 'SHOW_CHART' && evidenceList && evidenceList.length > 0)
             ? false
-            : (!showExperiments || res.active_filters?.is_investigations_request || (explicitInvs.length > 0 && (!evidenceList || evidenceList.length === 0)));
+            : (res.active_filters?.target_type === 'investigations_with_experiments'
+              ? false
+              : (!showExperiments || res.active_filters?.is_investigations_request || (explicitInvs.length > 0 && (!evidenceList || evidenceList.length === 0))));
           // Sincronizar inmediatamente el catálogo con la nueva petición del usuario
           let filterLabel = query;
           if (isInvOnly) {

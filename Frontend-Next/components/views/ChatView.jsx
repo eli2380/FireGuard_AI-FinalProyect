@@ -370,11 +370,13 @@ export default function ChatView() {
   useEffect(() => {
     try {
       const initial = sessionStorage.getItem('fg_initial_scenario') || sessionStorage.getItem('fg_curie_prompt');
+      const isPreserveCatalog = sessionStorage.getItem('fg_curie_preserve_catalog') === 'true';
       if (initial) {
         sessionStorage.removeItem('fg_initial_scenario');
         sessionStorage.removeItem('fg_curie_prompt');
+        sessionStorage.removeItem('fg_curie_preserve_catalog');
         setTimeout(() => {
-          handleSend(initial);
+          handleSend(initial, { preserveCatalog: isPreserveCatalog, isConsultation: isPreserveCatalog });
         }, 300);
       }
     } catch (e) {}

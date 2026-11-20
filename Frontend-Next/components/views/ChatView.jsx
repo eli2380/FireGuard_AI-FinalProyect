@@ -601,8 +601,8 @@ export default function ChatView() {
 
         const activeFilters = res.active_filters || {};
         const explicitInvs = Array.isArray(activeFilters.investigations) ? activeFilters.investigations : [];
-        const filterPillar = activeFilters.pillar || null;
-        const filterTier = activeFilters.tier || null;
+        const filterPillar = (explicitInvs.length > 0) ? null : (activeFilters.pillar || null);
+        const filterTier = (explicitInvs.length > 0) ? null : (activeFilters.tier || null);
 
         const reqCount = res.active_filters?.count ?? res.detected_conditions?.requested_count;
         if (!res.active_filters?.exact_count_mode && reqCount && reqCount > 0 && evidenceList.length > reqCount) {
@@ -637,7 +637,9 @@ export default function ChatView() {
             }
           } else {
             const expCount = evidenceList.length || res.active_filters?.count || 0;
-            if (filterPillar) {
+            if (explicitInvs.length > 0) {
+              filterLabel = `${explicitInvs.join(' y ')} (${expCount} ${expCount === 1 ? 'experimento' : 'experimentos'})`;
+            } else if (filterPillar) {
               const pName = filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención';
               filterLabel = `Pilar: ${pName} (${expCount} ${expCount === 1 ? 'experimento' : 'experimentos'})`;
             } else if (filterTier) {
@@ -651,8 +653,8 @@ export default function ChatView() {
             detectedConditions: res.detected_conditions,
             experiments: isInvOnly ? [] : evidenceList,
             investigations: explicitInvs,
-            pillar: filterPillar,
-            tier: filterTier,
+            pillar: explicitInvs.length > 0 ? null : filterPillar,
+            tier: explicitInvs.length > 0 ? null : filterTier,
             count: isInvOnly ? explicitInvs.length : (res.active_filters?.count || res.detected_conditions?.requested_count),
             exact_count_mode: res.active_filters?.exact_count_mode || false,
             is_investigations_request: isInvOnly,

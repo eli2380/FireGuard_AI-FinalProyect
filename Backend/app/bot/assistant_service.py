@@ -3833,6 +3833,27 @@ def ask_fireguard_assistant(
         })
         return resp
 
+    # Manejo A.0: Inteligencia de Datos Espaciales (Figuras Científicas Reales, Métricas Maestras, Mapa de Vacíos, Correlaciones, Relaciones Cruzadas)
+    data_intelligence_inquiry = intents.get("data_intelligence_inquiry")
+    if data_intelligence_inquiry:
+        from app.bot.data_intelligence_service import build_data_intelligence_response
+        resp = build_data_intelligence_response(
+            inquiry=data_intelligence_inquiry,
+            question=request.question,
+            language=language,
+            session_id=session_id
+        )
+        session["onboarding_completed"] = True
+        session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
     # Manejo A.1: Explicaciones del Sistema y Plataforma FIREGUARD AI (Prioridad, Pilares, Filtros, Guía)
     # Soporta de forma modular consultas individuales O combinadas (ej. Prioridad + Pilares, Filtros + Prioridad)
     wants_priority = intents.get("is_priority_explanation_request", False)

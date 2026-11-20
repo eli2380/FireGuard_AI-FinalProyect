@@ -934,12 +934,10 @@ export default function ExperimentsView({ embedded = false } = {}) {
                 type="button"
                 onClick={() => {
                   const query = `Explícame en detalle qué se observó en el ensayo ${detailExp.name} de ${detailExp.investigation}.`;
-                  sessionStorage.setItem('fg_initial_scenario', query);
                   setDetailExp(null);
                   if (typeof window !== 'undefined') {
                     window.dispatchEvent(new CustomEvent('curie:open-and-ask', { detail: { prompt: query, preserveCatalog: true, isConsultation: true } }));
                   }
-                  go('chat');
                 }}
                 style={{
                   padding: '10px 18px',

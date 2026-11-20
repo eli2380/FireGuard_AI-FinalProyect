@@ -574,6 +574,8 @@ export default function ChatView() {
       if (res && res.text) {
         if (res.session_id) setSessionId(res.session_id);
 
+        const queryLower = (query || '').toLowerCase();
+
         const isConsultationInquiry = Boolean(
           options?.preserveCatalog ||
           options?.isConsultation ||

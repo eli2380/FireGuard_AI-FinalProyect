@@ -870,9 +870,11 @@ export default function DataView() {
                 <div style={{ width: '18px', height: '18px', background: 'repeating-linear-gradient(45deg, #0d1526, #0d1526 3px, #a0a9b7 3px, #a0a9b7 5px)', borderRadius: '4px', border: '1px solid #475569' }} />
                 <span><b>Vacío Crítico de la NASA</b> (0 vuelos · Rango Ciego)</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#38bdf8' }}>
-                <div style={{ width: '18px', height: '18px', background: '#0284c7', borderRadius: '4px', border: '2px solid #00e5ff', boxShadow: '0 0 8px #00e5ff' }} />
-                <span><b>Zona Crítica Artemis</b> (56 kPa · 34% O₂ · 64 vuelos)</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: '#cbd5e1' }}>
+                <div style={{ width: '18px', height: '18px', background: '#0284c7', borderRadius: '4px', position: 'relative', border: '1px solid #1e293b' }}>
+                  <div style={{ position: 'absolute', top: '2px', right: '2px', width: '5px', height: '5px', borderRadius: '50%', background: '#00e5ff' }} />
+                </div>
+                <span><b>Zona Crítica Artemis</b> (Punto cian · 56 kPa · 34% O₂ · 64 vuelos)</span>
               </div>
             </div>
 
@@ -952,8 +954,8 @@ export default function DataView() {
                           height={46}
                           rx={6}
                           fill={isCovered ? (isArtemis ? '#0284c7' : '#0369a1') : 'url(#hp)'}
-                          stroke={isSelected ? '#38bdf8' : isArtemis ? '#00e5ff' : '#1e293b'}
-                          strokeWidth={isSelected ? 3 : isArtemis ? 2.5 : 1}
+                          stroke={isSelected ? '#00e5ff' : '#1e293b'}
+                          strokeWidth={isSelected ? 2.5 : 1}
                         />
                         <text
                           x={90 + j * 76 + 36}

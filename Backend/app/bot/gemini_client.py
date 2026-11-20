@@ -414,7 +414,8 @@ def generate_heuristic_response(
     language: str = "es",
     session_id: Optional[str] = None,
     is_career_link: bool = False,
-    model_name: str = "fireguard-curie-heuristic-engine (offline/fallback)"
+    model_name: str = "fireguard-curie-heuristic-engine (offline/fallback)",
+    contrast_context: Optional[dict[str, Any]] = None
 ) -> AssistantAskResponse:
     """
     Generador heurístico determinista de respaldo interactivo para Curie.
@@ -499,14 +500,49 @@ def generate_heuristic_response(
             chart_mention_en = ""
 
         if language == "es":
-            plain = (
-                f"### ⚖️ Comparativa de Ensayos ({len(evidences[:6 if has_multi_inv else 4])} analizados)\n\n"
-                f"{chart_mention_es}"
-                f"{header_es}\n"
-                f"{table_str}\n\n"
-                f"**Diferencia clave:** {diff_summary}"
-            )
-            voice = f"Comparando los ensayos seleccionados: {diff_summary}"
+            if contrast_context and contrast_context.get("is_general_catalog_contrast"):
+                p_inv = contrast_context.get("primary_inv", "BASS-II")
+                c_inv = contrast_context.get("contrast_inv", "ACME BRE")
+                exp_p = next((e for e in evidences if p_inv.upper() in str(e.investigation).upper() or str(e.investigation).upper() in p_inv.upper()), evidences[0])
+                exp_c = next((e for e in evidences if e != exp_p), (evidences[1] if len(evidences) > 1 else exp_p))
+
+                p_vars = getattr(exp_p, "key_variables", {}) or {}
+                p_fuel = p_vars.get("fuel") or "material de prueba sólido"
+                p_o2 = f"{p_vars.get('oxygen_percentage', 22.2)}% O₂"
+                p_p = f"{p_vars.get('pressure_kpa', 101.35)} kPa"
+                p_fl = f" y {p_vars.get('flow_velocity_cms')} cm/s de flujo" if p_vars.get("flow_velocity_cms") is not None else ""
+                p_out = "combustión sostenida" if "sustain" in str(p_vars.get("outcome", "")).lower() else "autoextinción"
+
+                c_vars = getattr(exp_c, "key_variables", {}) or {}
+                c_fuel = c_vars.get("fuel") or "combustible emulador"
+                c_o2 = f"{c_vars.get('oxygen_percentage', 21.0)}% O₂"
+                c_p = f"{c_vars.get('pressure_kpa', 101.35)} kPa"
+                c_out = "autoextinción por asfixia radiativa" if "extinguish" in str(c_vars.get("outcome", "")).lower() else "combustión sostenida"
+
+                chart_mention_str = "También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de oxígeno, presión y flujo, y su desenlace de propagación.\n\n" if ui_action else ""
+
+                plain = (
+                    f"Para comprender cómo se diferencia esta investigación (**{p_inv}**) de otros programas de la NASA en microgravedad, "
+                    f"es fundamental contrastar sus paradigmas y enfoques experimentales:\n\n"
+                    f"* Mientras que esta investigación (**{p_inv}**, evaluada en ensayos como **{exp_p.experiment_name}**) analiza la inflamabilidad y propagación sobre {p_fuel} bajo {p_o2} y {p_p}{p_fl}, demostrando {p_out} cuando existe flujo convectivo,\n"
+                    f"* por otro lado, si la contrastamos con investigaciones de otro paradigma como **{c_inv}** (ensayo **{exp_c.experiment_name}**), esta última utiliza {c_fuel} bajo {c_o2} y {c_p} para estudiar los límites puros de {c_out} sin corrientes boyantes.\n\n"
+                    f"{chart_mention_str}"
+                    f"Tal como detalla la base de datos de la NASA PSI, mientras que {p_inv} evalúa cómo corrientes mínimas de aire sostienen la flama en sólidos, "
+                    f"{c_inv} analiza el comportamiento radiativo de la llama sin convección. ¿Te gustaría profundizar en la física de alguno de estos dos ensayos o prefieres simularlos en 3D?"
+                )
+                voice = (
+                    f"Para comprender la diferencia, mientras que esta investigación ({p_inv}) analiza la combustión sobre {p_fuel}, "
+                    f"investigaciones como {c_inv} permiten contrastar la respuesta en {c_fuel}. En pantalla puedes explorar su comparativa interactiva."
+                )
+            else:
+                plain = (
+                    f"### ⚖️ Comparativa de Ensayos ({len(evidences[:6 if has_multi_inv else 4])} analizados)\n\n"
+                    f"{chart_mention_es}"
+                    f"{header_es}\n"
+                    f"{table_str}\n\n"
+                    f"**Diferencia clave:** {diff_summary}"
+                )
+                voice = f"Comparando los ensayos seleccionados: {diff_summary}"
         else:
             plain = (
                 f"### ⚖️ Direct Trial Comparison ({len(evidences[:6 if has_multi_inv else 4])} analyzed)\n\n"
@@ -945,7 +981,42 @@ def generate_heuristic_response(
                         table_rows.append(f"| **{ev.experiment_name}** | {e_fuel} | {e_o2} | {e_p} | {e_out} |")
                 table_str = "\n".join(table_rows)
 
-                if has_multi_inv:
+                if contrast_context and contrast_context.get("is_general_catalog_contrast"):
+                    p_inv = contrast_context.get("primary_inv", "BASS-II")
+                    c_inv = contrast_context.get("contrast_inv", "ACME BRE")
+                    exp_p = next((e for e in evidences if p_inv.upper() in str(e.investigation).upper() or str(e.investigation).upper() in p_inv.upper()), evidences[0])
+                    exp_c = next((e for e in evidences if e != exp_p), (evidences[1] if len(evidences) > 1 else exp_p))
+
+                    p_vars = getattr(exp_p, "key_variables", {}) or {}
+                    p_fuel = p_vars.get("fuel") or "material sólido"
+                    p_o2 = f"{p_vars.get('oxygen_percentage', 21.0)}% O₂"
+                    p_p = f"{p_vars.get('pressure_kpa', 101.35)} kPa"
+                    p_fl = f" y {p_vars.get('flow_velocity_cms')} cm/s de flujo" if p_vars.get("flow_velocity_cms") is not None else ""
+                    p_out = "combustión sostenida" if "sustain" in str(p_vars.get("outcome", "")).lower() else "autoextinción"
+
+                    c_vars = getattr(exp_c, "key_variables", {}) or {}
+                    c_fuel = c_vars.get("fuel") or "combustible emulador"
+                    c_o2 = f"{c_vars.get('oxygen_percentage', 21.0)}% O₂"
+                    c_p = f"{c_vars.get('pressure_kpa', 101.35)} kPa"
+                    c_out = "autoextinción por asfixia radiativa" if "extinguish" in str(c_vars.get("outcome", "")).lower() else "combustión sostenida"
+
+                    chart_mention_str = "También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de oxígeno, presión, flujo y su desenlace de propagación.\n\n" if ui_action else ""
+
+                    plain = (
+                        f"Para comprender cómo se diferencia esta investigación (**{p_inv}**) de otros programas de la NASA en microgravedad, "
+                        f"es fundamental contrastar sus paradigmas y enfoques experimentales:\n\n"
+                        f"* Mientras que esta investigación (**{p_inv}**, evaluada en ensayos como **{exp_p.experiment_name}**) analiza la inflamabilidad y propagación sobre {p_fuel} bajo {p_o2} y {p_p}{p_fl}, demostrando {p_out} cuando existe flujo convectivo,\n"
+                        f"* por otro lado, si la contrastamos con investigaciones de otro paradigma como **{c_inv}** (ensayo **{exp_c.experiment_name}**), esta última utiliza {c_fuel} bajo {c_o2} y {c_p} para estudiar los límites puros de {c_out} sin corrientes boyantes.\n\n"
+                        f"{chart_mention_str}"
+                        f"Tal como detalla la base de datos de la NASA PSI, mientras que {p_inv} evalúa cómo corrientes mínimas de aire sostienen la flama en sólidos, "
+                        f"{c_inv} analiza el comportamiento radiativo de la llama sin convección. ¿Te gustaría profundizar en la física de alguno de estos dos ensayos o prefieres simularlos en 3D?"
+                    )
+                    voice = (
+                        f"Para comprender la diferencia, mientras que esta investigación ({p_inv}) analiza la combustión sobre {p_fuel}, "
+                        f"investigaciones como {c_inv} permiten contrastar la respuesta en {c_fuel}. En pantalla puedes explorar su comparativa interactiva."
+                    )
+                    tech = f"Contraste de régimen físico y geometría de llama entre {p_inv} y {c_inv} en microgravedad."
+                elif has_multi_inv:
                     inv_names_list = sorted(list(inv_set))[:2]
                     inv_a = inv_names_list[0]
                     inv_b = inv_names_list[1] if len(inv_names_list) > 1 else "ACME BRE"
@@ -956,6 +1027,15 @@ def generate_heuristic_response(
                     )
                     header_line = "| Experimento | Investigación | Combustible | Oxígeno | Presión | Desenlace |\n| :--- | :--- | :--- | :--- | :--- | :--- |"
                     chart_mention = "También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de oxígeno, presión y flujo, y su desenlace de propagación.\n\n"
+                    plain = (
+                        f"### ⚖️ Comparativa de Ensayos ({len(evidences[:6 if has_multi_inv else 4])} analizados)\n\n"
+                        f"{chart_mention}"
+                        f"{header_line}\n"
+                        f"{table_str}\n\n"
+                        f"**Diferencia clave:** {diff_summary}"
+                    )
+                    voice = f"Comparando los ensayos seleccionados: {diff_summary}"
+                    tech = f"Comparativa paramétrica directa de {len(evidences[:6 if has_multi_inv else 4])} ensayos de NASA PSI."
                 else:
                     diff_summary = (
                         "A concentraciones de oxígeno más altas (≥26.5%) la llama logra sostenerse de manera estable en microgravedad, "
@@ -965,16 +1045,15 @@ def generate_heuristic_response(
                     )
                     header_line = "| Experimento | Combustible | Oxígeno | Presión | Desenlace |\n| :--- | :--- | :--- | :--- | :--- |"
                     chart_mention = ""
-
-                plain = (
-                    f"### ⚖️ Comparativa de Ensayos ({len(evidences[:6 if has_multi_inv else 4])} analizados)\n\n"
-                    f"{chart_mention}"
-                    f"{header_line}\n"
-                    f"{table_str}\n\n"
-                    f"**Diferencia clave:** {diff_summary}"
-                )
-                voice = f"Comparando los ensayos seleccionados: {diff_summary}"
-                tech = f"Comparativa paramétrica directa de {len(evidences[:6 if has_multi_inv else 4])} ensayos de NASA PSI."
+                    plain = (
+                        f"### ⚖️ Comparativa de Ensayos ({len(evidences[:6 if has_multi_inv else 4])} analizados)\n\n"
+                        f"{chart_mention}"
+                        f"{header_line}\n"
+                        f"{table_str}\n\n"
+                        f"**Diferencia clave:** {diff_summary}"
+                    )
+                    voice = f"Comparando los ensayos seleccionados: {diff_summary}"
+                    tech = f"Comparativa paramétrica directa de {len(evidences[:6 if has_multi_inv else 4])} ensayos de NASA PSI."
 
             elif is_inv_q and inv_info:
                 # Respuesta centrada exclusivamente en la investigación solicitada
@@ -1359,7 +1438,8 @@ def synthesize_with_gemini_fallback(
     language: str = "es",
     session_id: Optional[str] = None,
     is_career_link: bool = False,
-    history: Optional[list[dict[str, Any]]] = None
+    history: Optional[list[dict[str, Any]]] = None,
+    contrast_context: Optional[dict[str, Any]] = None
 ) -> AssistantAskResponse:
     """
     Genera la respuesta del Asistente RAG utilizando Gemini con fallback multinivel,
@@ -1395,7 +1475,8 @@ def synthesize_with_gemini_fallback(
             language=language,
             session_id=session_id,
             is_career_link=is_career_link,
-            model_name="fireguard-curie-heuristic-engine (sin API key)"
+            model_name="fireguard-curie-heuristic-engine (sin API key)",
+            contrast_context=contrast_context
         )
 
     try:
@@ -1418,7 +1499,8 @@ def synthesize_with_gemini_fallback(
             language=language,
             session_id=session_id,
             is_career_link=is_career_link,
-            model_name="fireguard-curie-heuristic-engine (SDK no instalado)"
+            model_name="fireguard-curie-heuristic-engine (SDK no instalado)",
+            contrast_context=contrast_context
         )
 
     models_to_try = list(settings.GEMINI_MODELS)
@@ -1492,13 +1574,22 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
      * Describe brevemente la física diferencial de cada experimento mostrado (ej. el tamaño de muestra, el flujo, si la llama fue sostenida o autoextinguida) y su importancia práctica.
      * Cierra invitando cordialmente a simularlos en 3D o profundizar en la física de alguno de ellos.
 
-0.2 REGLA MANDATORIA PARA COMPARATIVAS ENTRE DIFERENTES INVESTIGACIONES (ej: "compara esta investigación con una diferente", "¿cuál es la diferencia entre esta investigación y las otras?", "compara BASS-II y BRE"):
-   - CONTRASTE CONCEPTUAL Y FÍSICO DIRECTO ENTRE EXACTAMENTE DOS INVESTIGACIONES:
-     * Siempre compara la investigación primaria con exactamente UNA contraparte representativa (total 2 investigaciones; ej. SAFFIRE-I vs ACME BRE, o BASS-II vs ACME BRE). PROHIBIDO terminantemente saturar al usuario contrastando 3 o 4 investigaciones a la vez.
-     * En tu respuesta escrita y en tu voz ('voice_text'), enfócate exclusiva y simétricamente en esas dos investigaciones: contrasta sus pilares, escala física (ensayos a pequeña escala en MSG vs grandes muestras en Cygnus / SAFFIRE o quemadores porosos en BRE), geometrías de combustible (gas inyectado vs polímeros sólidos vs gotas suspendidas) y mecanismos de extinción en microgravedad (asfixia por radiación vs disipación difusiva).
-     * Si hay una gráfica comparativa interactiva generada arriba, menciónala naturalmente conectando con los datos en pantalla: "También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de [oxígeno, presión, flujo] y su desenlace...".
-     * Cita con precisión exactamente los 2 experimentos recuperados en la consulta (un ensayo de cada una de las dos investigaciones).
-     * En 'voice_text', resume en 1 o 2 oraciones breves la diferencia esencial entre esas dos investigaciones exactas, manteniendo total armonía con lo escrito y con la pantalla.
+0.2 REGLA MANDATORIA PARA DIFERENCIAS ENTRE INVESTIGACIONES Y COMPARATIVAS DEL CATÁLOGO:
+   - CASO A: CUANDO EL USUARIO PREGUNTA POR LA DIFERENCIA DE "ESTA INVESTIGACIÓN" CON RESPECTO A OTRA / LAS OTRAS (ej: "¿Cuál es la diferencia entre esta investigación y las otras?", "¿cuál es la diferencia entre esta y otra investigación?", "¿en qué se diferencia esta investigación?", "compara esta investigación con otra"):
+     * El usuario preguntó por "esta investigación" (la activa en el contexto, ej. BASS-II o SAFFIRE-I). El usuario NO mencionó explícitamente a la contraparte (ej. ACME BRE).
+     * PROHIBIDO TERMINANTEMENTE abrir diciendo "La diferencia entre X e Y radica en..." o hablar como si el usuario hubiera pedido comparar específicamente esas dos.
+     * Inicia SIEMPRE explicando el rol de ESTA investigación activa primero:
+       "Para comprender cómo se diferencia esta investigación ([Nombre de la investigación activa, ej: BASS-II]) de otros programas de la NASA en microgravedad, es fundamental contrastar sus paradigmas: mientras que [BASS-II] (evaluada en ensayos como [ensayo activo, ej: BASS2-BHA-B1]) analiza [su combustible, geometría, escala y flujo forzado en MSG]..."
+     * Luego introduce a la contraparte seleccionada como un ejemplo ilustrativo de otro paradigma del catálogo:
+       "Por otro lado, si la contrastamos con investigaciones de otro enfoque como [Nombre contraparte, ej: ACME BRE] (ensayo [ensayo contraparte, ej: BRE-19039-01]), esta última aborda [su combustible, ej: quemadores porosos gaseosos que emulan la tasa de combustión sin flujo convectivo]..."
+     * Conecta naturalmente con la gráfica interactiva generada:
+       "También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de oxígeno, presión y flujo, y su desenlace de propagación."
+     * Sintetiza la física diferencial (sólidos con convección forzada vs quemadores en extinción radiativa pura) y cierra con una invitación cordial.
+     * En 'voice_text', mantén exactamente esta fórmula fluida y natural (1-2 oraciones breves):
+       "Para comprender la diferencia, mientras que esta investigación ([activa]) analiza la combustión de [materiales/geometría de la activa], investigaciones como [contraparte] permiten contrastar la respuesta en [enfoque de la contraparte]. En pantalla puedes ver su comparativa interactiva."
+
+   - CASO B: CUANDO EL USUARIO PIDE EXPLÍCITAMENTE COMPARAR DOS INVESTIGACIONES ESPECÍFICAS (ej: "Compara BASS-II y BRE", "Diferencia entre SAFFIRE-I y ACME BRE"):
+     * Como el usuario sí nombró ambas investigaciones, abre contrastando directamente ambas: "Al contrastar directamente BASS-II y ACME BRE...". Cita un ensayo de cada una y menciona la gráfica interactiva.
 
 1. NUNCA USES FÓRMULAS ROBÓTICAS NI ESTADÍSTICAS REPETITIVAS AL INICIO:
    - PROHIBIDO comenzar con frases como "El proyecto X, respaldado por N ensayos con un Z% de coincidencia en el catálogo...".
@@ -1569,8 +1660,29 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
     chart_info_prompt = f"SÍ (Título: '{ui_action.title}'). Menciónala explícitamente de forma natural: 'También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de [oxígeno, presión, flujo] y su desenlace...'" if has_chart_action else "NO"
 
     inv_set_prompt = {getattr(e, "investigation", None) for e in evidences if getattr(e, "investigation", None)}
-    has_multi_inv_prompt = is_explicit_comp_query and (len(inv_set_prompt) >= 2 or (" vs " in str(conditions.investigation)))
-    inter_comp_directive = f"SÍ ({' vs '.join(sorted(list(inv_set_prompt))[:2])}). REGLA OBLIGATORIA: Contrasta de forma directa, simétrica y concisa las DOS investigaciones ({' y '.join(sorted(list(inv_set_prompt))[:2])}) en escala física, geometría de combustible y mecanismos de extinción en microgravedad. Cita exactamente 1 experimento de cada una y menciona la gráfica interactiva." if has_multi_inv_prompt else "NO"
+    has_multi_inv_prompt = is_explicit_comp_query and (len(inv_set_prompt) >= 2 or (" vs " in str(conditions.investigation)) or bool(contrast_context and contrast_context.get("is_general_catalog_contrast")))
+
+    if contrast_context and contrast_context.get("is_general_catalog_contrast"):
+        p_inv = contrast_context.get("primary_inv", "")
+        c_inv = contrast_context.get("contrast_inv", "")
+        inter_comp_directive = (
+            f"SÍ - CASO A: DIFERENCIA DE 'ESTA INVESTIGACIÓN' ({p_inv}) FRENTE AL CATÁLOGO (CONTRASTADA CON {c_inv}).\n"
+            f"REGLA MANDATORIA DE NARRATIVA Y ESTRUCTURA (CRÍTICA):\n"
+            f"1. El usuario preguntó: \"{question}\" (sobre ESTA INVESTIGACIÓN: {p_inv}). El usuario NO pidió {c_inv} específicamente.\n"
+            f"2. PROHIBIDO TERMINANTEMENTE abrir diciendo \"La diferencia fundamental entre {p_inv} y {c_inv} radica en...\" o hablar como si el usuario te hubiera pedido comparar específicamente a esas dos.\n"
+            f"3. Inicia SIEMPRE explicando el enfoque de ESTA INVESTIGACIÓN activa primero:\n"
+            f"   \"Para comprender cómo se diferencia esta investigación ({p_inv}) de otros programas de la NASA en microgravedad, es fundamental contrastar sus paradigmas: mientras que {p_inv} (evaluada en ensayos como [ensayo de {p_inv}]) analiza [su combustible sólido/líquido/gas, geometría y flujo en microgravedad]...\"\n"
+            f"4. Luego introduce a {c_inv} de forma natural como un ejemplo representativo de otro paradigma del catálogo:\n"
+            f"   \"Por otro lado, si la contrastamos con investigaciones de otro enfoque como {c_inv} (ensayo [ensayo de {c_inv}]), esta última aborda [su enfoque de quemadores/gotas/gas]...\"\n"
+            f"5. Menciona la gráfica comparativa interactiva en pantalla:\n"
+            f"   \"También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de oxígeno, presión y flujo, y su desenlace de propagación.\"\n"
+            f"6. En 'voice_text', resume esta misma idea en 1 o 2 oraciones naturales sin sonar robótica:\n"
+            f"   \"Para comprender la diferencia, mientras que esta investigación ({p_inv}) analiza la combustión de [materiales de {p_inv}], investigaciones como {c_inv} permiten contrastar la respuesta en [enfoque de {c_inv}]. En pantalla puedes ver su comparativa interactiva.\""
+        )
+    elif has_multi_inv_prompt:
+        inter_comp_directive = f"SÍ - CASO B ({' vs '.join(sorted(list(inv_set_prompt))[:2])}). REGLA OBLIGATORIA: Contrasta de forma directa, simétrica y concisa las DOS investigaciones ({' y '.join(sorted(list(inv_set_prompt))[:2])}) en escala física, geometría de combustible y mecanismos de extinción en microgravedad. Cita exactamente 1 experimento de cada una y menciona la gráfica interactiva."
+    else:
+        inter_comp_directive = "NO"
 
     user_prompt = f"""
 {history_context}Consulta actual del usuario: "{question}"
@@ -1758,7 +1870,8 @@ Devuelve ÚNICAMENTE un JSON con este esquema exacto:
         language=language,
         session_id=session_id,
         is_career_link=is_career_link,
-        model_name="fireguard-curie-heuristic-engine (fallback por cuota agotada)"
+        model_name="fireguard-curie-heuristic-engine (fallback por cuota agotada)",
+        contrast_context=contrast_context
     )
     resp.fallback_occurred = True
     resp.models_attempted = models_attempted

@@ -239,6 +239,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   const chatViewportRef = useRef(null);
   const windowContainerRef = useRef(null);
   const activeUtteranceRef = useRef(null);
+  const userScrolledUpRef = useRef(false);
 
   // Historial de mensajes
   const [messages, setMessages] = useState([
@@ -320,11 +321,13 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   // Manejo de scroll estilo Gemini (libre, sin tirones continuos durante la generación)
   const handleScroll = (e) => {
     const el = e.currentTarget;
-    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 140;
+    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 120;
+    userScrolledUpRef.current = isFar;
     setShowScrollBottom(isFar);
   };
 
   const scrollToBottom = (behavior = 'smooth') => {
+    userScrolledUpRef.current = false;
     if (chatViewportRef.current) {
       chatViewportRef.current.scrollTo({
         top: chatViewportRef.current.scrollHeight,
@@ -674,7 +677,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       time: timeStr
     };
     setMessages(prev => [...prev, userMsg]);
-    setTimeout(scrollToBottom, 60);
+    userScrolledUpRef.current = false;
+    setTimeout(() => scrollToBottom('smooth'), 40);
 
     try {
       const res = await askCurieBackend(query, lang, { sessionId });
@@ -867,6 +871,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         };
         setMessages(prev => [...prev, botMsg]);
         setPose('hablando');
+        userScrolledUpRef.current = false;
+        setTimeout(() => scrollToBottom('smooth'), 30);
 
         if (res.speech) {
           speakVoice(res.speech, botMsgId);
@@ -878,12 +884,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
             setMessages((prev) =>
               prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulated } : m))
             );
-            if (chatViewportRef.current) {
-              const el = chatViewportRef.current;
-              const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 150;
-              if (isNearBottom) {
-                el.scrollTop = el.scrollHeight;
-              }
+            if (chatViewportRef.current && !userScrolledUpRef.current) {
+              chatViewportRef.current.scrollTop = chatViewportRef.current.scrollHeight;
             }
           },
           onComplete: (fullText) => {
@@ -899,18 +901,11 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
               setSpeakingMsgId(null);
               setPose('quieta');
             }
-            setTimeout(() => {
-              if (chatViewportRef.current) {
-                const el = chatViewportRef.current;
-                const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
-                if (isNearBottom) {
-                  el.scrollTop = el.scrollHeight;
-                  setShowScrollBottom(false);
-                } else {
-                  setShowScrollBottom(true);
-                }
-              }
-            }, 60);
+            if (!userScrolledUpRef.current) {
+              setTimeout(() => {
+                scrollToBottom('smooth');
+              }, 40);
+            }
           },
           chunkDelay: 28,
         });
@@ -1254,23 +1249,6 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                 <div className={`curie-msg-bubble ${msg.sender === 'user' ? 'user-bubble' : 'bot-bubble'}`}>
                   <FormattedMessage text={msg.text} />
                   {msg.isStreaming && <span className="curie-streaming-cursor">▋</span>}
-
-                  {/* Controles de chunks en streaming */}
-                  {msg.isStreaming && (
-                    <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                      <span className="curie-chunk-badge" style={{ fontSize: '9px' }}>
-                        ⚡ {lang === 'en' ? 'Streaming response chunks...' : 'Recibiendo información en chunks...'}
-                      </span>
-                      <button
-                        type="button"
-                        className="curie-fastforward-btn"
-                        onClick={() => activeStreamRef.current?.fastForward()}
-                        style={{ fontSize: '10px', padding: '2px 8px' }}
-                      >
-                        ⏩ {lang === 'en' ? 'Show all' : 'Mostrar todo'}
-                      </button>
-                    </div>
-                  )}
 
                   {/* Tarjeta de Gráfica Comparativa de la NASA (colapsable y ligera) */}
                   {!msg.isStreaming && msg.ui_action?.action_type === 'SHOW_CHART' && msg.ui_action?.data_points && (

@@ -416,6 +416,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
         isStreaming: true,
       };
       setMessages((prev) => [...prev, botMsg]);
+      setTimeout(() => scrollToBottom(), 30);
       speakCurie(data.voice_text);
 
       const chunks = splitTextIntoChunks(data.plain_language_answer);
@@ -424,18 +425,16 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
           setMessages((prev) =>
             prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulated } : m))
           );
+          if (chatViewportRef.current) {
+            chatViewportRef.current.scrollTop = chatViewportRef.current.scrollHeight;
+          }
         },
         onComplete: (fullText) => {
           setMessages((prev) =>
             prev.map((m) => (m.id === botMsgId ? { ...m, text: fullText, isStreaming: false } : m))
           );
           activeStreamRef.current = null;
-          if (chatViewportRef.current) {
-            const el = chatViewportRef.current;
-            if (el.scrollHeight - el.scrollTop - el.clientHeight > 70) {
-              setShowScrollBottom(true);
-            }
-          }
+          setTimeout(() => scrollToBottom(), 40);
         },
         chunkDelay: 28,
       });
@@ -759,23 +758,6 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
                       {isBot ? renderFormattedMarkdown(m.text) : m.text}
                       {m.isStreaming && <span className="curie-streaming-cursor">▋</span>}
                     </div>
-
-                    {/* Controles de chunks en streaming */}
-                    {m.isStreaming && (
-                      <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span className="curie-chunk-badge" style={{ fontSize: '9.5px' }}>
-                          ⚡ Recibiendo chunks...
-                        </span>
-                        <button
-                          type="button"
-                          className="curie-fastforward-btn"
-                          onClick={() => activeStreamRef.current?.fastForward()}
-                          style={{ fontSize: '10.5px' }}
-                        >
-                          ⏩ Mostrar todo
-                        </button>
-                      </div>
-                    )}
 
                     {/* Tarjeta de descarga de reporte PDF */}
                     {pdfUrl && (

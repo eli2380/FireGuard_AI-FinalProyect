@@ -266,6 +266,7 @@ export default function ChatView() {
   const activeStreamRef = useRef(null);
   const processingIntervalRef = useRef(null);
   const chatViewportRef = useRef(null);
+  const userScrolledUpRef = useRef(false);
 
   const [messages, setMessages] = useState([
     {
@@ -334,11 +335,13 @@ export default function ChatView() {
   // Manejo de scroll estilo Gemini (libre, sin forzar scroll continuo en cada chunk)
   const handleScroll = (e) => {
     const el = e.currentTarget;
-    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 140;
+    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 120;
+    userScrolledUpRef.current = isFar;
     setShowScrollBottom(isFar);
   };
 
   const scrollToBottom = (behavior = 'smooth') => {
+    userScrolledUpRef.current = false;
     if (chatViewportRef.current) {
       chatViewportRef.current.scrollTo({
         top: chatViewportRef.current.scrollHeight,
@@ -576,7 +579,8 @@ export default function ChatView() {
       time: timeStr,
     };
     setMessages((prev) => [...prev, userMsg]);
-    setTimeout(scrollToBottom, 60);
+    userScrolledUpRef.current = false;
+    setTimeout(() => scrollToBottom('smooth'), 40);
 
     try {
       const res = await askCurieBackend(query, lang, { sessionId });
@@ -756,6 +760,8 @@ export default function ChatView() {
         };
         setMessages((prev) => [...prev, botMsg]);
         setPose('hablando');
+        userScrolledUpRef.current = false;
+        setTimeout(() => scrollToBottom('smooth'), 30);
 
         if (res.speech) {
           speakVoice(res.speech);
@@ -767,12 +773,8 @@ export default function ChatView() {
             setMessages((prev) =>
               prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulated } : m))
             );
-            if (chatViewportRef.current) {
-              const el = chatViewportRef.current;
-              const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 150;
-              if (isNearBottom) {
-                el.scrollTop = el.scrollHeight;
-              }
+            if (chatViewportRef.current && !userScrolledUpRef.current) {
+              chatViewportRef.current.scrollTop = chatViewportRef.current.scrollHeight;
             }
           },
           onComplete: (fullText) => {
@@ -787,18 +789,11 @@ export default function ChatView() {
               setIsCurieSpeaking(false);
               setPose('quieta');
             }
-            setTimeout(() => {
-              if (chatViewportRef.current) {
-                const el = chatViewportRef.current;
-                const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
-                if (isNearBottom) {
-                  el.scrollTop = el.scrollHeight;
-                  setShowScrollBottom(false);
-                } else {
-                  setShowScrollBottom(true);
-                }
-              }
-            }, 60);
+            if (!userScrolledUpRef.current) {
+              setTimeout(() => {
+                scrollToBottom('smooth');
+              }, 40);
+            }
           },
           chunkDelay: 28,
         });
@@ -1066,22 +1061,6 @@ export default function ChatView() {
 
                 <FormattedMessage text={msg.text} />
                 {msg.isStreaming && <span className="curie-streaming-cursor">▋</span>}
-
-                {/* Controles de chunks en streaming */}
-                {msg.isStreaming && (
-                  <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <span className="curie-chunk-badge">
-                      ⚡ {lang === 'en' ? 'Streaming response chunks...' : 'Recibiendo información en chunks...'}
-                    </span>
-                    <button
-                      type="button"
-                      className="curie-fastforward-btn"
-                      onClick={() => activeStreamRef.current?.fastForward()}
-                    >
-                      ⏩ {lang === 'en' ? 'Show all' : 'Mostrar todo'}
-                    </button>
-                  </div>
-                )}
 
                 {/* Gráfica de Barras Comparativa de la NASA (colapsable y ligera) */}
                 {!msg.isStreaming && msg.ui_action?.action_type === 'SHOW_CHART' && msg.ui_action?.data_points && (

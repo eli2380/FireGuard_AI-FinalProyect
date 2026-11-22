@@ -1615,7 +1615,7 @@ DIRECTRICES DE CONVERSACIÓN NATURAL, FLUIDA Y CIENTÍFICA:
 5. CONSULTAS SOBRE LA TIERRA (1 g):
    - Aclara con naturalidad que el catálogo PSI de la NASA estudia exclusivamente microgravedad en órbita para aislar la física del fuego de la convección gravitacional terrestre.
 
-6. Genera 'voice_text': una versión resumida, fluida y muy natural (1 o 2 oraciones breves), perfecta para locución hablada en voz alta (sin markdown, viñetas ni tablas).
+6. Genera 'voice_text': una locución hablada donde expliques verbalmente la información clave y la física detrás del fenómeno. Debe ser explicativa, didáctica, fluida y natural (un párrafo conversacional de 3 a 5 oraciones). NUNCA leas listas, viñetas ni tablas del chat; tu voz debe explicar qué significa cada cosa, su importancia, comparar o relacionar las variables para que el usuario entienda el porqué de los datos.
 7. Devuelve ÚNICAMENTE un objeto JSON válido con el esquema indicado.
 """
 
@@ -1714,7 +1714,7 @@ Documentos técnicos y reportes oficiales de la NASA vinculados:
 Devuelve ÚNICAMENTE un JSON con este esquema exacto:
 {{
   "plain_language_answer": "Respuesta directa, empática y científicamente fundamentada que combina lo que pide el usuario (su contexto, duda o disciplina) con la evidencia de la base de datos de la NASA (ensayos cuantitativos, condiciones de microgravedad y reportes técnicos citando páginas). NUNCA uses fórmulas robóticas de apertura como 'El proyecto X con Y% de coincidencia'.",
-  "voice_text": "Texto natural y conciso (1-2 oraciones) optimizado para locución por voz / TTS (sin markdown, sin listas, sin presentaciones repetitivas)",
+  "voice_text": "Explicación hablada de Margaret Hamilton: didáctica, fluida, natural y completa (3-5 oraciones explicativas). Explica verbalmente los conceptos clave, su importancia y la física de la combustión sin leer viñetas ni tablas tal cual están en el chat visual.",
   "technical_view": "Explicación física, termodinámica y química rigurosa para ingenieros y científicos",
   "outcome_tendency": "sustained | unstable | extinguished | insufficient_data",
   "claims": [

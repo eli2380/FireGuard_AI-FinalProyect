@@ -1740,9 +1740,15 @@ Devuelve ÚNICAMENTE un JSON con este esquema exacto:
 
     for current_key in keys_list:
         try:
-            client = genai.Client(api_key=current_key)
+            client = genai.Client(api_key=current_key, http_options={"timeout": 6.0})
         except Exception:
-            client = genai.Client(api_key=current_key)
+            try:
+                client = genai.Client(api_key=current_key)
+            except Exception as ce:
+                logger.warning(f"Error inicializando cliente Gemini: {ce}")
+                continue
+
+        is_network_down = False
         for model_name in models_to_try:
             models_attempted.append(model_name)
             try:
@@ -1850,9 +1856,30 @@ Devuelve ÚNICAMENTE un JSON con este esquema exacto:
                     )
 
             except Exception as e:
+                err_str = str(e).lower()
                 logger.warning(f"Error generando con Gemini ({model_name}): {e}. Conmutando al siguiente modelo.")
                 last_error = e
+                # Si el error es de conectividad, resolución DNS o socket timeout,
+                # cortar el bucle inmediatamente para no demorar al usuario con reintentos inútiles
+                if any(net_err in err_str for net_err in [
+                    "getaddrinfo failed",
+                    "nameresolutionerror",
+                    "gaierror",
+                    "connectionerror",
+                    "connecttimeout",
+                    "nodename nor servname",
+                    "connection refused",
+                    "winerror 10061",
+                    "winerror 10060",
+                    "timed out"
+                ]):
+                    logger.info("Detectado corte de red/DNS en Gemini API. Conmutando de inmediato a heurístico.")
+                    is_network_down = True
+                    break
                 continue
+
+        if is_network_down:
+            break
 
     logger.error(f"Se agotaron todos los modelos y claves de Gemini. Error: {last_error}. Conmutando a heurístico de Curie.")
     resp = generate_heuristic_response(

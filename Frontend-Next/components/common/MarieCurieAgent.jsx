@@ -238,6 +238,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   const processingIntervalRef = useRef(null);
   const chatViewportRef = useRef(null);
   const windowContainerRef = useRef(null);
+  const activeUtteranceRef = useRef(null);
 
   // Historial de mensajes
   const [messages, setMessages] = useState([
@@ -345,8 +346,20 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
     };
   }, [isSending]);
 
-  // Limpieza al desmontar
+  // Limpieza al desmontar y precarga de voces TTS nativas
   useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      const onVoices = () => {
+        window.speechSynthesis.getVoices();
+      };
+      window.speechSynthesis.addEventListener('voiceschanged', onVoices);
+      return () => {
+        window.speechSynthesis.removeEventListener('voiceschanged', onVoices);
+        if (activeStreamRef.current) activeStreamRef.current.abort();
+        if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+      };
+    }
     return () => {
       if (activeStreamRef.current) activeStreamRef.current.abort();
       if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
@@ -372,7 +385,47 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
     };
   }, [isOpen, isMaximized]);
 
-  // Síntesis de voz (TTS) fluida, continua y completa de la respuesta con heartbeat anti-corte Chromium
+  // Limpieza y fonética natural para síntesis de voz sin trabas ni lectura de símbolos técnicos
+  const cleanTextForSpeech = (rawText) => {
+    if (!rawText) return '';
+    return rawText
+      // 1. Eliminar fórmulas display multilínea $$...$$
+      .replace(/\$\$[\s\S]*?\$\$/g, '')
+      // 2. Eliminar fórmulas en línea $...$
+      .replace(/\$[^$]*?\$/g, '')
+      // 3. Enlaces Markdown [texto](url) -> texto
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/https?:\/\/\S+/g, '')
+      // 4. Filas divisorias de tablas Markdown
+      .replace(/\|[\s-:]+\|/g, ' ')
+      .replace(/\|/g, ', ')
+      // 5. Viñetas Markdown
+      .replace(/^[ \t]*[•\-\*][ \t]*/gm, '')
+      // 6. Fórmulas químicas y variables a palabras naturales
+      .replace(/\bO[₂2]\b/g, 'oxígeno')
+      .replace(/\bCO[₂2]\b/g, 'dióxido de carbono')
+      .replace(/\bC[₂2]H[₄4]\b/g, 'etileno')
+      .replace(/\bC[₂2]H[₆6]\b/g, 'etano')
+      .replace(/\bC[₄4]H[₁1][₀0]\b/g, 'butano')
+      .replace(/\bCH[₄4]\b/g, 'metano')
+      // 7. Unidades físicas a nombres pronunciables
+      .replace(/\bkPa\b/gi, ' kilopascales')
+      .replace(/\batm\b/gi, ' atmósferas')
+      .replace(/\bcm\/s\b/gi, ' centímetros por segundo')
+      .replace(/\bm\/s\b/gi, ' metros por segundo')
+      .replace(/%/g, ' por ciento')
+      .replace(/→|->/g, ' produce ')
+      .replace(/≈/g, ' aproximadamente ')
+      // 8. Emojis Unicode
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '')
+      // 9. Markdown decorativo (*, _, #, `, ~, >)
+      .replace(/[*_#`~>]/g, ' ')
+      // 10. Espacios múltiples
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
+
+  // Síntesis de voz (TTS) fluida, natural, clara y sin trabas
   const speakVoice = (text, msgId = null) => {
     if (isVoiceMuted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
@@ -382,21 +435,20 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       }
       if (!text) return;
 
-      // Limpiar markdown, fórmulas latex ($...$), URLs y caracteres de formato para locución fluida
-      const clean = text
-        .replace(/\$[^$]*\$/g, '')
-        .replace(/https?:\/\/\S+/g, '')
-        .replace(/[*_#`\[\]|~>]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-
+      const clean = cleanTextForSpeech(text);
       if (!clean) return;
 
       const voices = window.speechSynthesis.getVoices();
-      const matchVoice = voices.find(v =>
-        v.lang.startsWith(lang === 'en' ? 'en' : 'es') &&
-        (v.name.includes('Sabina') || v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Elena') || v.name.includes('Raul'))
-      );
+      const targetLang = lang === 'en' ? 'en' : 'es';
+      const langVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(targetLang));
+
+      // Seleccionar voz en español garantizada para pronunciación natural y clara
+      const matchVoice =
+        langVoices.find(v => /natural|online|neural/i.test(v.name)) ||
+        langVoices.find(v => /sabina|helena|elena|laura|paulina|monica|raul|jorge|dalia|hilda/i.test(v.name)) ||
+        langVoices.find(v => /google/i.test(v.name)) ||
+        langVoices[0] ||
+        null;
 
       setIsCurieSpeaking(true);
       setSpeakingMsgId(msgId);
@@ -404,29 +456,27 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
 
       // Reproducción continua y completa de toda la respuesta sin acortar
       const utter = new SpeechSynthesisUtterance(clean);
-      utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
-      utter.rate = 1.05;
-      if (matchVoice) utter.voice = matchVoice;
+      if (matchVoice) {
+        utter.voice = matchVoice;
+        utter.lang = matchVoice.lang;
+      } else {
+        utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
+      }
+      utter.rate = 1.0;
+      utter.pitch = 1.05;
 
-      // Keepalive heartbeat para evitar el bug de corte de 15s de Chromium en Windows
-      let keepAliveTimer = setInterval(() => {
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking) {
-          window.speechSynthesis.pause();
-          window.speechSynthesis.resume();
-        } else {
-          clearInterval(keepAliveTimer);
-        }
-      }, 5000);
+      // Mantener referencia activa en memoria para evitar cortes sin necesidad de pausar el audio
+      activeUtteranceRef.current = utter;
 
       utter.onend = () => {
-        clearInterval(keepAliveTimer);
+        activeUtteranceRef.current = null;
         setIsCurieSpeaking(false);
         setSpeakingMsgId(null);
         setPose('quieta');
       };
 
       utter.onerror = () => {
-        clearInterval(keepAliveTimer);
+        activeUtteranceRef.current = null;
         setIsCurieSpeaking(false);
         setSpeakingMsgId(null);
         setPose('quieta');
@@ -436,6 +486,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       window.speechSynthesis.resume();
     } catch (e) {
       console.warn('Error en TTS:', e);
+      activeUtteranceRef.current = null;
       setIsCurieSpeaking(false);
       setSpeakingMsgId(null);
     }

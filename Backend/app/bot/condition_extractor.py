@@ -1284,31 +1284,48 @@ def detect_inter_investigation_comparison(text: str) -> tuple[bool, list[str], s
 
 def is_anaphoric_experiment_chart_request(text: str) -> bool:
     """
-    Detecta si el usuario pide una gráfica comparativa o visualización
+    Detecta si el usuario pide una comparativa, gráfica comparativa o visualización
     específicamente de los experimentos o ensayos actualmente mostrados en pantalla / contexto previo.
     Ejemplos:
+      - "Compara los experimentos."
+      - "Compara los experimentos"
+      - "Compara los ensayos"
+      - "Compara los 3 experimentos"
+      - "Compáralos"
+      - "Compara estos"
       - "Una gráfica comparativa de los experimentos."
       - "Haz una gráfica comparativa de los experimentos"
       - "Gráfica comparativa de los ensayos."
       - "Gráfica de estos experimentos."
       - "Compara estos experimentos en una gráfica."
       - "Muéstrame una gráfica de ellos."
+      - "Diferencias entre los experimentos"
     """
     if not text:
         return False
     t = normalize_speech_query(text).lower()
-    has_chart_or_comp = bool(re.search(r"\b(grafica|gráfica|grafico|gráfico|chart|plot|diagrama|visualiza|curva|comparativa|comparar)\b", t))
+
+    # Excluir si pide comparar entre investigaciones completas (ej. 'entre esta investigación y otra')
+    if re.search(r"\b(?:entre\s+(?:esta|dos)\s+investigaci|con\s+otra\s+investigaci|frente\s+a\s+otra\s+investigaci|otra\s+investigaci[oó]n|investigaciones\b.*?\b(?:otra|distinta|diferente))\b", t):
+        return False
+
+    has_chart_or_comp = bool(re.search(
+        r"\b(grafica|gráfica|grafico|gráfico|chart|plot|diagrama|visualiza|visualizar|curva|comparativa|comparaci[oó]n|comparar?|compara|comp[aá]ralos?|contrasta|contrastar|diferencia[s]?)\b",
+        t
+    ))
     if not has_chart_or_comp:
         return False
 
-    # Excluir si pide comparar entre investigaciones completas (ej. 'entre esta investigación y otra')
-    if re.search(r"\b(?:entre\s+(?:esta|dos)\s+investigaci|con\s+otra\s+investigaci|frente\s+a\s+otra\s+investigaci|otra\s+investigaci[oó]n|investigaciones)\b", t):
-        return False
-
     return bool(
-        re.search(r"\b(?:de|entre)\s+(?:los|estos|dichos|esos)?\s*(?:experimentos|ensayos|pruebas|corridas|datos)\b", t) or
-        re.search(r"\b(?:de\s+)?(?:ellos|ellas|estos|los\s+mismos|los\s+anteriores)\b", t) or
-        re.search(r"\b(?:gr[aá]fica\s+comparativa|comparativa\s+en\s+gr[aá]fica)\s+de\s+(?:los|estos|dichos)?\s*(?:experimentos|ensayos|pruebas)\b", t)
+        # "compara los experimentos", "comparar ensayos", "compara estas pruebas", "compara los 3 experimentos", "compara los resultados"
+        re.search(r"\b(?:compara[r]?|comp[aá]ralos?|contrasta[r]?|diferencia[s]?|grafica|gr[aá]fica)\b.*?\b(?:los|las|estos|estas|dichos|dichas|esos|esas|\d+)?\s*(?:experimentos?|ensayos?|pruebas?|corridas?|casos?|resultados?)\b", t) or
+        # "compara estos", "compáralos", "contrasta estos"
+        re.search(r"\b(?:compara[r]?|comp[aá]ralos?|contrasta[r]?)\s+(?:estos|estas|aquellos|aquellas|ambos|los\s+dos|los\s+tres)\b", t) or
+        # "de los experimentos", "entre los ensayos", "de ellos", "entre ellos", "entre estos"
+        re.search(r"\b(?:de|entre)\s+(?:los|las|estos|estas|dichos|dichas|esos|esas)?\s*(?:experimentos?|ensayos?|pruebas?|corridas?|datos|resultados?)\b", t) or
+        re.search(r"\b(?:de|entre)\s+(?:ellos|ellas|estos|estas|los\s+mismos|las\s+mismas|los\s+anteriores)\b", t) or
+        re.search(r"\b(?:gr[aá]fica\s+comparativa|comparativa\s+en\s+gr[aá]fica|comparativa\s+interactiva)\b", t) or
+        re.search(r"^(?:compara|comparar|comp[aá]ralos|contrasta|contrastar|comparativa)(?:\s+(?:por\s+favor|ahora))?[\.\?!]?$", t)
     )
 
 

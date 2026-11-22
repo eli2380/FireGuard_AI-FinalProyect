@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import { useI18n } from '@/context/I18nContext';
 
-export default function CurieCollapsibleChart({ uiAction }) {
-  const [isExpanded, setIsExpanded] = useState(false);
+export default function CurieCollapsibleChart({ uiAction, defaultExpanded = true }) {
+  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
   const { t } = useI18n();
 
   if (!uiAction || !uiAction.data_points || uiAction.data_points.length === 0) {
@@ -41,8 +41,9 @@ export default function CurieCollapsibleChart({ uiAction }) {
         <div className="curie-chart-body-expanded curie-natural-enter">
           <div className="curie-chart-bars-list">
             {dataPoints.map((dp, idx) => {
-              const isExt = dp.category?.toLowerCase().includes('extinguish');
-              const isSust = dp.category?.toLowerCase().includes('sustain');
+              const catLower = (dp.category || '').toLowerCase();
+              const isExt = catLower.includes('extinguish') || catLower.includes('extinci') || catLower.includes('autoext') || catLower.includes('quench');
+              const isSust = catLower.includes('sustain') || catLower.includes('sostenid') || catLower.includes('estable');
               const barColor = isExt ? '#ef4444' : isSust ? '#22c55e' : '#00e5ff';
               const widthPct = Math.min(Math.max((dp.value / 40) * 100, 18), 100);
               const outcomeLabel = isExt ? t('Autoextinción') : isSust ? t('Combustión Sostenida') : t(dp.category);

@@ -2928,14 +2928,40 @@ def ask_fireguard_assistant(
         return resp
 
     # Manejo A.-2.5: Gráfica Comparativa Anafórica de los Experimentos en Contexto
-    # (ej. "Una gráfica comparativa de los experimentos.", "Haz una gráfica de estos experimentos", "gráfica comparativa de los ensayos")
+    # (ej. "Compara los experimentos.", "Compara los ensayos", "Haz una gráfica de estos experimentos", "gráfica comparativa de los ensayos")
     if intents.get("is_anaphoric_experiment_chart_request"):
         prev_evs = session.get("last_shown_experiments")
+        if not prev_evs and session.get("last_search_response"):
+            prev_evs = getattr(session.get("last_search_response"), "evidence_used", None)
         if not prev_evs and session.get("last_response"):
             lr = session.get("last_response")
             prev_evs = getattr(lr, "evidence_used", None)
+        if not prev_evs and session.get("conversation_experiments"):
+            prev_evs = session.get("conversation_experiments")
+        if not prev_evs and session.get("previous_experiment_set"):
+            prev_evs = session.get("previous_experiment_set")
+        if not prev_evs:
+            cond_to_use = session.get("last_conditions") or conditions
+            prev_evs, _, _, _, _, _, _ = retrieve_relevant_evidences(
+                conditions=cond_to_use,
+                question=request.question,
+                db=db,
+                max_count=3
+            )
 
-        if prev_evs and len(prev_evs) >= 2:
+        if prev_evs:
+            if len(prev_evs) == 1:
+                # Enriquecer con al menos otro ensayo de la misma investigación o catálogo maestro
+                master_evs = get_fallback_master_evidences()
+                first_inv = getattr(prev_evs[0], "investigation", "")
+                additional = [
+                    e for e in master_evs
+                    if getattr(e, "investigation", "") == first_inv and getattr(e, "experiment_name", "") != getattr(prev_evs[0], "experiment_name", "")
+                ]
+                if not additional:
+                    additional = [e for e in master_evs if getattr(e, "experiment_name", "") != getattr(prev_evs[0], "experiment_name", "")]
+                prev_evs = list(prev_evs) + additional[:2]
+
             data_points: list[ChartDataPoint] = []
             inv_set = set()
             for raw_e in prev_evs:
@@ -2961,12 +2987,13 @@ def ask_fireguard_assistant(
                 )
 
             inv_list = sorted(list(inv_set))
+            inv_str = ", ".join(inv_list) if inv_list else "NASA PSI"
             if len(inv_list) >= 2:
                 chart_title = f"Comparativa de Ensayos: {' vs '.join(inv_list[:3])}"
-                chart_desc = f"Contraste de % O₂, presión y desenlaces entre los experimentos de {', '.join(inv_list)} analizados en pantalla."
+                chart_desc = f"Contraste de % O₂, presión y desenlaces entre los experimentos de {inv_str} analizados en pantalla."
             else:
-                chart_title = f"Comparativa de Ensayos: {inv_list[0] if inv_list else 'NASA PSI'}"
-                chart_desc = f"Contraste de parámetros experimentales (% O₂ y presión) para los ensayos de {inv_list[0] if inv_list else 'la investigación activa'}."
+                chart_title = f"Comparativa de Ensayos: {inv_str}"
+                chart_desc = f"Contraste de parámetros experimentales (% O₂ y presión) para los ensayos de {inv_str}."
 
             chart_action = UIAction(
                 action_type="SHOW_CHART",
@@ -2995,26 +3022,92 @@ def ask_fireguard_assistant(
 
             if language == "es":
                 exp_summaries = []
+                all_extinguished = True
+                all_sustained = True
                 for dp in data_points:
-                    exp_summaries.append(f"* **{dp.label}**: {dp.value}% O₂, {dp.secondary_value} kPa $\\rightarrow$ *{dp.category}* ({dp.notes})")
+                    cat_l = str(dp.category).lower()
+                    if any(w in cat_l for w in ["exting", "autoext", "quench"]):
+                        all_sustained = False
+                        badge_str = "Autoextinción por Radiación"
+                    else:
+                        all_extinguished = False
+                        badge_str = "Combustión Sostenida"
+                    exp_summaries.append(f"• **{dp.label}**: {dp.value}% O₂, {dp.secondary_value} kPa $\\rightarrow$ **{badge_str}** ({dp.notes})")
+
+                if all_extinguished:
+                    phys_explanation = (
+                        "Al analizar conjuntamente estos ensayos en microgravedad, se observa un comportamiento uniforme de **autoextinción por asfixia radiativa**. "
+                        "En condiciones orbitales ($Gr \\ll 1$), la ausencia de flotabilidad térmica elimina la convección natural. "
+                        "Bajo concentraciones reducidas de comburente (como este rango cercano al 10%–12% de O₂), la tasa exotérmica de liberación de calor "
+                        "es superada por las pérdidas de energía por radiación hacia el entorno frío, provocando que la llama se apague espontáneamente "
+                        "al no poder mantener la temperatura crítica de reacción."
+                    )
+                    voice_summary = (
+                        f"He generado la gráfica comparativa interactiva de los ensayos de {inv_str}. "
+                        "Al contrastar estos experimentos en microgravedad, comprobamos que con concentraciones reducidas de oxígeno de diez a doce por ciento "
+                        "y presiones cercanas a ciento dos kilopascales, las llamas experimentan autoextinción por asfixia radiativa. "
+                        "Sin convección natural que aporte comburente fresco, las pérdidas térmicas por radiación superan el calor de la combustión."
+                    )
+                elif all_sustained:
+                    phys_explanation = (
+                        "Al contrastar estos experimentos, observamos que las condiciones ambientales permiten una **combustión sostenida**. "
+                        "Los niveles de oxígeno y las presiones registradas mantienen la reacción exotérmica dentro del régimen de estabilidad cuasi-estacionario, "
+                        "compensando las pérdidas térmicas incluso en ausencia de flotabilidad convectiva."
+                    )
+                    voice_summary = (
+                        f"He desplegado la gráfica comparativa de los ensayos de {inv_str}. "
+                        "Al contrastar estos experimentos, observamos que las concentraciones de oxígeno y condiciones ambientales "
+                        "permiten que la combustión se mantenga estable en microgravedad."
+                    )
+                else:
+                    phys_explanation = (
+                        "El contraste entre estos ensayos ilustra claramente el **límite crítico de extinción frente a combustión sostenida**. "
+                        "Las variaciones en la concentración de oxígeno (% O₂) y la presión determinan el balance exacto entre la cinética química "
+                        "y la disipación térmica por radiación en microgravedad."
+                    )
+                    voice_summary = (
+                        f"He generado la gráfica comparativa interactiva de los ensayos de {inv_str}, "
+                        "contrastando el régimen de extinción radiativa frente a combustión sostenida según sus niveles de oxígeno y presión."
+                    )
+
                 plain_answer = (
-                    f"### 📊 Comparativa Interactiva de los Ensayos en Pantalla\n\n"
-                    f"He generado la gráfica comparativa interactiva solicitada aquí arriba para contrastar los parámetros físicos y desenlaces de los experimentos que estábamos analizando:\n\n"
+                    f"### 📊 Comparativa Interactiva de Ensayos ({inv_str})\n\n"
+                    f"He generado la gráfica comparativa interactiva arriba para que puedas contrastar los parámetros físicos, niveles de oxidante y desenlaces de los experimentos en contexto:\n\n"
                     + "\n".join(exp_summaries) + "\n\n"
-                    f"En microgravedad, contrastar estos ensayos permite observar cómo variables como la geometría del combustible (gotas esféricas vs láminas sólidas) y la concentración de comburente modulan la supervivencia de la llama o fuerzan la extinción radiativa. ¿Deseas simular alguno de estos ensayos en 3D o profundizar en su cinética química?"
+                    f"#### 🔬 Análisis Físico-Químico Comparativo\n"
+                    f"{phys_explanation}\n\n"
+                    f"*(Reporte de Referencia: NASA PSI Technical Documentation · Ensayos analizados: {len(prev_evs)})*\n\n"
+                    f"¿Deseas que simulemos en 3D alguno de estos ensayos o tienes alguna consulta sobre la cinética química de sus reactivos?"
                 )
-                voice_text = "He desplegado la gráfica comparativa interactiva de los experimentos en pantalla, contrastando sus niveles de oxígeno, presiones y desenlaces."
+                voice_text = voice_summary
             else:
                 exp_summaries = []
+                all_extinguished = True
                 for dp in data_points:
-                    exp_summaries.append(f"* **{dp.label}**: {dp.value}% O₂, {dp.secondary_value} kPa $\\rightarrow$ *{dp.category}* ({dp.notes})")
-                plain_answer = (
-                    f"### 📊 Interactive Comparison of Trials on Screen\n\n"
-                    f"I have generated the interactive comparison chart above contrasting the physical conditions and flame outcomes of the experiments we were reviewing:\n\n"
-                    + "\n".join(exp_summaries) + "\n\n"
-                    f"Would you like us to run a 3D simulation for any of these trials or explore their specific extinction kinetics?"
+                    cat_l = str(dp.category).lower()
+                    if any(w in cat_l for w in ["exting", "autoext", "quench"]):
+                        badge_str = "Radiative Auto-extinction"
+                    else:
+                        all_extinguished = False
+                        badge_str = "Sustained Combustion"
+                    exp_summaries.append(f"• **{dp.label}**: {dp.value}% O₂, {dp.secondary_value} kPa $\\rightarrow$ **{badge_str}** ({dp.notes})")
+
+                inv_str = ", ".join(inv_list) if inv_list else "NASA PSI"
+                phys_explanation = (
+                    "Comparing these microgravity trials illustrates how radiative heat loss outpaces chemical heat release "
+                    "in low-oxygen environments (~10-12% O₂). Without buoyant convection (Gr ≪ 1), heat dissipation causes flame quenching."
+                    if all_extinguished else
+                    "Comparing these trials highlights the critical threshold between sustained burning and radiative extinction in microgravity."
                 )
-                voice_text = "I have displayed the interactive comparison chart for the trials on screen."
+                plain_answer = (
+                    f"### 📊 Interactive Trial Comparison ({inv_str})\n\n"
+                    f"I have displayed the interactive comparison chart above contrasting the experimental parameters and flame outcomes:\n\n"
+                    + "\n".join(exp_summaries) + "\n\n"
+                    f"#### 🔬 Comparative Combustion Physics\n"
+                    f"{phys_explanation}\n\n"
+                    f"Would you like us to run a 3D simulation for any of these trials or explore their reaction kinetics further?"
+                )
+                voice_text = f"I have displayed the interactive comparison chart for the trials from {inv_str}, contrasting their oxygen concentrations, pressures, and flame outcomes."
 
             resp = AssistantAskResponse(
                 session_id=session_id,

@@ -2408,16 +2408,16 @@ main.view, #home, #lib, #sim, #ana, #data, #set {
    ========================================================================== */
 .curie-scroll-bottom-container {
   position: sticky;
-  bottom: 12px;
+  bottom: 8px;
   left: 0;
   right: 0;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 8px;
+  margin-top: -38px;
   margin-bottom: 4px;
-  z-index: 35;
+  z-index: 45;
   animation: curieNaturalSlideUp 0.25s ease-out both;
   pointer-events: none;
 }

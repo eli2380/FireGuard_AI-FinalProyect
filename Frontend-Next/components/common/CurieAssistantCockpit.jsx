@@ -848,7 +848,7 @@ export default function CurieAssistantCockpit({ isModal = false, onClose = null 
                 <button
                   type="button"
                   className="curie-scroll-bottom-btn"
-                  onClick={scrollToBottom}
+                  onClick={() => scrollToBottom()}
                   title="Ir hasta el final del chat"
                 >
                   <span className="scroll-btn-arrow">↓</span>

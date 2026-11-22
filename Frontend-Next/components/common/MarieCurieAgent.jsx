@@ -326,15 +326,28 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
     setShowScrollBottom(isFar);
   };
 
-  const scrollToBottom = (behavior = 'smooth') => {
+  const scrollToBottom = (behaviorArg = 'smooth') => {
+    const validBehaviors = ['smooth', 'auto', 'instant'];
+    const behavior = typeof behaviorArg === 'string' && validBehaviors.includes(behaviorArg)
+      ? behaviorArg
+      : 'smooth';
+
     userScrolledUpRef.current = false;
     if (chatViewportRef.current) {
-      chatViewportRef.current.scrollTo({
-        top: chatViewportRef.current.scrollHeight,
-        behavior: behavior,
-      });
+      try {
+        chatViewportRef.current.scrollTo({
+          top: chatViewportRef.current.scrollHeight,
+          behavior: behavior,
+        });
+      } catch {
+        chatViewportRef.current.scrollTop = chatViewportRef.current.scrollHeight;
+      }
     } else if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: behavior });
+      try {
+        messagesEndRef.current.scrollIntoView({ behavior: behavior });
+      } catch {
+        // Fallback silencioso
+      }
     }
     setShowScrollBottom(false);
   };
@@ -1412,7 +1425,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                 <button
                   type="button"
                   className="curie-scroll-bottom-btn"
-                  onClick={scrollToBottom}
+                  onClick={() => scrollToBottom('smooth')}
                   title="Ir hasta el final del chat"
                 >
                   <span className="scroll-btn-arrow">↓</span>

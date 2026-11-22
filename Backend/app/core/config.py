@@ -20,11 +20,9 @@ class Settings(BaseSettings):
     GEMINI_API_KEYS: list[str] = []
     # Lista priorizada de modelos para fallback cuando se agotan tokens o cuota
     GEMINI_MODELS: list[str] = [
-        "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite",
-        "gemini-3.8-flash",
-        "gemini-flash-lite-latest",
-        "gemma-4-26b-a4b-it",
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+        "gemini-1.5-flash",
     ]
 
     # Modelo para Gemini Live API (interacción en tiempo real por WebSocket)

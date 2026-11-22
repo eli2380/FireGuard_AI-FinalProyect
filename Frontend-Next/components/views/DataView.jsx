@@ -226,18 +226,19 @@ export default function DataView() {
     setMounted(true);
   }, []);
 
-  const stats = computeStats();
+  // Memoizar cómputos pesados de 1,219 ensayos para renderizado y navegación instantánea
+  const stats = useMemo(() => computeStats(), []);
 
-  const tabs = [
+  const tabs = useMemo(() => [
     t('📊 Gráficos Científicos Reales (21 Figuras)'),
     t('📈 Métricas Maestras (1,219 Ensayos)'),
     t('🗺️ Mapa de Vacíos de Datos'),
     t('⚖️ Correlaciones Físicas'),
-  ];
+  ], [t]);
 
-  // Correlation heatmap matrix data
-  const cor = correlations();
-  const matrix = cor.matrix;
+  // Correlation heatmap matrix data memoizada
+  const cor = useMemo(() => correlations(), []);
+  const matrix = useMemo(() => cor.matrix, [cor]);
   const rowLabels = [
     t('Oxígeno (% O₂)'),
     t('Presión (atm)'),

@@ -334,12 +334,19 @@ export default function ChatView() {
   // Manejo de scroll estilo Gemini (libre, sin forzar scroll continuo en cada chunk)
   const handleScroll = (e) => {
     const el = e.currentTarget;
-    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 80;
+    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 140;
     setShowScrollBottom(isFar);
   };
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  const scrollToBottom = (behavior = 'smooth') => {
+    if (chatViewportRef.current) {
+      chatViewportRef.current.scrollTo({
+        top: chatViewportRef.current.scrollHeight,
+        behavior: behavior,
+      });
+    } else if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: behavior });
+    }
     setShowScrollBottom(false);
   };
 
@@ -760,6 +767,13 @@ export default function ChatView() {
             setMessages((prev) =>
               prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulated } : m))
             );
+            if (chatViewportRef.current) {
+              const el = chatViewportRef.current;
+              const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 150;
+              if (isNearBottom) {
+                el.scrollTop = el.scrollHeight;
+              }
+            }
           },
           onComplete: (fullText) => {
             setMessages((prev) =>
@@ -773,12 +787,18 @@ export default function ChatView() {
               setIsCurieSpeaking(false);
               setPose('quieta');
             }
-            if (chatViewportRef.current) {
-              const el = chatViewportRef.current;
-              if (el.scrollHeight - el.scrollTop - el.clientHeight > 70) {
-                setShowScrollBottom(true);
+            setTimeout(() => {
+              if (chatViewportRef.current) {
+                const el = chatViewportRef.current;
+                const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+                if (isNearBottom) {
+                  el.scrollTop = el.scrollHeight;
+                  setShowScrollBottom(false);
+                } else {
+                  setShowScrollBottom(true);
+                }
               }
-            }
+            }, 60);
           },
           chunkDelay: 28,
         });

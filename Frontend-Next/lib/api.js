@@ -523,7 +523,7 @@ export async function askCurieBackend(message, lang = 'es', options = {}) {
     return {
       ...d,
       text,
-      speech: d.voice_text || d.plain_language_answer,
+      speech: d.plain_language_answer || d.voice_text || text,
       pose: d.sufficiency_status === 'NO_DATA' ? 'pensando' : 'explicando',
       lang,
       action,

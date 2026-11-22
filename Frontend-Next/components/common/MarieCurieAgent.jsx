@@ -372,7 +372,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
     };
   }, [isOpen, isMaximized]);
 
-  // Síntesis de voz (TTS) inmediata, fluida y sin bloqueos en Chromium
+  // Síntesis de voz (TTS) fluida, continua y completa de la respuesta con heartbeat anti-corte Chromium
   const speakVoice = (text, msgId = null) => {
     if (isVoiceMuted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
@@ -382,29 +382,15 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       }
       if (!text) return;
 
-      // Limpiar markdown, fórmulas latex ($...$), URLs, viñetas, tablas y emojis
-      let clean = text
+      // Limpiar markdown, fórmulas latex ($...$), URLs y caracteres de formato para locución fluida
+      const clean = text
         .replace(/\$[^$]*\$/g, '')
         .replace(/https?:\/\/\S+/g, '')
         .replace(/[*_#`\[\]|~>]/g, ' ')
-        .replace(/[\u{1F300}-\u{1FAFF}]/gu, '')
         .replace(/\s+/g, ' ')
         .trim();
 
       if (!clean) return;
-
-      // Extraer únicamente las primeras 1-2 oraciones naturales (< 220 caracteres)
-      // para una síntesis instantánea (< 30ms) sin buffering de 60s en Chromium
-      let speechText = clean;
-      const sentences = clean.match(/[^.!?]+[.!?]+/g);
-      if (sentences && sentences.length > 0) {
-        speechText = sentences[0].trim();
-        if (sentences.length > 1 && (speechText.length + sentences[1].trim().length) < 220) {
-          speechText += ' ' + sentences[1].trim();
-        }
-      } else if (speechText.length > 220) {
-        speechText = speechText.slice(0, 220).replace(/\s+\S*$/, '') + '.';
-      }
 
       const voices = window.speechSynthesis.getVoices();
       const matchVoice = voices.find(v =>
@@ -416,25 +402,21 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       setSpeakingMsgId(msgId);
       setPose('explicando');
 
-      // Reproducción instantánea de la locución natural
-      const utter = new SpeechSynthesisUtterance(speechText);
+      // Reproducción continua y completa de toda la respuesta sin acortar
+      const utter = new SpeechSynthesisUtterance(clean);
       utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
       utter.rate = 1.05;
       if (matchVoice) utter.voice = matchVoice;
 
+      // Keepalive heartbeat para evitar el bug de corte de 15s de Chromium en Windows
       let keepAliveTimer = setInterval(() => {
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-          if (window.speechSynthesis.speaking) {
-            if (window.speechSynthesis.paused) {
-              window.speechSynthesis.resume();
-            }
-          } else {
-            clearInterval(keepAliveTimer);
-          }
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking) {
+          window.speechSynthesis.pause();
+          window.speechSynthesis.resume();
         } else {
           clearInterval(keepAliveTimer);
         }
-      }, 2000);
+      }, 5000);
 
       utter.onend = () => {
         clearInterval(keepAliveTimer);

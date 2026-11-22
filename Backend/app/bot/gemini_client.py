@@ -1740,13 +1740,10 @@ Devuelve ÚNICAMENTE un JSON con este esquema exacto:
 
     for current_key in keys_list:
         try:
-            client = genai.Client(api_key=current_key, http_options={"timeout": 6.0})
-        except Exception:
-            try:
-                client = genai.Client(api_key=current_key)
-            except Exception as ce:
-                logger.warning(f"Error inicializando cliente Gemini: {ce}")
-                continue
+            client = genai.Client(api_key=current_key)
+        except Exception as ce:
+            logger.warning(f"Error inicializando cliente Gemini: {ce}")
+            continue
 
         is_network_down = False
         for model_name in models_to_try:

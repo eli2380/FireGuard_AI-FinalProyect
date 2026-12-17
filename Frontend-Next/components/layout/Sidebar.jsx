@@ -1,10 +1,12 @@
 'use client';
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
 import { useNavigation } from '@/context/NavigationContext';
 import { useI18n } from '@/context/I18nContext';
 
 export default function Sidebar() {
+  const router = useRouter();
   const { activeView, go } = useNavigation();
   const { t } = useI18n();
 
@@ -21,7 +23,7 @@ export default function Sidebar() {
 
   return (
     <aside className="sb">
-      <div className="sl" onClick={() => go('home')} style={{ cursor: 'pointer' }}>
+      <div className="sl" onClick={() => go('home')} onMouseEnter={() => router?.prefetch?.('/')} style={{ cursor: 'pointer' }}>
         <img src="/assets/nasa-logo.png" alt="NASA" />
       </div>
 
@@ -31,6 +33,7 @@ export default function Sidebar() {
           data-v="home"
           className={currentMenu === 'home' ? 'on' : ''}
           onClick={() => go('home')}
+          onMouseEnter={() => router?.prefetch?.('/')}
           title={t('24 Investigaciones Rankeadas de la NASA')}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -45,6 +48,7 @@ export default function Sidebar() {
           data-v="data"
           className={currentMenu === 'data' ? 'on' : ''}
           onClick={() => go('data')}
+          onMouseEnter={() => router?.prefetch?.('/data')}
           title={t('Inteligencia de Datos y Reportes Reales')}
         >
           <svg viewBox="0 0 24 24">
@@ -61,6 +65,7 @@ export default function Sidebar() {
           data-v="set"
           className={currentMenu === 'set' || currentMenu === 'sim3d' ? 'on' : ''}
           onClick={() => go('set')}
+          onMouseEnter={() => router?.prefetch?.('/configuracion')}
           title={t('Simulador de Llama 3D (Tierra, Espacio, Luna, Marte)')}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

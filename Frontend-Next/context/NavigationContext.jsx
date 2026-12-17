@@ -98,6 +98,18 @@ export function NavigationProvider({ children }) {
     window.scrollTo(0, 0);
   }, [pathname]);
 
+  // Precarga anticipada de rutas principales para navegación instantánea
+  useEffect(() => {
+    try {
+      router.prefetch('/');
+      router.prefetch('/data');
+      router.prefetch('/configuracion');
+      router.prefetch('/sim3d');
+    } catch (e) {
+      // prefetch fallback
+    }
+  }, [router]);
+
   const go = (viewId) => {
     if (viewId === 'lib' || viewId === 'exp' || viewId === 'experimentos') {
       setActiveView('home');

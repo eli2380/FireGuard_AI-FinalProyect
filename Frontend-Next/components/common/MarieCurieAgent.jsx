@@ -238,6 +238,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   const processingIntervalRef = useRef(null);
   const chatViewportRef = useRef(null);
   const windowContainerRef = useRef(null);
+  const activeUtteranceRef = useRef(null);
+  const userScrolledUpRef = useRef(false);
 
   // Historial de mensajes
   const [messages, setMessages] = useState([
@@ -319,13 +321,33 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
   // Manejo de scroll estilo Gemini (libre, sin tirones continuos durante la generación)
   const handleScroll = (e) => {
     const el = e.currentTarget;
-    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 80;
+    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 120;
+    userScrolledUpRef.current = isFar;
     setShowScrollBottom(isFar);
   };
 
-  const scrollToBottom = () => {
-    if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+  const scrollToBottom = (behaviorArg = 'smooth') => {
+    const validBehaviors = ['smooth', 'auto', 'instant'];
+    const behavior = typeof behaviorArg === 'string' && validBehaviors.includes(behaviorArg)
+      ? behaviorArg
+      : 'smooth';
+
+    userScrolledUpRef.current = false;
+    if (chatViewportRef.current) {
+      try {
+        chatViewportRef.current.scrollTo({
+          top: chatViewportRef.current.scrollHeight,
+          behavior: behavior,
+        });
+      } catch {
+        chatViewportRef.current.scrollTop = chatViewportRef.current.scrollHeight;
+      }
+    } else if (messagesEndRef.current) {
+      try {
+        messagesEndRef.current.scrollIntoView({ behavior: behavior });
+      } catch {
+        // Fallback silencioso
+      }
     }
     setShowScrollBottom(false);
   };
@@ -345,8 +367,20 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
     };
   }, [isSending]);
 
-  // Limpieza al desmontar
+  // Limpieza al desmontar y precarga de voces TTS nativas
   useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      const onVoices = () => {
+        window.speechSynthesis.getVoices();
+      };
+      window.speechSynthesis.addEventListener('voiceschanged', onVoices);
+      return () => {
+        window.speechSynthesis.removeEventListener('voiceschanged', onVoices);
+        if (activeStreamRef.current) activeStreamRef.current.abort();
+        if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
+      };
+    }
     return () => {
       if (activeStreamRef.current) activeStreamRef.current.abort();
       if (processingIntervalRef.current) clearInterval(processingIntervalRef.current);
@@ -372,59 +406,108 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
     };
   }, [isOpen, isMaximized]);
 
-  // Síntesis de voz (TTS) fluida y continua con keepalive heartbeat anti-corte Chromium
+  // Limpieza y fonética natural para síntesis de voz sin trabas ni lectura de símbolos técnicos
+  const cleanTextForSpeech = (rawText) => {
+    if (!rawText) return '';
+    return rawText
+      // 1. Eliminar fórmulas display multilínea $$...$$
+      .replace(/\$\$[\s\S]*?\$\$/g, '')
+      // 2. Eliminar fórmulas en línea $...$
+      .replace(/\$[^$]*?\$/g, '')
+      // 3. Enlaces Markdown [texto](url) -> texto
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/https?:\/\/\S+/g, '')
+      // 4. Filas divisorias de tablas Markdown
+      .replace(/\|[\s-:]+\|/g, ' ')
+      .replace(/\|/g, ', ')
+      // 5. Viñetas Markdown
+      .replace(/^[ \t]*[•\-\*][ \t]*/gm, '')
+      // 6. Fórmulas químicas y variables a palabras naturales
+      .replace(/\bO[₂2]\b/g, 'oxígeno')
+      .replace(/\bCO[₂2]\b/g, 'dióxido de carbono')
+      .replace(/\bC[₂2]H[₄4]\b/g, 'etileno')
+      .replace(/\bC[₂2]H[₆6]\b/g, 'etano')
+      .replace(/\bC[₄4]H[₁1][₀0]\b/g, 'butano')
+      .replace(/\bCH[₄4]\b/g, 'metano')
+      // 7. Unidades físicas a nombres pronunciables
+      .replace(/\bkPa\b/gi, ' kilopascales')
+      .replace(/\batm\b/gi, ' atmósferas')
+      .replace(/\bcm\/s\b/gi, ' centímetros por segundo')
+      .replace(/\bm\/s\b/gi, ' metros por segundo')
+      .replace(/%/g, ' por ciento')
+      .replace(/→|->/g, ' produce ')
+      .replace(/≈/g, ' aproximadamente ')
+      // 8. Emojis Unicode
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '')
+      // 9. Markdown decorativo (*, _, #, `, ~, >)
+      .replace(/[*_#`~>]/g, ' ')
+      // 10. Espacios múltiples
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
+
+  // Síntesis de voz (TTS) fluida, natural, clara y sin trabas
   const speakVoice = (text, msgId = null) => {
     if (isVoiceMuted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
       if (!text) return;
 
-      const clean = text.replace(/[*_#`\[\]|]/g, ' ').replace(/\s+/g, ' ').trim();
+      const clean = cleanTextForSpeech(text);
       if (!clean) return;
 
       const voices = window.speechSynthesis.getVoices();
-      const matchVoice = voices.find(v =>
-        v.lang.startsWith(lang === 'en' ? 'en' : 'es') &&
-        (v.name.includes('Sabina') || v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Elena') || v.name.includes('Raul'))
-      );
+      const targetLang = lang === 'en' ? 'en' : 'es';
+      const langVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(targetLang));
+
+      // Seleccionar voz en español garantizada para pronunciación natural y clara
+      const matchVoice =
+        langVoices.find(v => /natural|online|neural/i.test(v.name)) ||
+        langVoices.find(v => /sabina|helena|elena|laura|paulina|monica|raul|jorge|dalia|hilda/i.test(v.name)) ||
+        langVoices.find(v => /google/i.test(v.name)) ||
+        langVoices[0] ||
+        null;
 
       setIsCurieSpeaking(true);
       setSpeakingMsgId(msgId);
       setPose('explicando');
 
-      // Reproducción continua y natural en una sola emisión fluida
+      // Reproducción continua y completa de toda la respuesta sin acortar
       const utter = new SpeechSynthesisUtterance(clean);
-      utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
-      utter.rate = 1.05;
-      if (matchVoice) utter.voice = matchVoice;
+      if (matchVoice) {
+        utter.voice = matchVoice;
+        utter.lang = matchVoice.lang;
+      } else {
+        utter.lang = lang === 'en' ? 'en-US' : 'es-ES';
+      }
+      utter.rate = 1.0;
+      utter.pitch = 1.05;
 
-      // Keepalive heartbeat para evitar el bug de corte de 15s de Chromium en Windows
-      let keepAliveTimer = setInterval(() => {
-        if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking) {
-          window.speechSynthesis.pause();
-          window.speechSynthesis.resume();
-        } else {
-          clearInterval(keepAliveTimer);
-        }
-      }, 5000);
+      // Mantener referencia activa en memoria para evitar cortes sin necesidad de pausar el audio
+      activeUtteranceRef.current = utter;
 
       utter.onend = () => {
-        clearInterval(keepAliveTimer);
+        activeUtteranceRef.current = null;
         setIsCurieSpeaking(false);
         setSpeakingMsgId(null);
         setPose('quieta');
       };
 
       utter.onerror = () => {
-        clearInterval(keepAliveTimer);
+        activeUtteranceRef.current = null;
         setIsCurieSpeaking(false);
         setSpeakingMsgId(null);
         setPose('quieta');
       };
 
       window.speechSynthesis.speak(utter);
+      window.speechSynthesis.resume();
     } catch (e) {
       console.warn('Error en TTS:', e);
+      activeUtteranceRef.current = null;
       setIsCurieSpeaking(false);
       setSpeakingMsgId(null);
     }
@@ -607,7 +690,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
       time: timeStr
     };
     setMessages(prev => [...prev, userMsg]);
-    setTimeout(scrollToBottom, 60);
+    userScrolledUpRef.current = false;
+    setTimeout(() => scrollToBottom('smooth'), 40);
 
     try {
       const res = await askCurieBackend(query, lang, { sessionId });
@@ -669,9 +753,11 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         if (isResetOrShowAll) {
           clearCurieFilter();
         } else if (shouldApplyFilter && ((explicitInvs && explicitInvs.length > 0) || filterPillar || filterTier || (evidenceList && evidenceList.length > 0))) {
-          const isInvOnly = res.active_filters?.target_type === 'investigations_with_experiments'
+          const isInvOnly = (res.ui_action?.action_type === 'SHOW_CHART' && evidenceList && evidenceList.length > 0)
             ? false
-            : (!showExperiments || res.active_filters?.is_investigations_request || (explicitInvs.length > 0 && (!evidenceList || evidenceList.length === 0)));
+            : (res.active_filters?.target_type === 'investigations_with_experiments'
+              ? false
+              : (!showExperiments || res.active_filters?.is_investigations_request || (explicitInvs.length > 0 && (!evidenceList || evidenceList.length === 0))));
           // Sincronizar inmediatamente el catálogo con la nueva petición del usuario
           let filterLabel = query;
           if (isInvOnly) {
@@ -798,6 +884,8 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
         };
         setMessages(prev => [...prev, botMsg]);
         setPose('hablando');
+        userScrolledUpRef.current = false;
+        setTimeout(() => scrollToBottom('smooth'), 30);
 
         if (res.speech) {
           speakVoice(res.speech, botMsgId);
@@ -809,6 +897,9 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
             setMessages((prev) =>
               prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulated } : m))
             );
+            if (chatViewportRef.current && !userScrolledUpRef.current) {
+              chatViewportRef.current.scrollTop = chatViewportRef.current.scrollHeight;
+            }
           },
           onComplete: (fullText) => {
             setMessages((prev) =>
@@ -823,11 +914,10 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
               setSpeakingMsgId(null);
               setPose('quieta');
             }
-            if (chatViewportRef.current) {
-              const el = chatViewportRef.current;
-              if (el.scrollHeight - el.scrollTop - el.clientHeight > 70) {
-                setShowScrollBottom(true);
-              }
+            if (!userScrolledUpRef.current) {
+              setTimeout(() => {
+                scrollToBottom('smooth');
+              }, 40);
             }
           },
           chunkDelay: 28,
@@ -1173,23 +1263,6 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                   <FormattedMessage text={msg.text} />
                   {msg.isStreaming && <span className="curie-streaming-cursor">▋</span>}
 
-                  {/* Controles de chunks en streaming */}
-                  {msg.isStreaming && (
-                    <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                      <span className="curie-chunk-badge" style={{ fontSize: '9px' }}>
-                        ⚡ {lang === 'en' ? 'Streaming response chunks...' : 'Recibiendo información en chunks...'}
-                      </span>
-                      <button
-                        type="button"
-                        className="curie-fastforward-btn"
-                        onClick={() => activeStreamRef.current?.fastForward()}
-                        style={{ fontSize: '10px', padding: '2px 8px' }}
-                      >
-                        ⏩ {lang === 'en' ? 'Show all' : 'Mostrar todo'}
-                      </button>
-                    </div>
-                  )}
-
                   {/* Tarjeta de Gráfica Comparativa de la NASA (colapsable y ligera) */}
                   {!msg.isStreaming && msg.ui_action?.action_type === 'SHOW_CHART' && msg.ui_action?.data_points && (
                     <CurieCollapsibleChart uiAction={msg.ui_action} />
@@ -1352,7 +1425,7 @@ export default function MarieCurieAgent({ onOpenDrawer, activeDrawer = null }) {
                 <button
                   type="button"
                   className="curie-scroll-bottom-btn"
-                  onClick={scrollToBottom}
+                  onClick={() => scrollToBottom('smooth')}
                   title="Ir hasta el final del chat"
                 >
                   <span className="scroll-btn-arrow">↓</span>

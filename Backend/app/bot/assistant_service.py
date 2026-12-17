@@ -1184,6 +1184,53 @@ def get_curie_session_data(session_id: str) -> Optional[dict[str, Any]]:
     return ACTIVE_SESSIONS.get(session_id)
 
 
+def record_conversation_experiments(
+    session: dict[str, Any],
+    new_evs: list[Any],
+    focus_exp: Optional[Any] = None
+) -> None:
+    """Registra y mantiene el grupo persistente de experimentos de la conversación."""
+    if not isinstance(session, dict):
+        return
+
+    pool = session.get("conversation_experiments_pool")
+    if pool is None:
+        pool = []
+        session["conversation_experiments_pool"] = pool
+
+    seen = {
+        getattr(e, "experiment_name", getattr(e, "id", None))
+        for e in pool
+        if getattr(e, "experiment_name", getattr(e, "id", None))
+    }
+
+    if new_evs:
+        prev_shown = session.get("last_shown_experiments") or []
+        # Si la lista anterior contenía múltiples investigaciones o múltiples ensayos, preservarla como set previo
+        if len(new_evs) == 1 and len(prev_shown) > 1:
+            session["previous_experiment_set"] = list(prev_shown)
+            invs_in_prev = {getattr(e, "investigation", "") for e in prev_shown if getattr(e, "investigation", "")}
+            if len(invs_in_prev) >= 2:
+                session["previous_multi_inv_set"] = list(prev_shown)
+        elif len(new_evs) > 1:
+            session["previous_experiment_set"] = list(new_evs)
+            invs_in_new = {getattr(e, "investigation", "") for e in new_evs if getattr(e, "investigation", "")}
+            if len(invs_in_new) >= 2:
+                session["previous_multi_inv_set"] = list(new_evs)
+
+        for e in new_evs:
+            e_name = getattr(e, "experiment_name", getattr(e, "id", None))
+            if e_name and e_name not in seen:
+                pool.append(e)
+                seen.add(e_name)
+
+    if focus_exp:
+        session["last_experiment"] = focus_exp
+    elif new_evs:
+        # El experimento primario de este turno es el primer elemento de la lista
+        session["last_experiment"] = new_evs[0]
+
+
 def ask_fireguard_assistant(
     request: AssistantAskRequest,
     db: Optional[Session] = None
@@ -1348,6 +1395,22 @@ def ask_fireguard_assistant(
         overrides=request.override_conditions
     )
 
+    if any([conditions.oxygen_percentage, conditions.pressure_kpa, conditions.fuel, conditions.investigation, conditions.flow_velocity, conditions.outcome_filter]):
+        session["last_conditions"] = conditions
+    elif intents.get("anaphoric_count_refinement") and session.get("last_conditions"):
+        prev_c = session["last_conditions"]
+        conditions.oxygen_percentage = prev_c.oxygen_percentage
+        conditions.oxygen_level = prev_c.oxygen_level
+        conditions.pressure_kpa = prev_c.pressure_kpa
+        conditions.pressure_level = prev_c.pressure_level
+        conditions.flow_velocity = prev_c.flow_velocity
+        conditions.flow_level = prev_c.flow_level
+        conditions.gravity_level = prev_c.gravity_level
+        conditions.fuel = prev_c.fuel
+        conditions.investigation = prev_c.investigation
+        conditions.investigation_psi_id = prev_c.investigation_psi_id
+        conditions.outcome_filter = prev_c.outcome_filter
+
     # 1.1 Resolución de anáfora contextual para investigación previa
     # Anáfora válida ÚNICAMENTE si no es una consulta de pilar, de nivel de prioridad ni una solicitud distributiva ("de cada una")
     q_low = request.question.lower()
@@ -1410,6 +1473,8 @@ def ask_fireguard_assistant(
             "aplicación", "aplicacion", "relación", "relacion", "química", "quimica", "computación", "computacion"
         ])
     )
+    if is_career_active:
+        session["career_connection_requested"] = True
 
     # Manejo A: Saludo conversacional cordial sin consulta científica (¡Prioridad sobre declaraciones!)
     if intents.get("is_greeting") and not is_science:
@@ -1833,20 +1898,30 @@ def ask_fireguard_assistant(
         comp_mode = intents.get("inter_comparison_mode", "CONTRAST_ALL")
         detected_comp_invs = intents.get("inter_comparison_invs", [])
 
-        # Resolver cuáles investigaciones se van a contrastar
+        # Resolver cuáles investigaciones se van a contrastar (acotado a exactamente dos para mantener perfecta sincronización y no saturar)
         if comp_mode == "EXPLICIT_MULTIPLE" and len(detected_comp_invs) >= 2:
-            compared_invs = detected_comp_invs[:3]
+            compared_invs = detected_comp_invs[:2]
             is_general_catalog_contrast = False
         else:
+            prev_compared = [str(x).upper() for x in (session.get("last_compared_investigations") or [])]
             primary_inv = conditions.investigation or session.get("last_investigation") or (detected_comp_invs[0] if detected_comp_invs else "BASS-II")
-            # Paradigmas representativos de la investigación espacial en NASA PSI:
-            # 1. Sólidos a gran escala en naves reales: SAFFIRE-I
-            # 2. Quemadores y gases emuladores: BRE
-            # 3. Gotas líquidas y combustión esférica: FLEX-2
-            # 4. Detección de aerosoles de humo: SAME-R
-            paradigm_pool = ["SAFFIRE-I", "BRE", "FLEX-2", "SAME-R"]
-            contrasts = [x for x in paradigm_pool if x.upper() != str(primary_inv).upper()][:3]
-            compared_invs = [primary_inv] + contrasts
+            if " vs " in str(primary_inv):
+                primary_inv = str(primary_inv).split(" vs ")[0].strip()
+
+            p_upper = str(primary_inv).upper()
+
+            # Paleta diversa de investigaciones aeroespaciales para contraste multifísico
+            # (gases puros, sólidos con flujo, telas a gran escala, aislamiento de cables, llamas frías, gotas líquidas)
+            palette = ["BASS-II", "ACME BRE", "SAFFIRE-I", "SAME-R", "ACME CFI-G", "FLEX-2"]
+            candidates = [
+                c for c in palette
+                if c.upper() != p_upper and p_upper not in c.upper() and not any(c.upper() in prev or prev in c.upper() for prev in prev_compared)
+            ]
+            if not candidates:
+                candidates = [c for c in palette if c.upper() != p_upper and p_upper not in c.upper()]
+
+            chosen_contrast = candidates[0] if candidates else "SAFFIRE-I"
+            compared_invs = [primary_inv, chosen_contrast]
             is_general_catalog_contrast = True
 
         master_evs = get_fallback_master_evidences()
@@ -1854,15 +1929,42 @@ def ask_fireguard_assistant(
         data_points: list[ChartDataPoint] = []
         seen_exp_names = set()
 
-        count_per_inv = 1 if is_general_catalog_contrast or len(compared_invs) > 2 else 2
+        count_per_inv = 1
+
+        def matches_inv_code(raw_e, inv_code_str: str) -> bool:
+            code_u = inv_code_str.upper().strip()
+            e_inv = str(getattr(raw_e, "investigation", "") or "").strip().upper()
+            e_name = str(getattr(raw_e, "experiment_name", "") or "").strip().upper()
+
+            if code_u in ["BRE", "ACME BRE", "PSI-20"]:
+                return "BRE" in e_inv or e_name.startswith("BRE")
+            if code_u in ["SAFFIRE-I", "SAFFIRE-1", "SAFFIRE1", "SAFFIRE", "PSI-98"]:
+                return (e_inv in ["SAFFIRE-I", "SAFFIRE1", "SAFFIRE"] or e_name.startswith("SAFFIRE1")) and not e_name.startswith(("SAFFIRE2", "SAFFIRE3"))
+            if code_u in ["SAFFIRE-II", "SAFFIRE-2", "SAFFIRE2", "PSI-99"]:
+                return e_inv in ["SAFFIRE-II", "SAFFIRE2"] or e_name.startswith("SAFFIRE2")
+            if code_u in ["SAFFIRE-III", "SAFFIRE-3", "SAFFIRE3", "PSI-100"]:
+                return e_inv in ["SAFFIRE-III", "SAFFIRE3"] or e_name.startswith("SAFFIRE3")
+            if code_u in ["BASS-II", "BASS2", "PSI-25"]:
+                return e_inv in ["BASS-II", "BASS2"] or e_name.startswith("BASS2")
+            if code_u in ["BASS", "PSI-26"]:
+                return (e_inv == "BASS" or e_name.startswith("BASS-")) and not e_name.startswith("BASS2")
+            if code_u in ["FLEX-2", "FLEX2", "PSI-68"]:
+                return e_inv in ["FLEX-2", "FLEX2"] or e_name.startswith("FLEX2")
+            if code_u in ["FLEX", "PSI-69"]:
+                return (e_inv == "FLEX" or e_name.startswith("FLEX-")) and not e_name.startswith("FLEX2")
+            if code_u in ["SAME-R", "SAMER", "PSI-101"]:
+                return e_inv in ["SAME-R", "SAMER"] or e_name.startswith("SAMER")
+            if code_u in ["SAME", "PSI-102"]:
+                return (e_inv == "SAME" or e_name.startswith("SAME-")) and not e_name.startswith("SAMER")
+            if code_u in ["CFI-G", "CFIG", "PSI-159"]:
+                return e_inv in ["CFI-G", "CFIG"] or e_name.startswith("CFIG")
+            if code_u in ["CFI", "PSI-39"]:
+                return (e_inv == "CFI" or e_name.startswith("CFI-")) and not e_name.startswith("CFIG")
+
+            return (code_u in e_inv) or (e_inv in code_u and len(e_inv) >= 3)
 
         for inv_code in compared_invs:
-            inv_u = str(inv_code).upper()
-            matching_evs = []
-            for raw_e in master_evs:
-                raw_inv = str(raw_e.investigation).upper()
-                if raw_inv == inv_u or (inv_u in raw_inv):
-                    matching_evs.append(raw_e)
+            matching_evs = [raw_e for raw_e in master_evs if matches_inv_code(raw_e, inv_code)]
 
             # Priorizar aquellos con O2 válido y outcomes variados
             valid_o2_evs = [e for e in matching_evs if e.oxygen_percentage is not None]
@@ -1911,15 +2013,8 @@ def ask_fireguard_assistant(
                     )
                 )
 
-        if is_general_catalog_contrast:
-            chart_title = f"Comparativa General: {compared_invs[0]} frente al Catálogo NASA PSI"
-            chart_desc = f"Contraste experimental multivariable entre {compared_invs[0]} y los paradigmas de combustión de NASA PSI ({', '.join(compared_invs[1:])})."
-        elif len(compared_invs) == 2:
-            chart_title = f"Comparativa: {compared_invs[0]} vs {compared_invs[1]}"
-            chart_desc = f"Contraste de % O₂ y desenlace de llama entre {compared_invs[0]} y {compared_invs[1]}."
-        else:
-            chart_title = f"Comparativa: {compared_invs[0]} vs Otras"
-            chart_desc = f"Contraste experimental entre {', '.join(compared_invs)} en microgravedad."
+        chart_title = f"Comparativa: {compared_invs[0]} vs {compared_invs[1]}"
+        chart_desc = f"Contraste experimental de % O₂ y desenlace de llama entre {compared_invs[0]} y {compared_invs[1]} en microgravedad."
 
         chart_action = UIAction(
             action_type="SHOW_CHART",
@@ -1932,11 +2027,22 @@ def ask_fireguard_assistant(
             applied_filters={
                 "investigations": compared_invs,
                 "is_comparison": True,
-                "exact_count_mode": True
+                "exact_count_mode": True,
+                "target_type": "investigations_with_experiments",
+                "experimentIds": [e.experiment_name for e in evidences]
             }
         )
 
-        conditions.investigation = " vs ".join(compared_invs)
+        if is_general_catalog_contrast:
+            conditions.investigation = primary_inv
+        else:
+            conditions.investigation = " vs ".join(compared_invs)
+
+        contrast_ctx = {
+            "is_general_catalog_contrast": is_general_catalog_contrast,
+            "primary_inv": compared_invs[0],
+            "contrast_inv": compared_invs[1]
+        }
 
         response = synthesize_with_gemini_fallback(
             question=request.question,
@@ -1953,14 +2059,19 @@ def ask_fireguard_assistant(
             language=language,
             session_id=session_id,
             is_career_link=is_career_active,
-            history=session.get("history")
+            history=session.get("history"),
+            contrast_context=contrast_ctx
         )
 
         session["applied_persona"] = response.applied_persona
         session["last_response"] = response
         session["last_investigation"] = compared_invs[0]
         session["last_compared_investigations"] = compared_invs
+        session["last_shown_investigations"] = [{"id": i, "code": i} for i in compared_invs]
         session["last_shown_experiments"] = evidences
+        session["last_pillar"] = None
+        session["last_user_requested_comparison_set"] = list(evidences)
+        record_conversation_experiments(session, evidences)
         session["history"].append({
             "sender": "bot",
             "text": response.plain_language_answer,
@@ -2028,15 +2139,28 @@ def ask_fireguard_assistant(
             filtered_target_invs.append(inv)
         target_invs = filtered_target_invs
 
-        target_pillar = session.get("last_pillar")
+        # Si el usuario menciona explícitamente "dos investigaciones" o "las 2" o venimos de una comparativa previa de 2, limitar estrictamente a 2
+        if (re.search(r"\b(?:dos|2|ambas)\s+(?:investigaci|de\s+ellas)\b", q_low) or
+            re.search(r"\b(?:dos|2)\s+investigaciones\s+en\s+pantalla\b", q_low) or
+            (session.get("last_compared_investigations") and len(session.get("last_compared_investigations")) == 2)):
+            target_invs = target_invs[:2]
+
+        is_explicit_pillar_query = bool(
+            intents.get("pillar_experiments_request") or
+            intents.get("pillar_investigations_request") or
+            re.search(r"\b(?:de\s+)?(?:detecci[oó]n|supresi[oó]n|prevenci[oó]n|inflamabilidad)\b", q_low)
+        )
+        target_pillar = session.get("last_pillar") if is_explicit_pillar_query else None
+        if not is_explicit_pillar_query:
+            session["last_pillar"] = None
+
         # Si sigue habiendo menos de 2 elementos, usar un pool balanceado de investigaciones distintas entre pilares
         if not target_invs or len(target_invs) < 2:
-            if target_pillar and target_pillar in PILLAR_METADATA:
-                target_invs = PILLAR_METADATA[target_pillar]["investigations"][:3]
+            if is_explicit_pillar_query and target_pillar and target_pillar in PILLAR_METADATA:
+                target_invs = PILLAR_METADATA[target_pillar]["investigations"][:2]
             else:
                 target_invs = [
                     {"code": "SAFFIRE-I", "id": "PSI-98", "name": "Spacecraft Fire Safety Experiment-I (SAFFIRE-I)"},
-                    {"code": "BASS-II", "id": "PSI-25", "name": "Burning and Suppression of Solids - II (BASS-II)"},
                     {"code": "ACME BRE", "id": "PSI-20", "name": "Burning Rate Emulator (ACME BRE)"}
                 ]
 
@@ -2185,15 +2309,15 @@ def ask_fireguard_assistant(
             data_points=data_points,
             applied_filters={
                 "investigations": [inv.get("code") for inv in target_invs],
-                "pillar": target_pillar,
+                "pillar": target_pillar if is_explicit_pillar_query else None,
                 "exact_count_mode": True
             }
         )
 
         if language == "es":
             inv_names_bold = ", ".join([f"**{inv.get('code')}**" for inv in target_invs])
-            p_info = PILLAR_METADATA.get(target_pillar, {})
-            pillar_mention = f" del pilar de **{p_info.get('title_es', target_pillar)}**" if target_pillar else ""
+            p_info = PILLAR_METADATA.get(target_pillar, {}) if is_explicit_pillar_query and target_pillar else {}
+            pillar_mention = f" del pilar de **{p_info.get('title_es', target_pillar)}**" if p_info else ""
 
             blocks = []
             if count_per_inv == 1:
@@ -2283,19 +2407,30 @@ def ask_fireguard_assistant(
                 f"¿Deseas que simulemos en 3D {closing_n} o prefieres profundizar en la física particular de alguno de ellos?"
             )
             if count_per_inv == 1:
-                voice_text = (
-                    f"¡Claro! Aquí tienes un experimento representativo de cada una: "
-                    + ", ".join([f"{raw_e.experiment_name} para {inv.get('code')}" for inv, raw_e in selected_results])
-                    + ". En pantalla puedes explorar su comparativa interactiva y sus desenlaces."
-                )
+                if len(selected_results) == 2:
+                    inv1_c = selected_results[0][0].get('code')
+                    exp1_n = selected_results[0][1].experiment_name
+                    inv2_c = selected_results[1][0].get('code')
+                    exp2_n = selected_results[1][1].experiment_name
+                    voice_text = (
+                        f"¡Claro! Aquí tienes un experimento representativo de cada una: "
+                        f"{exp1_n} para {inv1_c} y {exp2_n} para {inv2_c}. "
+                        "En pantalla puedes explorar su comparativa interactiva y sus desenlaces."
+                    )
+                else:
+                    voice_text = (
+                        f"¡Claro! Aquí tienes un experimento representativo de cada una: "
+                        + ", ".join([f"{raw_e.experiment_name} para {inv.get('code')}" for inv, raw_e in selected_results])
+                        + ". En pantalla puedes explorar su comparativa interactiva y sus desenlaces."
+                    )
             else:
                 voice_text = (
                     f"¡Claro! Aquí tienes {count_per_inv} experimentos de cada una: {len(selected_results)} ensayos en total para {inv_codes_str}. En pantalla puedes explorar su comparativa interactiva y sus desenlaces."
                 )
         else:
             inv_names_bold = ", ".join([f"**{inv.get('code')}**" for inv in target_invs])
-            p_info = PILLAR_METADATA.get(target_pillar, {})
-            pillar_mention = f" under the **{p_info.get('title_en', target_pillar)}** pillar" if target_pillar else ""
+            p_info = PILLAR_METADATA.get(target_pillar, {}) if is_explicit_pillar_query and target_pillar else {}
+            pillar_mention = f" under the **{p_info.get('title_en', target_pillar)}** pillar" if p_info else ""
 
             blocks = []
             if count_per_inv == 1:
@@ -2397,9 +2532,9 @@ def ask_fireguard_assistant(
 
         active_inv_ids = []
         for inv in target_invs:
-            iid = inv.get("id") or inv.get("code")
-            if iid and iid not in active_inv_ids:
-                active_inv_ids.append(iid)
+            code = inv.get("code") or inv.get("id")
+            if code and code not in active_inv_ids:
+                active_inv_ids.append(code)
 
         # Sincronizar requested_count con el total real de ensayos recuperados entre todas las investigaciones
         conditions.requested_count = len(evidences)
@@ -2413,6 +2548,22 @@ def ask_fireguard_assistant(
             if eid is not None:
                 exp_id_tokens.append(eid)
 
+        serialized_exps = []
+        for e in evidences:
+            raw_vars = getattr(e, "key_variables", None) or {}
+            serialized_exps.append({
+                "id": getattr(e, "evidence_id", getattr(e, "id", None)),
+                "experiment_name": getattr(e, "experiment_name", None),
+                "name": getattr(e, "experiment_name", None),
+                "investigation": getattr(e, "investigation", None),
+                "investigation_code": getattr(e, "investigation", None),
+                "fuel": getattr(e, "fuel", raw_vars.get("fuel", "Combustible")),
+                "o2": getattr(e, "oxygen_percentage", raw_vars.get("oxygen_percentage", None)),
+                "pressure_kpa": getattr(e, "pressure_kpa", raw_vars.get("pressure_kpa", None)),
+                "flow_velocity_cms": getattr(e, "flow_velocity_cms", raw_vars.get("flow_velocity_cms", None)),
+                "outcome": getattr(e, "outcome", raw_vars.get("outcome", "observed")),
+            })
+
         resp = AssistantAskResponse(
             session_id=session_id,
             language=language,
@@ -2420,11 +2571,14 @@ def ask_fireguard_assistant(
             question=request.question,
             detected_conditions=conditions,
             active_filters={
-                "pillar": target_pillar,
+                "pillar": target_pillar if is_explicit_pillar_query else None,
                 "investigations": active_inv_ids,
                 "count": len(evidences),
                 "exact_count_mode": True,
                 "experimentIds": exp_id_tokens,
+                "experiments": serialized_exps,
+                "target_type": "investigations_with_experiments",
+                "is_investigations_request": False,
                 "query": request.question
             },
             sufficiency_status="SUFFICIENT",
@@ -2451,6 +2605,319 @@ def ask_fireguard_assistant(
         session["last_shown_experiments"] = evidences
         session["last_compared_investigations"] = [inv.get("code") for inv in target_invs if inv.get("code")]
         session["last_shown_investigations"] = target_invs
+        session["last_user_requested_comparison_set"] = list(evidences)
+        record_conversation_experiments(session, evidences)
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo A.-2.4: Contraste del Experimento Actual vs Ensayos Previos de la Conversación
+    # (ej. "¿Cuál es la diferencia de la llama de este experimento con la de los que me mencionaste anteriormente?")
+    if intents.get("is_contrast_current_vs_previous_experiments"):
+        master_evs = get_fallback_master_evidences()
+
+        def to_summary_item(raw_e, inv_code_override=None) -> EvidenceSummaryItem:
+            if isinstance(raw_e, EvidenceSummaryItem):
+                return raw_e
+            inv_c = inv_code_override or getattr(raw_e, "investigation", "NASA") or "NASA"
+            raw_vars = getattr(raw_e, "key_variables", None) or {
+                "fuel": getattr(raw_e, "fuel", None),
+                "oxygen_percentage": getattr(raw_e, "oxygen_percentage", None),
+                "pressure_kpa": getattr(raw_e, "pressure_kpa", None),
+                "gravity_level": getattr(raw_e, "gravity_level", None),
+                "flow_velocity_cms": getattr(raw_e, "flow_velocity_cms", None),
+                "outcome": getattr(raw_e, "outcome", None)
+            }
+            return EvidenceSummaryItem(
+                evidence_id=getattr(raw_e, "evidence_id", getattr(raw_e, "id", None)),
+                experiment_name=getattr(raw_e, "experiment_name", f"EXP-{getattr(raw_e, 'id', '')}"),
+                investigation=inv_c,
+                relevance_score=1.0,
+                match_percentage=100,
+                key_variables=raw_vars,
+                source_file="nasa_psi_master.csv",
+                source_row=getattr(raw_e, "source_row_index", 0) or 0,
+                raw_data=getattr(raw_e, "raw_data", {}) or {}
+            )
+
+        # 1. Resolver el experimento actual (focus_exp)
+        focus_exp = session.get("last_experiment")
+        q_low = request.question.lower()
+        exp_id_match = re.search(r"\b([A-Za-z0-9]+(?:-[A-Za-z0-9]+)+)\b", request.question)
+        if exp_id_match:
+            explicit_id = exp_id_match.group(1).upper()
+            found_exp = next((e for e in master_evs if (getattr(e, "experiment_name", None) or "").upper() == explicit_id), None)
+            if found_exp:
+                focus_exp = found_exp
+
+        if not focus_exp and session.get("last_shown_experiments"):
+            focus_exp = session["last_shown_experiments"][0]
+
+        if not focus_exp and session.get("conversation_experiments_pool"):
+            focus_exp = session["conversation_experiments_pool"][-1]
+
+        if not focus_exp and session.get("history"):
+            for h in reversed(session["history"]):
+                txt = h.get("text", "")
+                m = re.search(r"\b([A-Za-z0-9]+(?:-[A-Za-z0-9]+)+)\b", txt)
+                if m:
+                    cand = next((e for e in master_evs if (getattr(e, "experiment_name", None) or "").upper() == m.group(1).upper()), None)
+                    if cand:
+                        focus_exp = cand
+                        break
+
+        if not focus_exp:
+            focus_exp = next((e for e in master_evs if getattr(e, "experiment_name", "") == "BRE-19039-01"), master_evs[0])
+
+        focus_item = to_summary_item(focus_exp)
+        focus_exp_name = focus_item.experiment_name
+        focus_inv = focus_item.investigation or "ACME BRE"
+        focus_vars = focus_item.key_variables or {}
+        focus_fuel = focus_vars.get("fuel") or getattr(focus_exp, "fuel", "combustible")
+        focus_o2 = focus_vars.get("oxygen_percentage") if focus_vars.get("oxygen_percentage") is not None else getattr(focus_exp, "oxygen_percentage", 21.0)
+        focus_p = focus_vars.get("pressure_kpa") if focus_vars.get("pressure_kpa") is not None else getattr(focus_exp, "pressure_kpa", 101.3)
+        focus_fl = focus_vars.get("flow_velocity_cms") if focus_vars.get("flow_velocity_cms") is not None else getattr(focus_exp, "flow_velocity_cms", 0.0)
+        focus_out = str(focus_vars.get("outcome") or getattr(focus_exp, "outcome", "observado"))
+
+        # 2. Resolver los experimentos de contraste previos
+        def _norm_inv(inv_str: str) -> str:
+            s = (inv_str or "").upper().strip()
+            if "BRE" in s:
+                return "BRE"
+            if "SAME" in s:
+                return "SAME-R"
+            if "BASS" in s:
+                return "BASS-II"
+            if "FLEX" in s:
+                return "FLEX-2"
+            if "SAFFIRE" in s:
+                return "SAFFIRE"
+            if "CFI" in s:
+                return "CFI-G"
+            return s
+
+        candidate_pool: list[Any] = []
+        if session.get("last_user_requested_comparison_set"):
+            candidate_pool = list(session["last_user_requested_comparison_set"])
+        elif session.get("previous_multi_inv_set"):
+            candidate_pool = list(session["previous_multi_inv_set"])
+        elif session.get("previous_experiment_set"):
+            candidate_pool = list(session["previous_experiment_set"])
+        elif session.get("conversation_experiments_pool"):
+            candidate_pool = list(session["conversation_experiments_pool"])
+
+        contrast_items = [
+            to_summary_item(e) for e in candidate_pool
+            if (getattr(e, "experiment_name", None) or "") != focus_exp_name
+        ]
+
+        if not contrast_items and session.get("history"):
+            mentioned_names = set()
+            for h in session["history"]:
+                for m_id in re.findall(r"\b([A-Za-z0-9]+(?:-[A-Za-z0-9]+)+)\b", h.get("text", "")):
+                    if m_id.upper() != str(focus_exp_name).upper():
+                        mentioned_names.add(m_id.upper())
+            for mn in mentioned_names:
+                m_match = next((e for e in master_evs if (getattr(e, "experiment_name", None) or "").upper() == mn), None)
+                if m_match:
+                    s_itm = to_summary_item(m_match)
+                    if s_itm not in contrast_items:
+                        contrast_items.append(s_itm)
+
+        if not contrast_items:
+            contrast_items = [to_summary_item(e) for e in master_evs if getattr(e, "investigation", "") in ("SAME-R", "BASS-II")][:4]
+
+        # Separar en ensayos de otra investigación vs ensayos hermanos de la misma investigación
+        focus_tag = _norm_inv(focus_inv)
+        other_inv_exps = [e for e in contrast_items if _norm_inv(e.investigation) != focus_tag]
+        sister_exps = [e for e in contrast_items if _norm_inv(e.investigation) == focus_tag]
+
+        selected_evidence = [focus_item] + other_inv_exps[:4] + sister_exps[:3]
+
+        data_points: list[ChartDataPoint] = []
+        for itm in selected_evidence:
+            vars_i = itm.key_variables or {}
+            o2_val = vars_i.get("oxygen_percentage")
+            p_val = vars_i.get("pressure_kpa")
+            fl_val = vars_i.get("flow_velocity_cms")
+            f_val = vars_i.get("fuel") or "combustible"
+            out_val = str(vars_i.get("outcome") or "observado")
+            fl_note = f" | Flujo: {fl_val} cm/s" if fl_val is not None else ""
+            data_points.append(
+                ChartDataPoint(
+                    label=f"{itm.experiment_name} ({itm.investigation})",
+                    value=float(o2_val) if o2_val is not None else 21.0,
+                    secondary_value=float(p_val) if p_val is not None else 101.35,
+                    category=out_val,
+                    experiment_id=itm.evidence_id,
+                    notes=f"Inv: {itm.investigation} | {f_val}{fl_note}"
+                )
+            )
+
+        other_inv_names = sorted(list({e.investigation for e in other_inv_exps if e.investigation}))
+        other_inv_str = ", ".join([f"**{i}**" for i in other_inv_names]) if other_inv_names else ""
+        prev_invs_context = f" ({other_inv_str} y otros ensayos de **{focus_inv}**)" if other_inv_str else f" de **{focus_inv}**"
+
+        chart_action = UIAction(
+            action_type="SHOW_CHART",
+            chart_type="BAR_COMPARISON",
+            title=f"Comparativa: {focus_exp_name} ({focus_inv}) vs Ensayos Previos",
+            description="Contraste directo de combustible, concentración de oxígeno (% O₂), presión y desenlace de llama entre el ensayo actual y los analizados previamente.",
+            x_label="Experimento (Investigación)",
+            y_label="Oxígeno (% O₂)",
+            data_points=data_points,
+            applied_filters={
+                "investigations": list({focus_inv} | set(other_inv_names)),
+                "exact_count_mode": True
+            }
+        )
+
+        if language == "es":
+            if "extinguish" in focus_out.lower() or "apag" in focus_out.lower() or "autoextin" in focus_out.lower():
+                focus_badge = "Autoextinción por Asfixia Radiativa"
+                focus_physics = "La pérdida de calor por radiación térmica (originada por las partículas de hollín y especies excitadas) supera la generación química de energía. Al no haber convección natural en microgravedad ni flujo forzado que renueve el oxígeno, los productos de combustión (CO₂ y vapor de agua) se acumulan concéntricamente alrededor de la llama hasta sofocar la reacción."
+            elif "sustain" in focus_out.lower() or "sosten" in focus_out.lower():
+                focus_badge = "Combustión Sostenida"
+                focus_physics = "El transporte molecular de oxidante hacia la zona de reacción se equilibra con la tasa de liberación exotérmica, manteniendo una llama estable."
+            else:
+                focus_badge = "Régimen Oscilatorio / Inestable"
+                focus_physics = "Opera cerca del límite crítico de inflamabilidad, exhibiendo fluctuaciones espaciales en la tasa de consumo de reactivos."
+
+            is_focus_gas = any(w in str(focus_fuel).lower() or w in str(focus_inv).lower() for w in ['c2h4', 'ch4', 'etilen', 'metan', 'gas', 'bre'])
+            is_focus_solid = any(w in str(focus_fuel).lower() or w in str(focus_inv).lower() for w in ['kapton', 'pmma', 'sibal', 'cotton', 'solid', 'sólid', 'same', 'bass', 'saffire'])
+            is_focus_drop = any(w in str(focus_fuel).lower() or w in str(focus_inv).lower() for w in ['heptan', 'metanol', 'gotas', 'droplet', 'flex'])
+
+            if is_focus_gas:
+                focus_phase_desc = f"{focus_fuel} gaseoso emitido por quemador poroso esférico"
+                focus_geom_desc = "la difusión de un gas puro en reposo (0.0 cm/s) con simetría esférica perfecta"
+            elif is_focus_solid:
+                focus_phase_desc = f"material polimérico sólido ({focus_fuel})"
+                focus_geom_desc = f"la pirólisis y combustión superficial de un sólido ({focus_fuel})"
+            elif is_focus_drop:
+                focus_phase_desc = f"gota líquida aislada de {focus_fuel}"
+                focus_geom_desc = f"la combustión esférica de una gota líquida de {focus_fuel}"
+            else:
+                focus_phase_desc = f"combustible espacial ({focus_fuel})"
+                focus_geom_desc = f"el ensayo con {focus_fuel}"
+
+            blocks = []
+            blocks.append(
+                f"🔬 **Ensayo Actual — {focus_exp_name} ({focus_inv}):**\n"
+                f"* **Combustible y Régimen:** {focus_phase_desc}.\n"
+                f"* **Parámetros de Cámara:** {float(focus_o2):.1f}% O₂ | {float(focus_p):.1f} kPa | Flujo: {float(focus_fl):.1f} cm/s en microgravedad (0.0 g).\n"
+                f"* **Desenlace Observado:** **{focus_badge}**.\n"
+                f"* **Fenomenología Físico-Química:** {focus_physics}"
+            )
+
+            if other_inv_exps:
+                other_inv_code = other_inv_exps[0].investigation
+                o_vars = other_inv_exps[0].key_variables or {}
+                o_fuel = o_vars.get("fuel") or "polímero sólido"
+                o_fl = o_vars.get("flow_velocity_cms") or "8.1"
+                o_names = ", ".join([e.experiment_name for e in other_inv_exps[:3]])
+
+                is_other_solid = any(w in str(o_fuel).lower() or w in str(other_inv_code).lower() for w in ['kapton', 'pmma', 'sibal', 'cotton', 'solid', 'sólid', 'same', 'bass', 'saffire'])
+                is_other_gas = any(w in str(o_fuel).lower() or w in str(other_inv_code).lower() for w in ['c2h4', 'ch4', 'etilen', 'metan', 'gas', 'bre'])
+                is_other_drop = any(w in str(o_fuel).lower() or w in str(other_inv_code).lower() for w in ['heptan', 'metanol', 'gotas', 'droplet', 'flex'])
+
+                if is_other_solid:
+                    other_phase_desc = f"material sólido real ({o_fuel}) sobre un alambre o lámina"
+                elif is_other_gas:
+                    other_phase_desc = f"gas puro ({o_fuel}) en quemador poroso"
+                elif is_other_drop:
+                    other_phase_desc = f"gota líquida de {o_fuel}"
+                else:
+                    other_phase_desc = f"combustible de {other_inv_code} ({o_fuel})"
+
+                blocks.append(
+                    f"⚖️ **Diferencia Fundamental con los Ensayos de {other_inv_code} ({o_names}):**\n"
+                    f"* **Fase y Geometría de Combustible:** Mientras que en **{focus_exp_name}** se analiza {focus_geom_desc}, en **{other_inv_code}** el combustible es un **{other_phase_desc}**.\n"
+                    f"* **Efecto del Flujo Forzado:** Los ensayos de {other_inv_code} operan bajo ventilación forzada ({o_fl} cm/s), generando una llama donde el flujo suministra oxígeno continuamente por convección forzada, pero también aumenta las pérdidas convectivas de calor por arrastre.\n"
+                    f"* **Mecanismo de Extinción:** En {focus_exp_name} la extinción es radiativa por asfixia en calma; en {other_inv_code} depende del balance térmico entre el calor cedido por el sustrato y el arrastre del viento espacial."
+                )
+
+            if sister_exps:
+                s_names = ", ".join([e.experiment_name for e in sister_exps[:3]])
+                blocks.append(
+                    f"🔬 **Comparativa con los Otros Ensayos de {focus_inv} ({s_names}):**\n"
+                    f"* **Sensibilidad a la Concentración de Oxígeno:** En este ensayo (**{focus_exp_name}** al {float(focus_o2):.1f}% O₂), la reacción química no logra vencer las pérdidas radiativas y se apaga. En cambio, en los ensayos de mayor concentración (como a 26.5% y 40.0% O₂), el incremento en la concentración de oxidante acelera drásticamente la cinética química exotérmica, transformando el desenlace en una **Combustión Sostenida**."
+                )
+
+            next_inv_target = other_inv_names[0] if other_inv_names else focus_inv
+            plain_answer = (
+                f"Para comprender con exactitud la diferencia física entre la llama de este ensayo (**{focus_exp_name}**) y los experimentos que te mencioné anteriormente{prev_invs_context}, debemos analizar tres factores críticos de la combustión espacial:\n\n"
+                + "\n\n".join(blocks) + "\n\n"
+                f"También he generado una gráfica comparativa interactiva aquí arriba donde puedes contrastar sus condiciones de oxígeno, combustible y desenlaces de llama.\n\n"
+                f"¿Te gustaría que simulemos en 3D alguno de los ensayos de {next_inv_target} o prefieres profundizar en la transferencia radiativa del hollín?"
+            )
+            voice_text = (
+                f"La diferencia clave radica en la fase del combustible y el flujo forzado. Mientras {focus_exp_name} es un gas en reposo que se autoextingue por asfixia radiativa, los ensayos anteriores como los de {next_inv_target} usan materiales sólidos bajo flujo forzado de ventilación. He preparado una gráfica comparativa en pantalla para que explores sus parámetros."
+            )
+        else:
+            focus_badge_en = "Radiative Extinction" if "extinguish" in focus_out.lower() else "Sustained Combustion"
+            blocks = [
+                f"🔬 **Current Trial — {focus_exp_name} ({focus_inv}):**\n"
+                f"* **Fuel & Regime:** Gaseous {focus_fuel} emitted through a spherical porous burner.\n"
+                f"* **Chamber Parameters:** {float(focus_o2):.1f}% O₂ | {float(focus_p):.1f} kPa | Flow: {float(focus_fl):.1f} cm/s in microgravity (0.0 g).\n"
+                f"* **Observed Outcome:** **{focus_badge_en}**."
+            ]
+            if other_inv_exps:
+                o_code = other_inv_exps[0].investigation
+                o_names = ", ".join([e.experiment_name for e in other_inv_exps[:3]])
+                blocks.append(
+                    f"⚖️ **Core Difference with {o_code} Trials ({o_names}):**\n"
+                    f"* While **{focus_exp_name}** investigates quiescent pure gas diffusion, **{o_code}** evaluates solid materials under forced convective flow."
+                )
+            next_inv_target = other_inv_names[0] if other_inv_names else focus_inv
+            plain_answer = (
+                f"To understand the exact physical difference between the flame in **{focus_exp_name}** and the trials mentioned earlier{prev_invs_context}:\n\n"
+                + "\n\n".join(blocks) + "\n\n"
+                f"I have also generated an interactive comparison chart above. Would you like to simulate any of the {next_inv_target} trials in 3D?"
+            )
+            voice_text = f"The fundamental difference lies in fuel phase and forced flow. While {focus_exp_name} is a quiescent gas flame experiencing radiative extinction, previous trials investigated solids under forced ventilation."
+
+        resp = AssistantAskResponse(
+            session_id=session_id,
+            language=language,
+            user_area=user_area,
+            question=request.question,
+            detected_conditions=conditions,
+            active_filters={
+                "investigations": list({focus_inv} | set(other_inv_names)),
+                "count": len(selected_evidence),
+                "exact_count_mode": True,
+                "experimentIds": [e.experiment_name for e in selected_evidence],
+                "query": request.question
+            },
+            sufficiency_status="SUFFICIENT",
+            confidence="HIGH",
+            overall_match_percentage=100,
+            plain_language_answer=plain_answer,
+            voice_text=voice_text,
+            technical_view=f"Contraste contextual de llama: {focus_exp_name} ({focus_inv}) vs ensayos previos ({', '.join([e.experiment_name for e in selected_evidence[1:]])})",
+            outcome_tendency="extinguished" if "extinguish" in focus_out.lower() else "observed",
+            matched_evidence_ids=[e.evidence_id for e in selected_evidence],
+            evidence_used=selected_evidence,
+            ui_action=chart_action,
+            research_ideas=[],
+            claims=[],
+            document_citations=[],
+            knowledge_gaps=[],
+            weaknesses_and_strengthening=[],
+            model_used="FIREGUARD-ContextualFlameContrastGuide",
+            applied_persona=session.get("applied_persona") or "Margaret Hamilton - Asistente Científica de la NASA",
+            fallback_occurred=False,
+            models_attempted=[]
+        )
+        session["last_response"] = resp
+        session["last_shown_experiments"] = selected_evidence
+        session["last_experiment"] = focus_item
+        record_conversation_experiments(session, selected_evidence, focus_exp=focus_item)
         session["history"].append({
             "sender": "bot",
             "text": resp.plain_language_answer,
@@ -2461,14 +2928,40 @@ def ask_fireguard_assistant(
         return resp
 
     # Manejo A.-2.5: Gráfica Comparativa Anafórica de los Experimentos en Contexto
-    # (ej. "Una gráfica comparativa de los experimentos.", "Haz una gráfica de estos experimentos", "gráfica comparativa de los ensayos")
+    # (ej. "Compara los experimentos.", "Compara los ensayos", "Haz una gráfica de estos experimentos", "gráfica comparativa de los ensayos")
     if intents.get("is_anaphoric_experiment_chart_request"):
         prev_evs = session.get("last_shown_experiments")
+        if not prev_evs and session.get("last_search_response"):
+            prev_evs = getattr(session.get("last_search_response"), "evidence_used", None)
         if not prev_evs and session.get("last_response"):
             lr = session.get("last_response")
             prev_evs = getattr(lr, "evidence_used", None)
+        if not prev_evs and session.get("conversation_experiments"):
+            prev_evs = session.get("conversation_experiments")
+        if not prev_evs and session.get("previous_experiment_set"):
+            prev_evs = session.get("previous_experiment_set")
+        if not prev_evs:
+            cond_to_use = session.get("last_conditions") or conditions
+            prev_evs, _, _, _, _, _, _ = retrieve_relevant_evidences(
+                conditions=cond_to_use,
+                question=request.question,
+                db=db,
+                max_count=3
+            )
 
-        if prev_evs and len(prev_evs) >= 2:
+        if prev_evs:
+            if len(prev_evs) == 1:
+                # Enriquecer con al menos otro ensayo de la misma investigación o catálogo maestro
+                master_evs = get_fallback_master_evidences()
+                first_inv = getattr(prev_evs[0], "investigation", "")
+                additional = [
+                    e for e in master_evs
+                    if getattr(e, "investigation", "") == first_inv and getattr(e, "experiment_name", "") != getattr(prev_evs[0], "experiment_name", "")
+                ]
+                if not additional:
+                    additional = [e for e in master_evs if getattr(e, "experiment_name", "") != getattr(prev_evs[0], "experiment_name", "")]
+                prev_evs = list(prev_evs) + additional[:2]
+
             data_points: list[ChartDataPoint] = []
             inv_set = set()
             for raw_e in prev_evs:
@@ -2494,12 +2987,13 @@ def ask_fireguard_assistant(
                 )
 
             inv_list = sorted(list(inv_set))
+            inv_str = ", ".join(inv_list) if inv_list else "NASA PSI"
             if len(inv_list) >= 2:
                 chart_title = f"Comparativa de Ensayos: {' vs '.join(inv_list[:3])}"
-                chart_desc = f"Contraste de % O₂, presión y desenlaces entre los experimentos de {', '.join(inv_list)} analizados en pantalla."
+                chart_desc = f"Contraste de % O₂, presión y desenlaces entre los experimentos de {inv_str} analizados en pantalla."
             else:
-                chart_title = f"Comparativa de Ensayos: {inv_list[0] if inv_list else 'NASA PSI'}"
-                chart_desc = f"Contraste de parámetros experimentales (% O₂ y presión) para los ensayos de {inv_list[0] if inv_list else 'la investigación activa'}."
+                chart_title = f"Comparativa de Ensayos: {inv_str}"
+                chart_desc = f"Contraste de parámetros experimentales (% O₂ y presión) para los ensayos de {inv_str}."
 
             chart_action = UIAction(
                 action_type="SHOW_CHART",
@@ -2528,26 +3022,92 @@ def ask_fireguard_assistant(
 
             if language == "es":
                 exp_summaries = []
+                all_extinguished = True
+                all_sustained = True
                 for dp in data_points:
-                    exp_summaries.append(f"* **{dp.label}**: {dp.value}% O₂, {dp.secondary_value} kPa $\\rightarrow$ *{dp.category}* ({dp.notes})")
+                    cat_l = str(dp.category).lower()
+                    if any(w in cat_l for w in ["exting", "autoext", "quench"]):
+                        all_sustained = False
+                        badge_str = "Autoextinción por Radiación"
+                    else:
+                        all_extinguished = False
+                        badge_str = "Combustión Sostenida"
+                    exp_summaries.append(f"• **{dp.label}**: {dp.value}% O₂, {dp.secondary_value} kPa $\\rightarrow$ **{badge_str}** ({dp.notes})")
+
+                if all_extinguished:
+                    phys_explanation = (
+                        "Al analizar conjuntamente estos ensayos en microgravedad, se observa un comportamiento uniforme de **autoextinción por asfixia radiativa**. "
+                        "En condiciones orbitales ($Gr \\ll 1$), la ausencia de flotabilidad térmica elimina la convección natural. "
+                        "Bajo concentraciones reducidas de comburente (como este rango cercano al 10%–12% de O₂), la tasa exotérmica de liberación de calor "
+                        "es superada por las pérdidas de energía por radiación hacia el entorno frío, provocando que la llama se apague espontáneamente "
+                        "al no poder mantener la temperatura crítica de reacción."
+                    )
+                    voice_summary = (
+                        f"He generado la gráfica comparativa interactiva de los ensayos de {inv_str}. "
+                        "Al contrastar estos experimentos en microgravedad, comprobamos que con concentraciones reducidas de oxígeno de diez a doce por ciento "
+                        "y presiones cercanas a ciento dos kilopascales, las llamas experimentan autoextinción por asfixia radiativa. "
+                        "Sin convección natural que aporte comburente fresco, las pérdidas térmicas por radiación superan el calor de la combustión."
+                    )
+                elif all_sustained:
+                    phys_explanation = (
+                        "Al contrastar estos experimentos, observamos que las condiciones ambientales permiten una **combustión sostenida**. "
+                        "Los niveles de oxígeno y las presiones registradas mantienen la reacción exotérmica dentro del régimen de estabilidad cuasi-estacionario, "
+                        "compensando las pérdidas térmicas incluso en ausencia de flotabilidad convectiva."
+                    )
+                    voice_summary = (
+                        f"He desplegado la gráfica comparativa de los ensayos de {inv_str}. "
+                        "Al contrastar estos experimentos, observamos que las concentraciones de oxígeno y condiciones ambientales "
+                        "permiten que la combustión se mantenga estable en microgravedad."
+                    )
+                else:
+                    phys_explanation = (
+                        "El contraste entre estos ensayos ilustra claramente el **límite crítico de extinción frente a combustión sostenida**. "
+                        "Las variaciones en la concentración de oxígeno (% O₂) y la presión determinan el balance exacto entre la cinética química "
+                        "y la disipación térmica por radiación en microgravedad."
+                    )
+                    voice_summary = (
+                        f"He generado la gráfica comparativa interactiva de los ensayos de {inv_str}, "
+                        "contrastando el régimen de extinción radiativa frente a combustión sostenida según sus niveles de oxígeno y presión."
+                    )
+
                 plain_answer = (
-                    f"### 📊 Comparativa Interactiva de los Ensayos en Pantalla\n\n"
-                    f"He generado la gráfica comparativa interactiva solicitada aquí arriba para contrastar los parámetros físicos y desenlaces de los experimentos que estábamos analizando:\n\n"
+                    f"### 📊 Comparativa Interactiva de Ensayos ({inv_str})\n\n"
+                    f"He generado la gráfica comparativa interactiva arriba para que puedas contrastar los parámetros físicos, niveles de oxidante y desenlaces de los experimentos en contexto:\n\n"
                     + "\n".join(exp_summaries) + "\n\n"
-                    f"En microgravedad, contrastar estos ensayos permite observar cómo variables como la geometría del combustible (gotas esféricas vs láminas sólidas) y la concentración de comburente modulan la supervivencia de la llama o fuerzan la extinción radiativa. ¿Deseas simular alguno de estos ensayos en 3D o profundizar en su cinética química?"
+                    f"#### 🔬 Análisis Físico-Químico Comparativo\n"
+                    f"{phys_explanation}\n\n"
+                    f"*(Reporte de Referencia: NASA PSI Technical Documentation · Ensayos analizados: {len(prev_evs)})*\n\n"
+                    f"¿Deseas que simulemos en 3D alguno de estos ensayos o tienes alguna consulta sobre la cinética química de sus reactivos?"
                 )
-                voice_text = "He desplegado la gráfica comparativa interactiva de los experimentos en pantalla, contrastando sus niveles de oxígeno, presiones y desenlaces."
+                voice_text = voice_summary
             else:
                 exp_summaries = []
+                all_extinguished = True
                 for dp in data_points:
-                    exp_summaries.append(f"* **{dp.label}**: {dp.value}% O₂, {dp.secondary_value} kPa $\\rightarrow$ *{dp.category}* ({dp.notes})")
-                plain_answer = (
-                    f"### 📊 Interactive Comparison of Trials on Screen\n\n"
-                    f"I have generated the interactive comparison chart above contrasting the physical conditions and flame outcomes of the experiments we were reviewing:\n\n"
-                    + "\n".join(exp_summaries) + "\n\n"
-                    f"Would you like us to run a 3D simulation for any of these trials or explore their specific extinction kinetics?"
+                    cat_l = str(dp.category).lower()
+                    if any(w in cat_l for w in ["exting", "autoext", "quench"]):
+                        badge_str = "Radiative Auto-extinction"
+                    else:
+                        all_extinguished = False
+                        badge_str = "Sustained Combustion"
+                    exp_summaries.append(f"• **{dp.label}**: {dp.value}% O₂, {dp.secondary_value} kPa $\\rightarrow$ **{badge_str}** ({dp.notes})")
+
+                inv_str = ", ".join(inv_list) if inv_list else "NASA PSI"
+                phys_explanation = (
+                    "Comparing these microgravity trials illustrates how radiative heat loss outpaces chemical heat release "
+                    "in low-oxygen environments (~10-12% O₂). Without buoyant convection (Gr ≪ 1), heat dissipation causes flame quenching."
+                    if all_extinguished else
+                    "Comparing these trials highlights the critical threshold between sustained burning and radiative extinction in microgravity."
                 )
-                voice_text = "I have displayed the interactive comparison chart for the trials on screen."
+                plain_answer = (
+                    f"### 📊 Interactive Trial Comparison ({inv_str})\n\n"
+                    f"I have displayed the interactive comparison chart above contrasting the experimental parameters and flame outcomes:\n\n"
+                    + "\n".join(exp_summaries) + "\n\n"
+                    f"#### 🔬 Comparative Combustion Physics\n"
+                    f"{phys_explanation}\n\n"
+                    f"Would you like us to run a 3D simulation for any of these trials or explore their reaction kinetics further?"
+                )
+                voice_text = f"I have displayed the interactive comparison chart for the trials from {inv_str}, contrasting their oxygen concentrations, pressures, and flame outcomes."
 
             resp = AssistantAskResponse(
                 session_id=session_id,
@@ -2579,6 +3139,178 @@ def ask_fireguard_assistant(
 
             session["last_response"] = resp
             session["last_shown_experiments"] = prev_evs
+            session["history"].append({
+                "sender": "bot",
+                "text": resp.plain_language_answer,
+                "voice_text": resp.voice_text,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "applied_persona": resp.applied_persona
+            })
+            return resp
+
+    # Manejo A.-2.6: Refinamiento Anafórico de Cantidad de Experimentos
+    # (ej. "Muéstrame sólo los 3 principales", "los 3 principales", "solo los 3 principales", "solo 3", "dame sólo 2", "solo 3 experimentos")
+    anaphoric_count_ref = intents.get("anaphoric_count_refinement")
+    if anaphoric_count_ref and anaphoric_count_ref.get("target_type") in (None, "experiments"):
+        prev_evs = session.get("last_shown_experiments")
+        if not prev_evs and session.get("last_search_response"):
+            prev_evs = getattr(session.get("last_search_response"), "evidence_used", None)
+        if not prev_evs and session.get("last_response"):
+            prev_evs = getattr(session.get("last_response"), "evidence_used", None)
+        if not prev_evs and session.get("last_conditions"):
+            prev_evs, _, _, _, _, _, _ = retrieve_relevant_evidences(
+                conditions=session.get("last_conditions"),
+                question=request.question,
+                db=db,
+                max_count=anaphoric_count_ref.get("count", 3)
+            )
+
+        if prev_evs:
+            req_count = max(1, min(anaphoric_count_ref.get("count", 3), len(prev_evs)))
+            selected_evs = prev_evs[:req_count]
+
+            data_points: list[ChartDataPoint] = []
+            inv_set = set()
+            for raw_e in selected_evs:
+                kv = getattr(raw_e, "key_variables", {}) or {}
+                raw_d = getattr(raw_e, "raw_data", {}) or {}
+                inv_code = getattr(raw_e, "investigation", "") or kv.get("investigation") or raw_d.get("investigation", "NASA PSI")
+                if inv_code:
+                    inv_set.add(inv_code)
+                fuel_name = kv.get("fuel") or raw_d.get("fuel") or getattr(raw_e, "fuel", "combustible espacial")
+                o2_val = kv.get("oxygen_percentage") if kv.get("oxygen_percentage") is not None else (raw_d.get("oxygen_percentage") if raw_d.get("oxygen_percentage") is not None else raw_d.get("o2", 21.0))
+                p_val = kv.get("pressure_kpa") if kv.get("pressure_kpa") is not None else raw_d.get("pressure_kpa", 101.35)
+                fl_val = kv.get("flow_velocity_cms") if kv.get("flow_velocity_cms") is not None else raw_d.get("flow_velocity_cms", raw_d.get("flow_cm_s", 0.0))
+                out_val = str(kv.get("outcome") or raw_d.get("outcome") or getattr(raw_e, "outcome", "observado"))
+
+                data_points.append(
+                    ChartDataPoint(
+                        label=f"{raw_e.experiment_name} ({inv_code})",
+                        value=float(o2_val) if o2_val is not None else 21.0,
+                        secondary_value=float(p_val) if p_val is not None else 101.35,
+                        category=out_val,
+                        experiment_id=getattr(raw_e, "evidence_id", getattr(raw_e, "id", None)),
+                        notes=f"Investigación: {inv_code} | Combustible: {fuel_name}" + (f" | Flujo: {fl_val} cm/s" if fl_val is not None else "")
+                    )
+                )
+
+            inv_list = sorted(list(inv_set))
+            chart_title = f"Top {len(selected_evs)} Ensayos Principales ({', '.join(inv_list[:2]) if inv_list else 'NASA PSI'})"
+            chart_desc = f"Parámetros físicos y desenlaces para los {len(selected_evs)} ensayos seleccionados en microgravedad."
+
+            chart_action = UIAction(
+                action_type="SHOW_CHART",
+                chart_type="BAR_COMPARISON",
+                title=chart_title,
+                description=chart_desc,
+                x_label="Experimento (Investigación)",
+                y_label="Oxígeno (% O₂)",
+                data_points=data_points,
+                applied_filters={
+                    "investigations": inv_list,
+                    "target_type": "experiments",
+                    "exact_count_mode": True,
+                    "count": len(selected_evs),
+                    "experimentIds": [e.experiment_name for e in selected_evs]
+                }
+            )
+
+            exp_tokens = [e.experiment_name for e in selected_evs if hasattr(e, "experiment_name") and e.experiment_name]
+            active_filters = {
+                "investigations": inv_list,
+                "count": len(selected_evs),
+                "exact_count_mode": True,
+                "target_type": "experiments",
+                "experimentIds": exp_tokens,
+                "query": request.question
+            }
+
+            if language == "es":
+                header = f"🔬 **Top {len(selected_evs)} Ensayos Principales Seleccionados en Microgravedad**\n\n"
+                intro = f"¡Entendido! Conforme me solicitaste, aquí tienes únicamente los **{len(selected_evs)} experimentos principales** más representativos de la consulta previa:\n\n"
+                exp_lines = []
+                for e in selected_evs:
+                    kv = getattr(e, "key_variables", {}) or {}
+                    raw_d = getattr(e, "raw_data", {}) or {}
+                    inv_name = getattr(e, "investigation", "") or kv.get("investigation") or raw_d.get("investigation", "NASA PSI")
+                    fuel_name = kv.get("fuel") or raw_d.get("fuel") or getattr(e, "fuel", "Combustible espacial")
+                    o2_val = kv.get("oxygen_percentage") if kv.get("oxygen_percentage") is not None else (raw_d.get("oxygen_percentage") if raw_d.get("oxygen_percentage") is not None else raw_d.get("o2", 21.0))
+                    p_val = kv.get("pressure_kpa") if kv.get("pressure_kpa") is not None else raw_d.get("pressure_kpa", 101.3)
+                    fl_val = kv.get("flow_velocity_cms") if kv.get("flow_velocity_cms") is not None else raw_d.get("flow_velocity_cms", raw_d.get("flow_cm_s", 0.0))
+                    out_raw = str(kv.get("outcome") or raw_d.get("outcome") or getattr(e, "outcome", "extinguished")).lower()
+
+                    if any(w in out_raw for w in ["exting", "autoext", "quench"]):
+                        out_es = "Autoextinción por Radiación"
+                        phys_note = f"A concentraciones reducidas de O₂ ({o2_val}%), la tasa exotérmica de reacción no logra superar las pérdidas de calor por radiación hacia el entorno en microgravedad ($Gr \\ll 1$), lo que conduce a la extinción espontánea de la llama."
+                    else:
+                        out_es = "Combustión Sostenida"
+                        phys_note = f"Las condiciones de comburente ({o2_val}% O₂) y transporte permiten que la llama alcance el equilibrio cuasi-estacionario en ausencia de flotabilidad convectiva."
+
+                    exp_lines.append(
+                        f"• **Ensayo {e.experiment_name}** ({inv_name}):\n"
+                        f"  * **Condiciones:** {fuel_name} | {o2_val}% O₂ | {p_val} kPa" + (f" | Flujo: {fl_val} cm/s" if fl_val is not None else "") + f" $\\rightarrow$ **{out_es}**\n"
+                        f"  * **Mecanismo:** {phys_note}"
+                    )
+
+                conclusion = (
+                    "\n\nTambién he actualizado la gráfica comparativa interactiva aquí arriba donde puedes contrastar visualmente "
+                    f"estos {len(selected_evs)} ensayos con sus niveles de comburente, presiones y desenlaces de llama.\n\n"
+                    f"¿Deseas que simulemos en 3D alguno de estos {len(selected_evs)} experimentos o prefieres profundizar en la física particular de alguno de ellos?"
+                )
+                plain_answer = header + intro + "\n\n".join(exp_lines) + conclusion
+                voice_text = f"Aquí tienes los {len(selected_evs)} experimentos principales de la consulta anterior, contrastando sus condiciones de comburente y desenlaces de llama."
+            else:
+                header = f"🔬 **Top {len(selected_evs)} Selected Experiments in Microgravity**\n\n"
+                intro = f"Understood! As requested, here are solely the **top {len(selected_evs)} primary experiments** from our previous inquiry:\n\n"
+                exp_lines = []
+                for e in selected_evs:
+                    raw_vars = getattr(e, "raw_data", {}) or getattr(e, "key_variables", {}) or {}
+                    inv_name = getattr(e, "investigation", "") or raw_vars.get("investigation", "NASA PSI")
+                    fuel_name = getattr(e, "fuel", None) or raw_vars.get("fuel", "Space Fuel")
+                    o2_val = getattr(e, "oxygen_percentage", None) if getattr(e, "oxygen_percentage", None) is not None else raw_vars.get("oxygen_percentage", 21.0)
+                    p_val = getattr(e, "pressure_kpa", None) if getattr(e, "pressure_kpa", None) is not None else raw_vars.get("pressure_kpa", 101.3)
+                    fl_val = getattr(e, "flow_velocity_cms", None) if getattr(e, "flow_velocity_cms", None) is not None else raw_vars.get("flow_velocity_cms", 0.0)
+                    out_raw = str(getattr(e, "outcome", None) or raw_vars.get("outcome", "extinguished")).lower()
+
+                    out_en = "Radiative Auto-extinction" if any(w in out_raw for w in ["exting", "autoext", "quench"]) else "Sustained Combustion"
+                    exp_lines.append(
+                        f"• **Trial {e.experiment_name}** ({inv_name}): {fuel_name} | {o2_val}% O₂ | {p_val} kPa" + (f" | Flow: {fl_val} cm/s" if fl_val is not None else "") + f" $\\rightarrow$ **{out_en}**"
+                    )
+
+                conclusion = f"\n\nI have also updated the interactive comparison chart above with these {len(selected_evs)} trials."
+                plain_answer = header + intro + "\n\n".join(exp_lines) + conclusion
+                voice_text = f"Here are the top {len(selected_evs)} primary experiments from our previous search."
+
+            resp = AssistantAskResponse(
+                session_id=session_id,
+                language=language,
+                user_area=user_area,
+                question=request.question,
+                detected_conditions=conditions,
+                active_filters=active_filters,
+                sufficiency_status="SUFFICIENT",
+                confidence="HIGH",
+                overall_match_percentage=100,
+                plain_language_answer=plain_answer,
+                voice_text=voice_text,
+                technical_view=f"Top {len(selected_evs)} experimentos anafóricos refinados: {', '.join(exp_tokens)}.",
+                outcome_tendency="observed",
+                matched_evidence_ids=[getattr(e, "evidence_id", getattr(e, "id", None)) for e in selected_evs],
+                evidence_used=selected_evs,
+                ui_action=chart_action,
+                research_ideas=[],
+                claims=[],
+                document_citations=[],
+                knowledge_gaps=[],
+                weaknesses_and_strengthening=[],
+                model_used="FIREGUARD-AnaphoricExperimentRefinementEngine",
+                applied_persona=session.get("applied_persona") or "Margaret Hamilton - Asistente Científica de la NASA",
+                fallback_occurred=False,
+                models_attempted=[]
+            )
+
+            session["last_response"] = resp
+            session["last_shown_experiments"] = selected_evs
             session["history"].append({
                 "sender": "bot",
                 "text": resp.plain_language_answer,
@@ -3066,12 +3798,13 @@ def ask_fireguard_assistant(
                 last_resp = session.get("last_response")
                 if last_resp and getattr(last_resp, "active_filters", None):
                     target_pillar = last_resp.active_filters.get("pillar")
-            if not target_pillar:
-                target_pillar = "Prevention & Flammability"
 
+        if not target_pillar or target_pillar not in PILLAR_METADATA:
+            pillar_inv_req = None
+
+    if pillar_inv_req and target_pillar:
         session["last_pillar"] = target_pillar
-
-        p_data = PILLAR_METADATA.get(target_pillar, PILLAR_METADATA["Prevention & Flammability"])
+        p_data = PILLAR_METADATA[target_pillar]
         total_in_pillar = p_data["total"]
         invs_pool = p_data["investigations"]
         count = max(1, min(req_count, len(invs_pool)))
@@ -3223,10 +3956,46 @@ def ask_fireguard_assistant(
 
     # Manejo A.01: Aclaraciones Pedagógicas, Ejemplos Cotidianos y Analogías Interactivas
     ped_req = intents.get("pedagogical_clarification")
-    if ped_req and (session.get("last_shown_investigations") or ped_req.get("explicit_inv") or session.get("last_pillar") or conditions.investigation):
+    is_simp_req = intents.get("is_simplification_request") or (ped_req and ped_req.get("is_simplification"))
+
+    # Si el usuario pide una simplificación / explicación más sencilla de un tema de Inteligencia de Datos previo:
+    if is_simp_req:
+        last_di_topic = session.get("last_data_intelligence_topic")
+        if not last_di_topic and session.get("history"):
+            last_bot_entries = [h for h in session.get("history", []) if h.get("sender") == "bot"]
+            if last_bot_entries:
+                last_text = last_bot_entries[-1].get("text", "").lower()
+                if any(k in last_text for k in ["matriz de correlaciones", "coeficiente de pearson", "gravedad muestra un guión", "covarianza", "σ_g = 0", "invariante"]):
+                    last_di_topic = "correlation"
+                elif any(k in last_text for k in ["mapa de vacíos", "celdas rayadas", "artemis"]):
+                    last_di_topic = "gap_map"
+                elif any(k in last_text for k in ["métricas maestras", "1,219 ensayos", "autoextinción por radiación"]):
+                    last_di_topic = "master_metrics"
+
+        if last_di_topic:
+            from app.bot.data_intelligence_service import build_simple_data_intelligence_response
+            resp = build_simple_data_intelligence_response(
+                topic=last_di_topic,
+                question=request.question,
+                session_id=session_id,
+                language=language,
+                detail=session.get("last_data_intelligence_inquiry", {}).get("detail")
+            )
+            session["onboarding_completed"] = True
+            session["last_response"] = resp
+            session["history"].append({
+                "sender": "bot",
+                "text": resp.plain_language_answer,
+                "voice_text": resp.voice_text,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "applied_persona": resp.applied_persona
+            })
+            return resp
+
+    if not intents.get("data_intelligence_inquiry") and (ped_req or is_simp_req) and (session.get("last_shown_investigations") or (ped_req and ped_req.get("explicit_inv")) or session.get("last_pillar") or conditions.investigation or is_simp_req):
         shown_invs = session.get("last_shown_investigations", [])
-        ord_idx = ped_req.get("ordinal_index")
-        explicit_inv = ped_req.get("explicit_inv")
+        ord_idx = ped_req.get("ordinal_index") if ped_req else None
+        explicit_inv = ped_req.get("explicit_inv") if ped_req else None
         target_inv = None
 
         if ord_idx is not None and shown_invs:
@@ -3389,6 +4158,29 @@ def ask_fireguard_assistant(
 
         session["onboarding_completed"] = True
         session["last_response"] = resp
+        session["history"].append({
+            "sender": "bot",
+            "text": resp.plain_language_answer,
+            "voice_text": resp.voice_text,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "applied_persona": resp.applied_persona
+        })
+        return resp
+
+    # Manejo A.0: Inteligencia de Datos Espaciales (Figuras Científicas Reales, Métricas Maestras, Mapa de Vacíos, Correlaciones, Relaciones Cruzadas)
+    data_intelligence_inquiry = intents.get("data_intelligence_inquiry")
+    if data_intelligence_inquiry:
+        from app.bot.data_intelligence_service import build_data_intelligence_response
+        resp = build_data_intelligence_response(
+            inquiry=data_intelligence_inquiry,
+            question=request.question,
+            language=language,
+            session_id=session_id
+        )
+        session["onboarding_completed"] = True
+        session["last_response"] = resp
+        session["last_data_intelligence_topic"] = data_intelligence_inquiry.get("topic")
+        session["last_data_intelligence_inquiry"] = data_intelligence_inquiry
         session["history"].append({
             "sender": "bot",
             "text": resp.plain_language_answer,
@@ -4152,43 +4944,73 @@ def ask_fireguard_assistant(
         inv_set = {getattr(e, "investigation", None) for e in evidences if getattr(e, "investigation", None)}
         has_multi = len(inv_set) >= 2 or (" vs " in str(conditions.investigation))
         if wants_inter_contrast and not has_multi:
-            # No generar gráfica restringida a una sola investigación si el usuario pidió contrastar con otras
-            pass
-        else:
-            data_points = []
-            for e in evidences:
-                o2_val = e.key_variables.get("oxygen_percentage")
-                p_val = e.key_variables.get("pressure_kpa")
-                fl_val = e.key_variables.get("flow_velocity_cms")
-                inv_code = getattr(e, "investigation", "") or ""
-                label_text = f"{e.experiment_name} ({inv_code})" if has_multi and inv_code and not str(e.experiment_name).endswith(f"({inv_code})") else e.experiment_name
-                data_points.append(
-                    ChartDataPoint(
-                        label=label_text,
-                        value=float(o2_val) if o2_val is not None else 21.0,
-                        secondary_value=float(p_val) if p_val is not None else 101.3,
-                        category=str(e.key_variables.get("outcome") or "observado"),
-                        experiment_id=getattr(e, "evidence_id", getattr(e, "id", None)),
-                        notes=f"Inv: {inv_code} | " + (f"Flujo: {fl_val} cm/s | " if fl_val is not None else "") + f"Combustible: {e.key_variables.get('fuel')}"
-                    )
-                )
-            if has_multi:
-                chart_title = f"Comparativa: {' vs '.join(sorted(list(inv_set))[:3])}" if inv_set else f"Comparativa: {conditions.investigation}"
-                chart_desc = f"Contraste entre investigaciones ({', '.join(sorted(list(inv_set))[:3]) if inv_set else conditions.investigation}) en microgravedad."
-            else:
-                chart_title = f"Comparativa de Ensayos: {conditions.investigation}" if conditions.investigation else "Comparativa de Ensayos Relevantes de la NASA"
-                chart_desc = "Nivel de oxígeno, presión y desenlace observado en los experimentos seleccionados."
+            # Enriquecer evidencias con la contraparte para que la gráfica comparativa interactiva se genere
+            fallback_master = get_fallback_master_evidences()
+            curr_inv_code = list(inv_set)[0] if inv_set else (conditions.investigation or "BRE")
+            other_candidate = "BASS-II" if "BRE" in str(curr_inv_code).upper() else "ACME BRE"
+            raw_contrasts = [e for e in fallback_master if other_candidate in getattr(e, "investigation", "")]
+            for raw_e in raw_contrasts[:2]:
+                evidences.append(EvidenceSummaryItem(
+                    evidence_id=int(getattr(raw_e, "evidence_id", getattr(raw_e, "id", 1)) or 1),
+                    experiment_name=raw_e.experiment_name,
+                    investigation=raw_e.investigation,
+                    relevance_score=100.0,
+                    match_percentage=100,
+                    key_variables={
+                        "fuel": getattr(raw_e, "fuel", "material de prueba"),
+                        "oxygen_percentage": getattr(raw_e, "oxygen_percentage", 21.0),
+                        "pressure_kpa": getattr(raw_e, "pressure_kpa", 101.35),
+                        "flow_velocity_cms": getattr(raw_e, "flow_velocity_cms", 0.0),
+                        "outcome": getattr(raw_e, "outcome", "observado")
+                    },
+                    source_file="nasa_psi_master.csv",
+                    source_row=0,
+                    raw_data={}
+                ))
+            inv_set.add(other_candidate)
+            has_multi = True
 
-            ui_action = UIAction(
-                action_type="SHOW_CHART",
-                chart_type="BAR_COMPARISON",
-                title=chart_title,
-                description=chart_desc,
-                x_label="Experimento / Investigación",
-                y_label="Oxígeno (% O2)",
-                data_points=data_points,
-                applied_filters={"fuel": conditions.fuel, "gravity_level": conditions.gravity_level, "investigation": conditions.investigation}
+        data_points = []
+        for e in evidences:
+            o2_val = e.key_variables.get("oxygen_percentage")
+            p_val = e.key_variables.get("pressure_kpa")
+            fl_val = e.key_variables.get("flow_velocity_cms")
+            inv_code = getattr(e, "investigation", "") or ""
+            label_text = f"{e.experiment_name} ({inv_code})" if has_multi and inv_code and not str(e.experiment_name).endswith(f"({inv_code})") else e.experiment_name
+            data_points.append(
+                ChartDataPoint(
+                    label=label_text,
+                    value=float(o2_val) if o2_val is not None else 21.0,
+                    secondary_value=float(p_val) if p_val is not None else 101.3,
+                    category=str(e.key_variables.get("outcome") or "observado"),
+                    experiment_id=getattr(e, "evidence_id", getattr(e, "id", None)),
+                    notes=f"Inv: {inv_code} | " + (f"Flujo: {fl_val} cm/s | " if fl_val is not None else "") + f"Combustible: {e.key_variables.get('fuel')}"
+                )
             )
+        if has_multi:
+            chart_title = f"Comparativa: {' vs '.join(sorted(list(inv_set))[:3])}" if inv_set else f"Comparativa: {conditions.investigation}"
+            chart_desc = f"Contraste entre investigaciones ({', '.join(sorted(list(inv_set))[:3]) if inv_set else conditions.investigation}) en microgravedad."
+        else:
+            chart_title = f"Comparativa de Ensayos: {conditions.investigation}" if conditions.investigation else "Comparativa de Ensayos Relevantes de la NASA"
+            chart_desc = "Nivel de oxígeno, presión y desenlace observado en los experimentos seleccionados."
+
+        ui_action = UIAction(
+            action_type="SHOW_CHART",
+            chart_type="BAR_COMPARISON",
+            title=chart_title,
+            description=chart_desc,
+            x_label="Experimento / Investigación",
+            y_label="Oxígeno (% O2)",
+            data_points=data_points,
+            applied_filters={
+                "fuel": conditions.fuel,
+                "gravity_level": conditions.gravity_level,
+                "investigation": conditions.investigation,
+                "investigations": list(inv_set),
+                "target_type": "investigations_with_experiments",
+                "experimentIds": [e.experiment_name for e in evidences]
+            }
+        )
     elif intents.get("is_simulation_request") and evidences:
         primary_ev = evidences[0]
         ui_action = UIAction(
@@ -4206,6 +5028,8 @@ def ask_fireguard_assistant(
             "aplicación", "aplicacion", "relación", "relacion", "química", "quimica", "computación", "computacion"
         ])
     )
+    if is_career_active:
+        session["career_connection_requested"] = True
 
     response = synthesize_with_gemini_fallback(
         question=request.question,
@@ -4239,6 +5063,7 @@ def ask_fireguard_assistant(
     if active_evs:
         session["last_search_response"] = response
         session["last_shown_experiments"] = active_evs
+        record_conversation_experiments(session, active_evs)
     session["history"].append({
         "sender": "bot",
         "text": response.plain_language_answer,

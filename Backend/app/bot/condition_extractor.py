@@ -648,10 +648,11 @@ def is_each_investigation_experiment_request(text: str) -> bool:
         return False
     t = normalize_speech_query(text).lower()
     return bool(
-        re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?|ensé[ñn]ame|ponme|quiero)\b.*?\b(?:(?:un|1|dos|2|tres|3)?\s*(?:experimento\w*|ensayo\w*|prueba\w*))\b.*?\bde\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\b", t) or
-        re.search(r"\b(?:un|1|dos|2|tres|3)?\s*(?:experimento\w*|ensayo\w*|prueba\w*)\s+de\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\b", t) or
-        re.search(r"\b(?:un[oa]?|1)\s+de\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\b", t) or
-        re.search(r"\bde\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas)\s+(?:mu[eé]str\w*|dame|ensé[ñn]ame|ponme)\b", t) or
+        re.search(r"\b(?:mu[eé]str\w*|mostr\w*|dame|ver|listar?|ensé[ñn]ame|ponme|quiero)\b.*?\b(?:(?:un|1|dos|2|tres|3)?\s*(?:experimento\w*|ensayo\w*|prueba\w*))\b.*?\bde\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas|dos|ambas)\b", t) or
+        re.search(r"\b(?:un|1|dos|2|tres|3)?\s*(?:experimento\w*|ensayo\w*|prueba\w*)\s+de\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas|dos|ambas)\b", t) or
+        re.search(r"\b(?:un[oa]?|1)\s+de\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas|dos|ambas)\b", t) or
+        re.search(r"\bde\s+cada\s+(?:una|uno|investigaci[oó]n|ellas|esas|dos|ambas)\s+(?:mu[eé]str\w*|dame|ensé[ñn]ame|ponme)\b", t) or
+        re.search(r"\b(?:un|1|dos|2)?\s*(?:experimento\w*|ensayo\w*|prueba\w*)\s+de\s+(?:ambas|las\s+dos)\b", t) or
         re.search(r"\b(?:one|1|two|2)\s+(?:experiment|trial)\s+(?:from|of)\s+each\b", t) or
         re.search(r"\bshow\s+(?:me\s+)?(?:one|1)\s+(?:from|of)\s+each\b", t)
     )
@@ -795,7 +796,14 @@ def is_pillar_investigations_request(text: str) -> Optional[dict[str, Any]]:
         re.search(r"^(?:s[oó]lo|solo|eran|dije)?\s*(\d+|una?|uno?|dos|tres)\s*(?:nada\s+m[aá]s|por\s+favor)?\s*$", t)
     )
 
-    if not target_pillar and not is_count_correction:
+    # Si no hay pilar explícito en el texto, ÚNICAMENTE clasificar como solicitud de investigaciones de pilar
+    # si el texto menciona explícitamente "pilar", "investigación" o "investigaciones".
+    # Las consultas como "muéstrame sólo los 3 principales" o que mencionan "experimentos" NO son de pilar.
+    has_pillar_or_inv_mention = bool(re.search(r"\b(?:pilar\w*|investigaci[oó]n|investigaciones|estudios?|proyectos?)\b", t))
+    if not target_pillar and not has_pillar_or_inv_mention:
+        return None
+
+    if re.search(r"\b(?:experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b", t) and not has_pillar_or_inv_mention:
         return None
 
     # Verbos de acción o solicitud de despliegue (o mención explícita de cantidad de investigaciones)
@@ -943,9 +951,145 @@ def detect_tier_investigations_request(text: str) -> Optional[dict[str, Any]]:
     }
 
 
+def detect_data_intelligence_inquiry(text: str) -> Optional[dict[str, Any]]:
+    """Detecta si el usuario pregunta sobre algún componente del módulo de Inteligencia de Datos:
+    1. Figuras científicas reales (Artemis ranking, flammability envelope, ML feature importance, partial gravity, etc.)
+    2. Métricas maestras (1,219 ensayos, 12 proyectos, 57.4% sostenidas, 42.6% autoextinción)
+    3. Mapa de cobertura y vacíos (celdas rayadas, zona Artemis, 0 vuelos, sesgo ISS)
+    4. Matriz de correlaciones físicas (por qué la gravedad tiene guión/no tiene correlación, r=0.60 oxígeno vs año, etc.)
+    5. Relaciones cruzadas y comparaciones entre estos elementos.
+    """
+    if not text:
+        return None
+    t = normalize_speech_query(text).lower()
+
+    # 1. Relación cruzada / Comparación entre elementos del módulo
+    if re.search(r"\b(?:relaciona|relacionar|conecta|conectar|cruza|cruzar|v[ií]nculo|comparar?)\b", t) and (
+        (re.search(r"\b(?:mapa\s+de\s+vac[ií]os|vac[ií]os?|celdas?\s+rayadas?)\b", t) and re.search(r"\b(?:ranking|artemis|h[aá]bitats?|m[eé]tricas?|correlaci\w*)\b", t)) or
+        (re.search(r"\b(?:m[eé]tricas?\s+maestras?|1[,.]?219)\b", t) and re.search(r"\b(?:correlaci\w*|mapa|vac[ií]os?)\b", t)) or
+        (re.search(r"\b(?:cuadros?|gr[aá]ficos?)\b", t) and re.search(r"\b(?:unos?\s+con\s+otros?|entre\s+s[ií]|relacionar\w*)\b", t))
+    ):
+        return {
+            "topic": "cross_relation",
+            "detail": {"raw": text}
+        }
+
+    # 2. Figuras Científicas Específicas (21 Figuras)
+    # A. Ranking Artemis
+    if re.search(r"\b(?:ranking\s+de\s+investigaciones\s+para\s+h[aá]bitats?\s+artemis|ranking\s+artemis|h[aá]bitats?\s+artemis|artemis\s+34%?\s*o2|criticidad\s+artemis)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "habitat_artemis", "title": "Ranking de Investigaciones para Hábitats Artemis"}
+        }
+
+    # B. Envolvente Maestra de Inflamabilidad
+    if re.search(r"\b(?:envolvente\s+maestra(?:\s+de\s+inflamabilidad)?|l[ií]mite\s+de\s+inflamabilidad\s+general|flammability\s+envelope)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "master_flammability", "title": "Envolvente Maestra de Inflamabilidad (1,219 Ensayos)"}
+        }
+
+    # C. Distribución de Corridas de Vuelo
+    if re.search(r"\b(?:distribuci[oó]n\s+de\s+corridas\s+de\s+vuelo|volumen\s+de\s+vuelo\s+por\s+investigaci[oó]n|corridas\s+por\s+investigaci[oó]n)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "master_breakdown", "title": "Distribución de Corridas de Vuelo por Investigación"}
+        }
+
+    # D. Importancia de Variables Físicas (Modelo ML)
+    if re.search(r"\b(?:importancia\s+de\s+variables(?:\s+f[ií]sicas)?|feature\s+importance|variables?\s+m[aá]s\s+importantes?\s+del\s+modelo)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "ml_importance", "title": "Importancia de Variables Físicas (Modelo ML)"}
+        }
+
+    # E. Matriz de Confusión y Validación Cruzada
+    if re.search(r"\b(?:matriz\s+de\s+confusi[oó]n|validaci[oó]n\s+cruzada|confusion\s+matrix|exactitud\s+del\s+modelo\s+ml)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "ml_confusion", "title": "Matriz de Confusión y Validación Cruzada"}
+        }
+
+    # F. Gravedad Parcial (Luna y Marte)
+    if re.search(r"\b(?:gravedad\s+parcial|luna\s+y\s+marte|0\.166\s*g|1/6\s*g|3/8\s*g|propagaci[oó]n\s+en\s+la\s+luna)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "partial_gravity", "title": "Propagación de Llama en Gravedad Parcial (Luna y Marte)"}
+        }
+
+    # G. CFI-G Llama Fría
+    if re.search(r"\b(?:cfi-?g.*?(?:llama\s+fr[ií]a|presi[oó]n\s+vs\s+ox[ií]geno|tiempo\s+de\s+combusti[oó]n)|llama\s+fr[ií]a\s+en\s+cfi-?g|psi-?159.*?(?:gr[aá]fico|figura))\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "psi159_pressure", "title": "CFI-G: Presión vs Oxígeno y Llama Fría"}
+        }
+
+    # H. SAFFIRE Incendios a Gran Escala
+    if re.search(r"\b(?:saffire.*?(?:gran\s+escala|naves?\s+cygnus|flujo\s+vs\s+ox[ií]geno|tela\s+sibal)|psi-?98.*?(?:gr[aá]fico|figura)|psi-?99|psi-?100)\b", t) and re.search(r"\b(?:gr[aá]fico|figura|curva|plot)\b", t):
+        return {
+            "topic": "figure",
+            "detail": {"figure_id": "saffire_flow", "title": "SAFFIRE: Incendios a Gran Escala en Naves Cygnus"}
+        }
+
+    # I. Genérica de Gráficos del Módulo (ej. 'explícame el gráfico X')
+    m_fig = re.search(r"\b(?:gr[aá]fico|figura|diagrama)\s+['\"]?([^'\"\n\r]+)['\"]?\b", t)
+    if m_fig and re.search(r"\b(?:expl[ií]came|qu[eé]\s+(?:es|significa)|cu[eé]ntame|analiza|qu[eé]\s+muestra)\b", t):
+        candidate_title = m_fig.group(1).strip()
+        if not re.search(r"\b(?:de\s+barras|de\s+lineas|circular|pastel)\b", candidate_title):
+            return {
+                "topic": "figure",
+                "detail": {
+                    "figure_id": "habitat_artemis" if "artemis" in candidate_title else "master_flammability",
+                    "title": candidate_title
+                }
+            }
+
+    # 3. Métricas Maestras (1,219 Ensayos, 12 Proyectos, 57.4% Sostenidas, 42.6% Autoextinción)
+    if (
+        re.search(r"\b(?:m[eé]tricas?\s+maestras?|m[eé]tricas?\s+de\s+inteligencia)\b", t) or
+        (re.search(r"\b1[,.]?219\s+(?:ensayos?|corridas?|experimentos?|vuelos?)\b", t) and re.search(r"\b(?:qu[eé]\s+(?:es|significan?)|por\s+qu[eé]|expl[ií]came|cu[eé]ntame|analiza)\b", t)) or
+        re.search(r"\b(?:por\s+qu[eé]\s+(?:se\s+)?autoextingu\w*|autoextinci[oó]n\s+por\s+radiaci[oó]n\s+\(?42\.6%?\)?|llamas?\s+sostenidas?\s+\(?57\.4%?\)?)\b", t) or
+        re.search(r"\b(?:12\s+proyectos\s+de\s+vuelo|proyectos\s+de\s+vuelo\s+curados)\b", t)
+    ):
+        return {
+            "topic": "master_metrics",
+            "detail": {"raw": text}
+        }
+
+    # 4. Mapa de Cobertura y Vacíos (Celdas Rayadas, Zona Artemis, 0 Vuelos)
+    if (
+        re.search(r"\b(?:mapa\s+de\s+vac[ií]os|mapa\s+de\s+cobertura|mapa\s+de\s+investigaci[oó]n\s+de\s+datos)\b", t) or
+        re.search(r"\b(?:celdas?\s+rayadas?|por\s+qu[eé]\s+hay\s+(?:celdas\s+)?rayadas?|vac[ií]os?\s+de\s+datos|vac[ií]o\s+cr[ií]tico)\b", t) or
+        (re.search(r"\b(?:zona\s+artemis|h[aá]bitats?\s+artemis)\b", t) and re.search(r"\b(?:mapa|celda|vac[ií]o)\b", t)) or
+        re.search(r"\b(?:celda\s+de\s+presi[oó]n|0\s+vuelos?\s+orbitales?|sesgo\s+de\s+la\s+iss\s+en\s+el\s+mapa)\b", t)
+    ):
+        return {
+            "topic": "gap_map",
+            "detail": {"raw": text}
+        }
+
+    # 5. Matriz de Correlaciones Físicas (Pearson, Gravedad Invariante '-')
+    if (
+        re.search(r"\b(?:matriz\s+de\s+correlaciones?|correlaciones?\s+f[ií]sicas?)\b", t) or
+        re.search(r"\b(?:por\s+qu[eé]\s+la\s+gravedad\s+(?:tiene|muestra)\s+(?:un\s+)?gui[oó]n|por\s+qu[eé]\s+la\s+gravedad\s+no\s+tiene\s+correlaci[oó]n|gravedad\s+dice\s*--|gravedad\s+muestra\s*--)\b", t) or
+        re.search(r"\b(?:coeficientes?\s+de\s+pearson|correlaci[oó]n\s+de\s+pearson)\b", t) or
+        (re.search(r"\box[ií]geno\s+vs\s+a[ñn]o\b", t) and re.search(r"\b(?:correlaci[oó]n|0\.60|qu[eé]\s+significa)\b", t)) or
+        (re.search(r"\bflujo\s+vs\s+a[ñn]o\b", t) and re.search(r"\b(?:correlaci[oó]n|0\.37|qu[eé]\s+significa)\b", t))
+    ):
+        return {
+            "topic": "correlation",
+            "detail": {"raw": text}
+        }
+
+    return None
+
+
 def is_priority_explanation_request(text: str) -> bool:
     """Detecta si el usuario pregunta conceptualmente sobre el Nivel de Prioridad (#1 al #24), Core Flight, o cálculo de ranking."""
     if not text:
+        return False
+    # Si es una consulta de inteligencia de datos (figuras, vacíos, correlaciones, métricas maestras), NO es explicación de nivel de prioridad
+    if detect_data_intelligence_inquiry(text):
         return False
     # Si la consulta solicita investigaciones de un nivel de prioridad o la clasificación de una investigación, NO es una explicación
     if detect_tier_investigations_request(text) or is_investigation_classification_inquiry(text):
@@ -975,15 +1119,28 @@ def is_priority_explanation_request(text: str) -> bool:
     )
 
 
+def is_simplification_or_clarification_request(text: str) -> bool:
+    """Detecta si el usuario solicita simplificar una explicación previa, usar palabras cotidianas o indica que no entendió
+    (ej. "Explícale de una manera más sencilla que no te entiendo", "explícalo más fácil", "no entiendo", "en palabras sencillas").
+    """
+    if not text:
+        return False
+    t = normalize_speech_query(text).lower()
+    has_not_understood = bool(re.search(r"\bno\s+(?:te\s+)?(?:entend[ií]|entien?d[oó]|me\s+qued[oó]\s+clar[oa]|comprend[oóeií]|capto)\b", t))
+    has_simpler = bool(re.search(r"\b(?:de\s+(?:una\s+)?manera\s+|con\s+palabras\s+|en\s+lenguaje\s+)?m[aá]s\s+(?:sencill[oa]s?|simples?|f[aá]cil(?:es)?|clar[oa]s?)\b", t))
+    has_dummies_or_child = bool(re.search(r"\b(?:para\s+dummies|como\s+para\s+un\s+ni[ñn]o|en\s+cristiano|en\s+palabras\s+simples|en\s+palabras\s+sencillas|h[aá]zlo\s+m[aá]s\s+simple|h[aá]zlo\s+m[aá]s\s+f[aá]cil|ponlo\s+m[aá]s\s+f[aá]cil|demasiado\s+t[eé]cnico|muy\s+t[eé]cnico|no\s+entend[ií]\s+nada)\b", t))
+    has_explain_simple = bool(re.search(r"\b(?:expl[ií]cal[eo]|expl[ií]came|expl[ií]camelo|expl[ií]calo|aclara)\b", t) and re.search(r"\b(?:sencill[oa]|simple|f[aá]cil|clar[oa]|f[aá]cilm?ente|cotidian[oa])\b", t))
+    return has_not_understood or has_simpler or has_dummies_or_child or has_explain_simple
+
+
 def detect_pedagogical_or_ordinal_clarification(text: str) -> Optional[dict[str, Any]]:
     """Detecta si el usuario solicita una aclaración pedagógica, analogía, ejemplo sencillo
-
     o explicación intuitiva de un elemento ordinal (ej: 'el segundo', 'la primera').
     """
     if not text:
         return None
-    # Si es una consulta conceptual de prioridad, pilares o filtros, NO es una analogía pedagógica de un ensayo
-    if is_priority_explanation_request(text) or is_pillars_explanation_request(text) or is_filters_explanation_request(text):
+    # Si es una consulta conceptual de prioridad, pilares, filtros o inteligencia de datos, NO es una analogía pedagógica de un ensayo
+    if is_priority_explanation_request(text) or is_pillars_explanation_request(text) or is_filters_explanation_request(text) or detect_data_intelligence_inquiry(text):
         return None
     t = normalize_speech_query(text).lower()
 
@@ -1013,13 +1170,14 @@ def detect_pedagogical_or_ordinal_clarification(text: str) -> Optional[dict[str,
 
     # 3. Detectar marcadores pedagógicos, de simplificación o solicitud de analogía
     has_pedagogical_marker = bool(
-        re.search(r"\b(?:no\s+(?:entend[ií]|me\s+qued[oó]\s+clar[oa]|comprend[ií]|capto))\b", t) or
+        is_simplification_or_clarification_request(text) or
+        re.search(r"\b(?:no\s+(?:te\s+)?(?:entend[ií]|entien?d[oó]|me\s+qued[oó]\s+clar[oa]|comprend[oóeií]|capto))\b", t) or
         re.search(r"\b(?:ejemplo\s+(?:sencillo|simple|pr[aá]ctico|cotidiano|real|de\s+la\s+vida\s+real|f[aá]cil))\b", t) or
         re.search(r"\b(?:analog[ií]a|met[aá]fora)\b", t) or
-        re.search(r"\b(?:en\s+palabras\s+(?:m[aá]s\s+)?(?:sencillas|simples|f[aá]ciles|claras))\b", t) or
-        re.search(r"\b(?:m[aá]s\s+(?:sencillo|simple|f[aá]cil|claro))\b", t) or
+        re.search(r"\b(?:en\s+palabras\s+(?:m[aá]s\s+)?(?:sencill[oa]s|simples|f[aá]ciles|clar[oa]s))\b", t) or
+        re.search(r"\b(?:m[aá]s\s+(?:sencill[oa]|simple|f[aá]cil|clar[oa]))\b", t) or
         re.search(r"\b(?:para\s+(?:un\s+)?(?:ni[ñn]o|principiante|estudiante|colegio|dummies))\b", t) or
-        re.search(r"\b(?:c[oó]mo\s+funciona|qu[eé]\s+hace|de\s+qu[eé]\s+trata|expl[ií]came\s+m[aá]s|expl[ií]camelo|expl[ií]calo|podr[ií]as?\s+explicar)\b", t) or
+        re.search(r"\b(?:c[oó]mo\s+funciona|qu[eé]\s+hace|de\s+qu[eé]\s+trata|expl[ií]cal[eo]|expl[ií]came\s+m[aá]s|expl[ií]camelo|expl[ií]calo|podr[ií]as?\s+explicar)\b", t) or
         re.search(r"\b(?:un\s+ejemplo|darme\s+un\s+ejemplo|dame\s+un\s+ejemplo)\b", t)
     )
 
@@ -1029,7 +1187,8 @@ def detect_pedagogical_or_ordinal_clarification(text: str) -> Optional[dict[str,
             "explicit_inv": explicit_inv,
             "has_pedagogical_marker": has_pedagogical_marker,
             "wants_example": bool(re.search(r"\bejemplo\b", t)),
-            "wants_analogy": bool(re.search(r"\b(?:analog[ií]a|met[aá]fora)\b", t))
+            "wants_analogy": bool(re.search(r"\b(?:analog[ií]a|met[aá]fora)\b", t)),
+            "is_simplification": is_simplification_or_clarification_request(text)
         }
     return None
 
@@ -1101,18 +1260,23 @@ def detect_inter_investigation_comparison(text: str) -> tuple[bool, list[str], s
         return True, inv_names, "EXPLICIT_MULTIPLE"
 
     # 2. ¿Pide comparar / contrastar la investigación actual con otra / otras / las demás / el resto / una diferente?
+    is_anaphoric_other = bool(
+        re.search(r"^(?:y\s+)?(?:otra|otro|otras|otros|dame\s+otra|dime\s+otra|muestra\s+otra|mu[eé]strame\s+otra|ver\s+otra|otra\s+m[aá]s|otra\s+investigaci[oó]n|otro\s+experimento|otro\s+ensayo)\??$", q_lower) or
+        re.search(r"\b(?:y\s+de\s+otra|y\s+con\s+otra|cu[aá]l\s+otra|qu[eé]\s+otra)\??\b", q_lower)
+    )
     is_contrast_others = bool(
+        is_anaphoric_other or
         re.search(r"\b(?:entre\s+esta(?:\s+investigaci[oó]n)?\s+y\s+(?:otra[s]?|las\s+otra[s]?|las\s+dem[aá]s|el\s+resto|una\s+diferente|una\s+distinta))\b", q_lower) or
         re.search(r"\b(?:con|de|frente\s+a|vs)\s+(?:otra[s]?|las\s+otra[s]?|las\s+dem[aá]s|el\s+resto|una\s+diferente|una\s+distinta)(?:\s+investigaci[oó]n|\s+investigaciones)?\b", q_lower) or
         re.search(r"\b(?:esta(?:\s+investigaci[oó]n)?\s+(?:y|con|frente\s+a|vs)\s+(?:otra[s]?|las\s+otra[s]?|las\s+dem[aá]s|el\s+resto|una\s+diferente|una\s+distinta))\b", q_lower) or
         re.search(r"\b(?:diferencia[s]?|compar\w*)\s+(?:entre\s+)?esta(?:\s+investigaci[oó]n)?\s+(?:y\s+)?(?:otra[s]?|las\s+dem[aá]s|las\s+otras)(?:\s+investigaci[oó]n|\s+investigaciones)?\b", q_lower) or
-        re.search(r"\bcu[aá]l\s+es\s+la\s+diferencia\s+entre\s+esta(?:\s+investigaci[oó]n)?\s+y\s+(?:las\s+otras|las\s+dem[aá]s|otra[s]?|el\s+resto)\b", q_lower) or
+        re.search(r"\bcu[aá]l\s+es\s+la\s+diferencia\s+(?:de\s+esta\s+investigaci[oó]n\s+con\s+otras?|entre\s+esta(?:\s+investigaci[oó]n)?\s+y\s+(?:las\s+otras|las\s+dem[aá]s|otra[s]?|el\s+resto))\b", q_lower) or
         re.search(r"\bcomparar?\s+(?:esta\s+investigaci[oó]n\s+)?con\s+(?:las\s+dem[aá]s|las\s+otras|otra[s]?|el\s+resto|una\s+diferente)\b", q_lower) or
         re.search(r"\b(?:gr[aá]fica\s+comparativa|comparativa|compara|comparar)\s+(?:entre\s+esta\s+investigaci[oó]n\s+y\s+una\s+diferente|con\s+otra\s+investigaci[oó]n|con\s+una\s+diferente|con\s+otra\s+distinta|con\s+otra)\b", q_lower) or
-        re.search(r"\b(?:diferencia|diferencias)\s+con\s+otra\s+investigaci[oó]n\b", q_lower)
+        re.search(r"\b(?:diferencia|diferencias)\s+con\s+otra(?:\s+investigaci[oó]n)?\b", q_lower)
     )
 
-    if has_comparison_keywords and is_contrast_others:
+    if (has_comparison_keywords and is_contrast_others) or is_anaphoric_other:
         return True, inv_names, "CONTRAST_ALL"
 
     return False, inv_names, "NONE"
@@ -1120,32 +1284,155 @@ def detect_inter_investigation_comparison(text: str) -> tuple[bool, list[str], s
 
 def is_anaphoric_experiment_chart_request(text: str) -> bool:
     """
-    Detecta si el usuario pide una gráfica comparativa o visualización
+    Detecta si el usuario pide una comparativa, gráfica comparativa o visualización
     específicamente de los experimentos o ensayos actualmente mostrados en pantalla / contexto previo.
     Ejemplos:
+      - "Compara los experimentos."
+      - "Compara los experimentos"
+      - "Compara los ensayos"
+      - "Compara los 3 experimentos"
+      - "Compáralos"
+      - "Compara estos"
       - "Una gráfica comparativa de los experimentos."
       - "Haz una gráfica comparativa de los experimentos"
       - "Gráfica comparativa de los ensayos."
       - "Gráfica de estos experimentos."
       - "Compara estos experimentos en una gráfica."
       - "Muéstrame una gráfica de ellos."
+      - "Diferencias entre los experimentos"
     """
     if not text:
         return False
     t = normalize_speech_query(text).lower()
-    has_chart_or_comp = bool(re.search(r"\b(grafica|gráfica|grafico|gráfico|chart|plot|diagrama|visualiza|curva|comparativa|comparar)\b", t))
+
+    # Excluir si pide comparar entre investigaciones completas (ej. 'entre esta investigación y otra')
+    if re.search(r"\b(?:entre\s+(?:esta|dos)\s+investigaci|con\s+otra\s+investigaci|frente\s+a\s+otra\s+investigaci|otra\s+investigaci[oó]n|investigaciones\b.*?\b(?:otra|distinta|diferente))\b", t):
+        return False
+
+    has_chart_or_comp = bool(re.search(
+        r"\b(grafica|gráfica|grafico|gráfico|chart|plot|diagrama|visualiza|visualizar|curva|comparativa|comparaci[oó]n|comparar?|compara|comp[aá]ralos?|contrasta|contrastar|diferencia[s]?)\b",
+        t
+    ))
     if not has_chart_or_comp:
         return False
 
-    # Excluir si pide comparar entre investigaciones completas (ej. 'entre esta investigación y otra')
-    if re.search(r"\b(?:entre\s+(?:esta|dos)\s+investigaci|con\s+otra\s+investigaci|frente\s+a\s+otra\s+investigaci|otra\s+investigaci[oó]n|investigaciones)\b", t):
-        return False
-
     return bool(
-        re.search(r"\b(?:de|entre)\s+(?:los|estos|dichos|esos)?\s*(?:experimentos|ensayos|pruebas|corridas|datos)\b", t) or
-        re.search(r"\b(?:de\s+)?(?:ellos|ellas|estos|los\s+mismos|los\s+anteriores)\b", t) or
-        re.search(r"\b(?:gr[aá]fica\s+comparativa|comparativa\s+en\s+gr[aá]fica)\s+de\s+(?:los|estos|dichos)?\s*(?:experimentos|ensayos|pruebas)\b", t)
+        # "compara los experimentos", "comparar ensayos", "compara estas pruebas", "compara los 3 experimentos", "compara los resultados"
+        re.search(r"\b(?:compara[r]?|comp[aá]ralos?|contrasta[r]?|diferencia[s]?|grafica|gr[aá]fica)\b.*?\b(?:los|las|estos|estas|dichos|dichas|esos|esas|\d+)?\s*(?:experimentos?|ensayos?|pruebas?|corridas?|casos?|resultados?)\b", t) or
+        # "compara estos", "compáralos", "contrasta estos"
+        re.search(r"\b(?:compara[r]?|comp[aá]ralos?|contrasta[r]?)\s+(?:estos|estas|aquellos|aquellas|ambos|los\s+dos|los\s+tres)\b", t) or
+        # "de los experimentos", "entre los ensayos", "de ellos", "entre ellos", "entre estos"
+        re.search(r"\b(?:de|entre)\s+(?:los|las|estos|estas|dichos|dichas|esos|esas)?\s*(?:experimentos?|ensayos?|pruebas?|corridas?|datos|resultados?)\b", t) or
+        re.search(r"\b(?:de|entre)\s+(?:ellos|ellas|estos|estas|los\s+mismos|las\s+mismas|los\s+anteriores)\b", t) or
+        re.search(r"\b(?:gr[aá]fica\s+comparativa|comparativa\s+en\s+gr[aá]fica|comparativa\s+interactiva)\b", t) or
+        re.search(r"^(?:compara|comparar|comp[aá]ralos|contrasta|contrastar|comparativa)(?:\s+(?:por\s+favor|ahora))?[\.\?!]?$", t)
     )
+
+
+def detect_contrast_current_vs_previous_experiments(text: str) -> bool:
+    """
+    Detecta si el usuario pide contrastar o diferenciar el experimento o llama actual
+    con los experimentos previamente mencionados en la conversación.
+    Ejemplos:
+      - "¿Cuál es la diferencia de la llama de este experimento con la de los que me mencionaste anteriormente?"
+      - "¿Qué diferencia tiene este experimento con los anteriores?"
+      - "Compara esta llama con las que me mostraste antes"
+      - "¿En qué se diferencia este ensayo con los que vimos?"
+      - "¿Cómo se compara este experimento con los demás que me mencionaste?"
+    """
+    if not text:
+        return False
+    t = normalize_speech_query(text).lower()
+    has_current_ref = bool(
+        re.search(r"\b(?:de\s+)?(?:este|esta|dicho|dicha)\s+(?:experimento|ensayo|prueba|llama|caso)\b", t) or
+        re.search(r"\b(?:la\s+llama\s+de\s+este\s+experimento|el\s+experimento\s+actual|este\s+[uú]ltimo|esta\s+[uú]ltima)\b", t)
+    )
+    has_contrast = bool(
+        re.search(r"\b(diferencia|diferencias|distin\w*|compar\w*|frente\s+a|versus|vs|en\s+comparaci[oó]n|contraste|contrastar)\b", t)
+    )
+    has_previous_ref = bool(
+        re.search(r"\b(?:con\s+(?:la\s+de\s+|el\s+de\s+)?(?:los|las)\s+)?(?:que\s+(?:me\s+)?(?:mencionaste|mostraste|dijiste|hablaste|presentaste|vimos|explicaste))\b", t) or
+        re.search(r"\b(?:con\s+)?(?:los|las|de\s+los|de\s+las)\s+(?:anteriores|previos?|otros?|dem[aá]s)\b", t) or
+        re.search(r"\b(?:anteriormente|antes)\b", t)
+    )
+    return has_contrast and (has_current_ref and has_previous_ref)
+
+
+def detect_anaphoric_count_refinement(text: str) -> Optional[dict[str, Any]]:
+    """
+    Detecta si el usuario está realizando un refinamiento de cantidad o solicitud anafórica de los N principales
+    sobre los resultados mostrados previamente (experimentos o investigaciones).
+    Ejemplos:
+      - "Muéstrame sólo los 3 principales."
+      - "Muéstrame los 3 principales"
+      - "Solo los 3 principales"
+      - "Sólo los 3 principales"
+      - "Los 3 principales"
+      - "Solo los 3 mejores"
+      - "Dame solo 3"
+      - "Solo 3"
+      - "Sólo 3"
+      - "Muestra 3"
+      - "Muéstrame 3"
+      - "Solo quiero ver 3"
+      - "Eran 3"
+      - "Te pedí 3"
+      - "Sólo te pedí dos"
+      - "Solo 3 experimentos"
+      - "Muéstrame 3 de ellos"
+    """
+    if not text:
+        return None
+    t = normalize_speech_query(text).lower()
+
+    # Si menciona explícitamente un pilar (prevención, supresión, detección), delegar al extractor de pilares
+    if re.search(r"\b(?:prevenci[oó]n|supresi[oó]n|detecci[oó]n|inflamab\w*)\b", t):
+        return None
+
+    # Si la consulta contiene condiciones físicas numéricas (ej. "10% de oxígeno", "101 kPa"),
+    # se trata de una búsqueda de parámetros, NO de un refinamiento anafórico de cantidad.
+    if re.search(r"\b\d+(?:\.\d+)?\s*%\s*(?:o2|ox[ií]geno|de\s+ox[ií]geno)?\b", t):
+        return None
+    if re.search(r"\b\d+(?:\.\d+)?\s*(?:kpa|atm|bar|psia|cm/s)\b", t):
+        return None
+
+    # Detectar cantidad
+    match = (
+        re.search(r"\b(?:s[oó]lo|solo|mu[eé]strame|muestra|dame|ver|enseña|ens[eé]ñame)?\s*(?:s[oó]lo|solo)?\s*(?:los|las)?\s*(\d+|una?|uno?|dos|tres|cuatro|cinco|seis)\s*(?:principales|mejores|m[aá]s\s+relevantes|primeros?|clave)?\b", t) or
+        re.search(r"\b(?:te\s+ped[ií]|dije|te\s+dije|eran|quer[ií]a|ped[ií])\b.*?\b(\d+|una?|uno?|dos|tres|cuatro|cinco|seis)\b", t) or
+        re.search(r"^(?:s[oó]lo|solo|eran|dije)?\s*(\d+|una?|uno?|dos|tres|cuatro|cinco|seis)\s*(?:nada\s+m[aá]s|por\s+favor)?\s*$", t)
+    )
+    if not match:
+        return None
+
+    words_to_num = {
+        "un": 1, "una": 1, "uno": 1,
+        "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6
+    }
+    raw_num = match.group(1).strip().lower()
+    count = words_to_num.get(raw_num, int(raw_num) if raw_num.isdigit() else 3)
+
+    target_type = None
+    if re.search(r"\b(?:experimento\w*|ensayo\w*|prueba\w*|corrida\w*)\b", t):
+        target_type = "experiments"
+    elif re.search(r"\b(?:investigaci\w+|estudio\w*|proyecto\w*)\b", t):
+        target_type = "investigations"
+
+    # Verificar que haya una señal clara de refinamiento/selección anafórica
+    is_refinement = bool(
+        re.search(r"\b(s[oó]lo|solo|principal\w*|mejor\w*|relevante\w*|primero\w*|clave|de\s+ellos|de\s+ellas|de\s+esos|de\s+esas|ped[ií]|dije|eran)\b", t) or
+        re.search(r"^(?:mu[eé]strame|muestra|dame|ver)\s+(?:s[oó]lo|solo|los|las)?\s*\d+\b", t) or
+        re.search(r"^(?:los|las)\s+\d+\s+(?:principales|mejores)\b", t)
+    )
+
+    if not is_refinement and not target_type:
+        return None
+
+    return {
+        "count": count,
+        "is_refinement": True,
+        "target_type": target_type
+    }
 
 
 def extract_user_intents(question: str) -> dict[str, Any]:
@@ -1158,14 +1445,18 @@ def extract_user_intents(question: str) -> dict[str, Any]:
         "inter_comparison_invs": comp_invs,
         "inter_comparison_mode": comp_mode,
         "is_anaphoric_experiment_chart_request": is_anaphoric_experiment_chart_request(question),
+        "is_contrast_current_vs_previous_experiments": detect_contrast_current_vs_previous_experiments(question),
+        "anaphoric_count_refinement": detect_anaphoric_count_refinement(question),
         "investigation_classification_inquiry": is_investigation_classification_inquiry(question),
         "is_each_investigation_experiment_request": is_each_investigation_experiment_request(question),
         "pillar_experiments_request": detect_pillar_experiments_request(question),
         "pillar_investigations_request": is_pillar_investigations_request(question),
         "tier_investigations_request": detect_tier_investigations_request(question),
         "pedagogical_clarification": detect_pedagogical_or_ordinal_clarification(question),
+        "is_simplification_request": is_simplification_or_clarification_request(question),
         "is_pillars_explanation_request": is_pillars_explanation_request(question),
         "is_filters_explanation_request": is_filters_explanation_request(question),
+        "data_intelligence_inquiry": detect_data_intelligence_inquiry(question),
         "is_priority_explanation_request": is_priority_explanation_request(question),
         "is_app_guide_request": is_app_guide_request(question),
         "is_chart_request": bool(re.search(r"\b(grafica|gráfica|grafico|gráfico|chart|plot|diagrama|visualiza|curva)\b", q_lower)),

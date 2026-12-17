@@ -6,8 +6,16 @@ import { NavigationProvider } from '@/context/NavigationContext';
 import AppShell from '@/components/layout/AppShell';
 
 export const metadata = {
-  title: 'FIREGUARD AI',
+  title: 'FIREGUARD AI - NASA Space Apps',
   description: 'Interfaz científica para entender el comportamiento del fuego en microgravedad (NASA Space Apps Challenge 2026, Flame in Freefall)',
+  icons: {
+    icon: [
+      { url: '/assets/nasa-logo.png', type: 'image/png' },
+      { url: '/favicon.ico' },
+    ],
+    shortcut: '/assets/nasa-logo.png',
+    apple: '/assets/nasa-logo.png',
+  },
 };
 
 export const viewport = {
@@ -21,6 +29,9 @@ export default function RootLayout({ children }) {
     <html lang="es">
       <head>
         <meta charSet="utf-8" />
+        <link rel="icon" href="/assets/nasa-logo.png" type="image/png" />
+        <link rel="shortcut icon" href="/assets/nasa-logo.png" type="image/png" />
+        <link rel="apple-touch-icon" href="/assets/nasa-logo.png" />
       </head>
       <body>
         <I18nProvider>

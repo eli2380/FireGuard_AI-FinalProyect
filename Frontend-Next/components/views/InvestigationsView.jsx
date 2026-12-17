@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigation } from '@/context/NavigationContext';
 import { useI18n } from '@/context/I18nContext';
 import { fetchCatalogInvestigaciones } from '@/lib/api';
@@ -69,9 +70,14 @@ export default function InvestigationsView() {
   // Estado para desplegar experimentos y ver ficha técnica detallada
   const [expandedInvs, setExpandedInvs] = useState({});
   const [selectedExpModal, setSelectedExpModal] = useState(null);
+  const [mounted, setMounted] = useState(false);
   const [expDisplayLimit, setExpDisplayLimit] = useState({});
   const [expSearchMap, setExpSearchMap] = useState({});
   const [curieFilter, setCurieFilter] = useState(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Escuchar y aplicar filtros activos enviados por Curie
   useEffect(() => {
@@ -86,19 +92,43 @@ export default function InvestigationsView() {
         (Array.isArray(filterObj.experimentIds) && filterObj.experimentIds.length > 0)
       );
 
-      // Si no hay experimentos explícitos o es una solicitud de investigaciones, mantener acordeones colapsados
-      if (!hasMatchedExperiments) {
+      const hasSpecificInvs = Array.isArray(filterObj.investigations) && filterObj.investigations.length > 0 && filterObj.investigations.length <= 4;
+      const hasConditionInv = Boolean(filterObj.detectedConditions?.investigation);
+
+      // Si no hay experimentos explícitos ni investigaciones específicas acotadas, mantener acordeones colapsados
+      if (!hasMatchedExperiments && !hasSpecificInvs && !hasConditionInv) {
         setExpandedInvs({});
         return;
       }
 
-      // Expandir ÚNICAMENTE por experimentos contenidos
+      // Expandir por investigaciones explícitas
+      if (Array.isArray(filterObj.investigations)) {
+        filterObj.investigations.forEach((inv) => {
+          const invStr = (typeof inv === 'string' ? inv : (inv?.id || inv?.code || '')).toUpperCase().trim();
+          if (invStr) {
+            nextExp[invStr] = true;
+            const mapped = codeToPsiMap[invStr];
+            if (mapped) nextExp[mapped] = true;
+          }
+        });
+      }
+
+      // Expandir por investigación detectada en condiciones
+      if (filterObj.detectedConditions?.investigation) {
+        const condStr = String(filterObj.detectedConditions.investigation).toUpperCase().trim();
+        nextExp[condStr] = true;
+        const mapped = codeToPsiMap[condStr];
+        if (mapped) nextExp[mapped] = true;
+      }
+
+      // Expandir por experimentos contenidos
       if (Array.isArray(filterObj.experiments)) {
         filterObj.experiments.forEach((exp) => {
           const invId = exp.investigation_id || exp.investigation_code || exp.investigation;
           if (invId) {
-            nextExp[invId] = true;
-            const mapped = codeToPsiMap[String(invId).toUpperCase()];
+            const invStr = String(invId).toUpperCase().trim();
+            nextExp[invStr] = true;
+            const mapped = codeToPsiMap[invStr];
             if (mapped) nextExp[mapped] = true;
           }
         });
@@ -107,7 +137,7 @@ export default function InvestigationsView() {
       // Expandir si hay experimentIds que incluyan el código de investigación
       if (Array.isArray(filterObj.experimentIds)) {
         filterObj.experimentIds.forEach((expId) => {
-          const prefix = String(expId).split('-')[0].toUpperCase();
+          const prefix = String(expId).split('-')[0].toUpperCase().trim();
           if (prefix) {
             nextExp[prefix] = true;
             const mapped = codeToPsiMap[prefix];
@@ -124,12 +154,15 @@ export default function InvestigationsView() {
       setCurieFilter(active);
       expandMatchingInvs(active);
       const effectivePillar = active.pillar || active.detectedConditions?.safety_pillar;
-      if (effectivePillar) {
+      const hasSpecificInvs = (active.investigations && active.investigations.length > 0) ||
+                             (active.experiments && active.experiments.length > 0) ||
+                             (active.experimentIds && active.experimentIds.length > 0);
+      if (effectivePillar && !hasSpecificInvs) {
         setSelectedPillar(effectivePillar);
       } else {
         setSelectedPillar('ALL');
       }
-      if (active.tier) {
+      if (active.tier && !hasSpecificInvs) {
         setSelectedTier(active.tier);
       } else {
         setSelectedTier('ALL');
@@ -144,12 +177,15 @@ export default function InvestigationsView() {
         setCurieFilter(data);
         expandMatchingInvs(data);
         const effectivePillar = data.pillar || data.detectedConditions?.safety_pillar;
-        if (effectivePillar) {
+        const hasSpecificInvs = (data.investigations && data.investigations.length > 0) ||
+                               (data.experiments && data.experiments.length > 0) ||
+                               (data.experimentIds && data.experimentIds.length > 0);
+        if (effectivePillar && !hasSpecificInvs) {
           setSelectedPillar(effectivePillar);
         } else {
           setSelectedPillar('ALL');
         }
-        if (data.tier) {
+        if (data.tier && !hasSpecificInvs) {
           setSelectedTier(data.tier);
         } else {
           setSelectedTier('ALL');
@@ -231,7 +267,12 @@ export default function InvestigationsView() {
         }
 
         // Filtro por Pilar de Seguridad
-        if (selectedPillar !== 'ALL') {
+        const hasSpecificInvsOrExps = curieFilter && (
+          (curieFilter.investigations && curieFilter.investigations.length > 0) ||
+          (curieFilter.experiments && curieFilter.experiments.length > 0) ||
+          (curieFilter.experimentIds && curieFilter.experimentIds.length > 0)
+        );
+        if (!hasSpecificInvsOrExps && selectedPillar !== 'ALL') {
           if (inv.safety_pillar !== selectedPillar) return false;
         }
 
@@ -552,9 +593,9 @@ export default function InvestigationsView() {
                     letterSpacing: '0.4px',
                   }}
                 >
-                  {curieFilter.investigations?.length > 0 && (!curieFilter.experiments || curieFilter.experiments.length === 0)
-                    ? `${curieFilter.investigations.length} INVESTIGACI${curieFilter.investigations.length > 1 ? 'ONES' : 'ÓN'} COINCIDENTE${curieFilter.investigations.length > 1 ? 'S' : ''}`
-                    : `${curieFilter.count || curieBannerExperiments.length || curieFilter.experimentIds?.length || 0} EXPERIMENTOS COINCIDENTES`}
+                  {(curieFilter.is_investigations_request || (curieFilter.investigations?.length > 0 && (!curieBannerExperiments || curieBannerExperiments.length === 0) && (!curieFilter.experimentIds || curieFilter.experimentIds.length === 0)))
+                    ? `${curieFilter.investigations?.length || curieFilter.count || 1} INVESTIGACI${(curieFilter.investigations?.length || curieFilter.count || 1) > 1 ? 'ONES' : 'ÓN'} COINCIDENTE${(curieFilter.investigations?.length || curieFilter.count || 1) > 1 ? 'S' : ''}`
+                    : `${curieBannerExperiments.length || curieFilter.count || curieFilter.experimentIds?.length || 0} EXPERIMENTOS COINCIDENTES`}
                 </span>
               </div>
               <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: '#cbd5e1', lineHeight: 1.4 }}>
@@ -975,13 +1016,25 @@ export default function InvestigationsView() {
               matchedInThisInvCount = matched.length;
             }
 
-            // Auto-expandir si la investigación tiene ensayos coincidentes de Curie (a menos que el usuario la colapse explícitamente)
+            // Auto-expandir si la investigación tiene ensayos coincidentes de Curie o está entre las investigaciones objetivo
             const hasExplicitExpMatch = !curieFilter?.is_investigations_request && (
               (Array.isArray(curieFilter?.experiments) && curieFilter.experiments.length > 0) ||
               (Array.isArray(curieFilter?.experimentIds) && curieFilter.experimentIds.length > 0)
             );
 
-            const isCurieMatchedInv = hasExplicitExpMatch && (matchedInThisInvCount > 0 || (!!curieFilter && (
+            const isTargetInvestigation = Boolean(
+              curieFilter?.investigations && curieFilter.investigations.length <= 4 && curieFilter.investigations.some(i => {
+                const code = (typeof i === 'string' ? i : (i?.id || i?.code || '')).toUpperCase().trim();
+                return code === inv.id || codeToPsiMap[code] === inv.id;
+              })
+            ) || Boolean(
+              curieFilter?.detectedConditions?.investigation && (
+                String(curieFilter.detectedConditions.investigation).toUpperCase().trim() === inv.id ||
+                codeToPsiMap[String(curieFilter.detectedConditions.investigation).toUpperCase().trim()] === inv.id
+              )
+            );
+
+            const isCurieMatchedInv = (hasExplicitExpMatch && matchedInThisInvCount > 0) || isTargetInvestigation || (!!curieFilter && (
               (curieFilter.experimentIds && curieFilter.experimentIds.some(id => {
                 const idu = String(id).toUpperCase();
                 const prefix = idu.split('-')[0];
@@ -1001,7 +1054,7 @@ export default function InvestigationsView() {
                 if (idu.startsWith('FLEX-') && inv.id === 'PSI-69') return true;
                 return false;
               }))
-            )));
+            ));
 
             const isExpExpanded = expandedInvs[inv.id] !== undefined
               ? !!expandedInvs[inv.id]
@@ -1517,7 +1570,7 @@ export default function InvestigationsView() {
       {/* ==============================================================
           MODAL DE INFORMACIÓN DETALLADA DEL EXPERIMENTO (FICHA TÉCNICA)
          ============================================================== */}
-      {selectedExpModal && (
+      {mounted && selectedExpModal && typeof document !== 'undefined' && createPortal(
         <div
           style={{
             position: 'fixed',
@@ -1527,7 +1580,7 @@ export default function InvestigationsView() {
             bottom: 0,
             background: 'rgba(2, 6, 16, 0.85)',
             backdropFilter: 'blur(8px)',
-            zIndex: 9999,
+            zIndex: 999999,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -1820,7 +1873,8 @@ export default function InvestigationsView() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </main>
   );

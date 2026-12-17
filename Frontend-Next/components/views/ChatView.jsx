@@ -266,6 +266,7 @@ export default function ChatView() {
   const activeStreamRef = useRef(null);
   const processingIntervalRef = useRef(null);
   const chatViewportRef = useRef(null);
+  const userScrolledUpRef = useRef(false);
 
   const [messages, setMessages] = useState([
     {
@@ -334,12 +335,34 @@ export default function ChatView() {
   // Manejo de scroll estilo Gemini (libre, sin forzar scroll continuo en cada chunk)
   const handleScroll = (e) => {
     const el = e.currentTarget;
-    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 80;
+    const isFar = el.scrollHeight - el.scrollTop - el.clientHeight > 120;
+    userScrolledUpRef.current = isFar;
     setShowScrollBottom(isFar);
   };
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  const scrollToBottom = (behaviorArg = 'smooth') => {
+    const validBehaviors = ['smooth', 'auto', 'instant'];
+    const behavior = typeof behaviorArg === 'string' && validBehaviors.includes(behaviorArg)
+      ? behaviorArg
+      : 'smooth';
+
+    userScrolledUpRef.current = false;
+    if (chatViewportRef.current) {
+      try {
+        chatViewportRef.current.scrollTo({
+          top: chatViewportRef.current.scrollHeight,
+          behavior: behavior,
+        });
+      } catch {
+        chatViewportRef.current.scrollTop = chatViewportRef.current.scrollHeight;
+      }
+    } else if (messagesEndRef.current) {
+      try {
+        messagesEndRef.current.scrollIntoView({ behavior: behavior });
+      } catch {
+        // Fallback silencioso
+      }
+    }
     setShowScrollBottom(false);
   };
 
@@ -370,11 +393,13 @@ export default function ChatView() {
   useEffect(() => {
     try {
       const initial = sessionStorage.getItem('fg_initial_scenario') || sessionStorage.getItem('fg_curie_prompt');
+      const isPreserveCatalog = sessionStorage.getItem('fg_curie_preserve_catalog') === 'true';
       if (initial) {
         sessionStorage.removeItem('fg_initial_scenario');
         sessionStorage.removeItem('fg_curie_prompt');
+        sessionStorage.removeItem('fg_curie_preserve_catalog');
         setTimeout(() => {
-          handleSend(initial);
+          handleSend(initial, { preserveCatalog: isPreserveCatalog, isConsultation: isPreserveCatalog });
         }, 300);
       }
     } catch (e) {}
@@ -567,7 +592,8 @@ export default function ChatView() {
       time: timeStr,
     };
     setMessages((prev) => [...prev, userMsg]);
-    setTimeout(scrollToBottom, 60);
+    userScrolledUpRef.current = false;
+    setTimeout(() => scrollToBottom('smooth'), 40);
 
     try {
       const res = await askCurieBackend(query, lang, { sessionId });
@@ -601,8 +627,8 @@ export default function ChatView() {
 
         const activeFilters = res.active_filters || {};
         const explicitInvs = Array.isArray(activeFilters.investigations) ? activeFilters.investigations : [];
-        const filterPillar = activeFilters.pillar || null;
-        const filterTier = activeFilters.tier || null;
+        const filterPillar = (explicitInvs.length > 0) ? null : (activeFilters.pillar || null);
+        const filterTier = (explicitInvs.length > 0) ? null : (activeFilters.tier || null);
 
         const reqCount = res.active_filters?.count ?? res.detected_conditions?.requested_count;
         if (!res.active_filters?.exact_count_mode && reqCount && reqCount > 0 && evidenceList.length > reqCount) {
@@ -637,7 +663,9 @@ export default function ChatView() {
             }
           } else {
             const expCount = evidenceList.length || res.active_filters?.count || 0;
-            if (filterPillar) {
+            if (explicitInvs.length > 0) {
+              filterLabel = `${explicitInvs.join(' y ')} (${expCount} ${expCount === 1 ? 'experimento' : 'experimentos'})`;
+            } else if (filterPillar) {
               const pName = filterPillar === 'Detection' ? 'Detección' : filterPillar === 'Suppression' ? 'Supresión' : 'Prevención';
               filterLabel = `Pilar: ${pName} (${expCount} ${expCount === 1 ? 'experimento' : 'experimentos'})`;
             } else if (filterTier) {
@@ -651,8 +679,8 @@ export default function ChatView() {
             detectedConditions: res.detected_conditions,
             experiments: isInvOnly ? [] : evidenceList,
             investigations: explicitInvs,
-            pillar: filterPillar,
-            tier: filterTier,
+            pillar: explicitInvs.length > 0 ? null : filterPillar,
+            tier: explicitInvs.length > 0 ? null : filterTier,
             count: isInvOnly ? explicitInvs.length : (res.active_filters?.count || res.detected_conditions?.requested_count),
             exact_count_mode: res.active_filters?.exact_count_mode || false,
             is_investigations_request: isInvOnly,
@@ -745,6 +773,8 @@ export default function ChatView() {
         };
         setMessages((prev) => [...prev, botMsg]);
         setPose('hablando');
+        userScrolledUpRef.current = false;
+        setTimeout(() => scrollToBottom('smooth'), 30);
 
         if (res.speech) {
           speakVoice(res.speech);
@@ -756,6 +786,9 @@ export default function ChatView() {
             setMessages((prev) =>
               prev.map((m) => (m.id === botMsgId ? { ...m, text: accumulated } : m))
             );
+            if (chatViewportRef.current && !userScrolledUpRef.current) {
+              chatViewportRef.current.scrollTop = chatViewportRef.current.scrollHeight;
+            }
           },
           onComplete: (fullText) => {
             setMessages((prev) =>
@@ -769,11 +802,10 @@ export default function ChatView() {
               setIsCurieSpeaking(false);
               setPose('quieta');
             }
-            if (chatViewportRef.current) {
-              const el = chatViewportRef.current;
-              if (el.scrollHeight - el.scrollTop - el.clientHeight > 70) {
-                setShowScrollBottom(true);
-              }
+            if (!userScrolledUpRef.current) {
+              setTimeout(() => {
+                scrollToBottom('smooth');
+              }, 40);
             }
           },
           chunkDelay: 28,
@@ -1043,22 +1075,6 @@ export default function ChatView() {
                 <FormattedMessage text={msg.text} />
                 {msg.isStreaming && <span className="curie-streaming-cursor">▋</span>}
 
-                {/* Controles de chunks en streaming */}
-                {msg.isStreaming && (
-                  <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                    <span className="curie-chunk-badge">
-                      ⚡ {lang === 'en' ? 'Streaming response chunks...' : 'Recibiendo información en chunks...'}
-                    </span>
-                    <button
-                      type="button"
-                      className="curie-fastforward-btn"
-                      onClick={() => activeStreamRef.current?.fastForward()}
-                    >
-                      ⏩ {lang === 'en' ? 'Show all' : 'Mostrar todo'}
-                    </button>
-                  </div>
-                )}
-
                 {/* Gráfica de Barras Comparativa de la NASA (colapsable y ligera) */}
                 {!msg.isStreaming && msg.ui_action?.action_type === 'SHOW_CHART' && msg.ui_action?.data_points && (
                   <CurieCollapsibleChart uiAction={msg.ui_action} />
@@ -1192,7 +1208,7 @@ export default function ChatView() {
             <button
               type="button"
               className="curie-scroll-bottom-btn"
-              onClick={scrollToBottom}
+              onClick={() => scrollToBottom('smooth')}
               title="Ir hasta el final del chat"
             >
               <span className="scroll-btn-arrow">↓</span>
